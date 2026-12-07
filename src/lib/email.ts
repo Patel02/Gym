@@ -1,3 +1,4 @@
+import nodemailer from "nodemailer";
 import { z } from "zod";
 import { resend } from "@/inngest/client";
 
@@ -6,6 +7,54 @@ const emailMessageSchema = z.object({
   subject: z.string().min(1).max(200),
   html: z.string().min(1),
 });
+
+function getSmtpConfig() {
+  const user = process.env.SMTP_USER?.trim();
+  const pass = process.env.SMTP_PASS?.replace(/\s+/g, "");
+  if (!user || !pass) return null;
+
+  const parsedPort = Number(process.env.SMTP_PORT || "465");
+  const port = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 465;
+
+  return {
+    host: process.env.SMTP_HOST?.trim() || "smtp.gmail.com",
+    port,
+    secure: port === 465,
+    user,
+    pass,
+    from: process.env.SMTP_FROM_EMAIL?.trim() || `Federation <${user}>`,
+  };
+}
+
+async function sendViaSmtp(input: { to: string; subject: string; html: string }) {
+  const smtp = getSmtpConfig();
+  if (!smtp) {
+    throw new Error("SMTP email delivery is not configured.");
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: smtp.host,
+    port: smtp.port,
+    secure: smtp.secure,
+    auth: {
+      user: smtp.user,
+      pass: smtp.pass,
+    },
+  });
+
+  const info = await transporter.sendMail({
+    from: smtp.from,
+    to: input.to,
+    subject: input.subject,
+    html: input.html,
+  });
+
+  if (!info.messageId) {
+    throw new Error("SMTP provider did not confirm delivery.");
+  }
+
+  return info.messageId;
+}
 
 export async function sendTransactionalEmail(input: {
   to: string;
@@ -16,22 +65,43 @@ export async function sendTransactionalEmail(input: {
   if (!parsed.success) {
     throw new Error("Invalid transactional email message.");
   }
-  if (!resend || !process.env.RESEND_FROM_EMAIL) {
+
+  const fromResend = process.env.RESEND_FROM_EMAIL?.trim();
+  const hasResend = Boolean(resend && fromResend);
+  const smtpConfig = getSmtpConfig();
+  const isResendSandbox = Boolean(fromResend?.toLowerCase().includes("onboarding@resend.dev"));
+
+  if (!hasResend && !smtpConfig) {
     throw new Error("Resend email delivery is not configured.");
   }
 
-  const result = await resend.emails.send({
-    from: process.env.RESEND_FROM_EMAIL,
-    ...parsed.data,
-  });
-  if (result.error) {
-    throw new Error("Transactional email delivery failed.");
-  }
-  if (!result.data?.id) {
-    throw new Error("Transactional email provider did not confirm delivery.");
+  // Skip Resend sandbox sender when SMTP is available so external recipient emails succeed immediately
+  if (hasResend && !(isResendSandbox && smtpConfig)) {
+    try {
+      const result = await resend!.emails.send({
+        from: fromResend!,
+        ...parsed.data,
+      });
+      if (result.error) {
+        throw new Error("Transactional email delivery failed.");
+      }
+      if (!result.data?.id) {
+        throw new Error("Transactional email provider did not confirm delivery.");
+      }
+
+      return result.data.id;
+    } catch (error) {
+      if (!smtpConfig) {
+        throw error;
+      }
+      console.warn(
+        "Resend email delivery failed, falling back to SMTP:",
+        error instanceof Error ? error.message : "Unknown email error",
+      );
+    }
   }
 
-  return result.data.id;
+  return sendViaSmtp(parsed.data);
 }
 
 export function escapeHtml(value: string) {

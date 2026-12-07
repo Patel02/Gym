@@ -59,7 +59,7 @@ export default function RefereeRegisterPage() {
     // Validate invite code before triggering OTP
     try {
       const codeCheck = await validateRefereeInviteCode(inviteCode);
-      if (!codeCheck.isValid) {
+      if (!codeCheck?.isValid) {
         setMessage({
           type: "error",
           text: "Invalid Federation Invite Code. Contact the WPI Gujarat secretary.",
@@ -75,13 +75,13 @@ export default function RefereeRegisterPage() {
 
     try {
       const res = await sendRegistrationOtp(email);
-      if (res.success) {
+      if (res?.success) {
         setStep(2);
         setResendCooldown(60);
         setTotalValidity(600);
         setMessage({ type: "success", text: res.message || "Verification OTP sent to your email." });
       } else {
-        setMessage({ type: "error", text: res.error || "Failed to send OTP." });
+        setMessage({ type: "error", text: res?.error || "Failed to send OTP." });
       }
     } catch {
       setMessage({ type: "error", text: "An unexpected error occurred." });
@@ -96,13 +96,13 @@ export default function RefereeRegisterPage() {
     setMessage({ type: "", text: "" });
     try {
       const res = await sendRegistrationOtp(email);
-      if (res.success) {
+      if (res?.success) {
         setResendCooldown(60);
         setTotalValidity(600);
         setOtp("");
         setMessage({ type: "success", text: res.message || "Fresh OTP dispatched." });
       } else {
-        setMessage({ type: "error", text: res.error || "Failed to resend OTP." });
+        setMessage({ type: "error", text: res?.error || "Failed to resend OTP." });
       }
     } catch {
       setMessage({ type: "error", text: "An unexpected error occurred." });
@@ -117,11 +117,11 @@ export default function RefereeRegisterPage() {
     setMessage({ type: "", text: "" });
     try {
       const res = await verifyAndRegisterReferee({ name, email, password, otp, inviteCode });
-      if (res.success) {
+      if (res?.success) {
         setMessage({ type: "success", text: res.message || "Account created! Redirecting to login..." });
         setTimeout(() => router.push("/referee/login?registered=true"), 1500);
       } else {
-        setMessage({ type: "error", text: res.error || "Registration failed." });
+        setMessage({ type: "error", text: res?.error || "Registration failed." });
         setLoading(false);
       }
     } catch {

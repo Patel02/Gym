@@ -37,53 +37,68 @@ export async function sendRegistrationOtp(email: string) {
     return { success: false, error: "Please enter a valid email address." };
   }
   const normalizedEmail = parsedEmail.data;
-  const [emailThrottle, ipThrottle] = await Promise.all([
-    consumeRateLimit({
-      scope: "registration-otp-email",
-      identifier: normalizedEmail,
-      limit: 3,
-      windowMs: 60 * 60 * 1000,
-    }),
-    consumeRateLimit({
-      scope: "registration-otp-ip",
-      identifier: await getClientIp(),
-      limit: 10,
-      windowMs: 60 * 60 * 1000,
-    }),
-  ]);
-  if (!emailThrottle.allowed || !ipThrottle.allowed) {
-    return { success: false, error: "Too many verification requests. Please try again later." };
-  }
 
-  const existingUser = await prisma.user.findUnique({ where: { email: normalizedEmail } });
-  if (existingUser) {
-    return { success: false, error: "An account with this email already exists." };
-  }
+  let otpHash: string;
+  let emailHtml: string;
 
-  const otp = crypto.randomInt(100000, 1000000).toString();
-  const otpHash = await bcrypt.hash(otp, 12);
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+  try {
+    const [emailThrottle, ipThrottle] = await Promise.all([
+      consumeRateLimit({
+        scope: "registration-otp-email",
+        identifier: normalizedEmail,
+        limit: 3,
+        windowMs: 60 * 60 * 1000,
+      }),
+      consumeRateLimit({
+        scope: "registration-otp-ip",
+        identifier: await getClientIp(),
+        limit: 10,
+        windowMs: 60 * 60 * 1000,
+      }),
+    ]);
+    if (!emailThrottle.allowed || !ipThrottle.allowed) {
+      return { success: false, error: "Too many verification requests. Please try again later." };
+    }
 
-  await prisma.emailOtp.upsert({
-    where: { email: normalizedEmail },
-    update: { otp: otpHash, expiresAt },
-    create: { email: normalizedEmail, otp: otpHash, expiresAt },
-  });
+    const existingUser = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+    if (existingUser) {
+      return { success: false, error: "An account with this email already exists." };
+    }
 
-  const emailHtml = `
-    <div style="font-family: Arial, sans-serif; background-color: #0a0a0a; color: #ffffff; padding: 40px; border-radius: 12px; max-width: 600px; margin: 0 auto; border: 1px solid #222;">
-      <div style="text-align: center; margin-bottom: 20px;">
-        <h2 style="color: #e6501b; text-transform: uppercase; margin: 0; font-size: 24px; letter-spacing: 1px;">A&T FITNESS & NUTRITION</h2>
-        <p style="color: #888; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; margin-top: 5px;">National Powerlifting Federation</p>
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    otpHash = await bcrypt.hash(otp, 12);
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    await prisma.emailOtp.upsert({
+      where: { email: normalizedEmail },
+      update: { otp: otpHash, expiresAt },
+      create: { email: normalizedEmail, otp: otpHash, expiresAt },
+    });
+
+    emailHtml = `
+      <div style="font-family: Arial, sans-serif; background-color: #0a0a0a; color: #ffffff; padding: 40px; border-radius: 12px; max-width: 600px; margin: 0 auto; border: 1px solid #222;">
+        <div style="text-align: center; margin-bottom: 20px;">
+          <h2 style="color: #e6501b; text-transform: uppercase; margin: 0; font-size: 24px; letter-spacing: 1px;">A&T FITNESS & NUTRITION</h2>
+          <p style="color: #888; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; margin-top: 5px;">National Powerlifting Federation</p>
+        </div>
+        <p style="color: #ccc; text-align: center; font-size: 14px;">Use the 6-digit verification code below to complete your official athlete registration.</p>
+        <div style="background: linear-gradient(180deg, #1c0603 0%, #100302 100%); border: 2px solid #e6501b; padding: 24px; text-align: center; border-radius: 12px; margin: 25px 0;">
+          <span style="font-size: 38px; font-family: 'Courier New', monospace; font-weight: 900; color: #ffffff; letter-spacing: 10px;">${otp}</span>
+        </div>
+        <p style="color: #e6501b; font-size: 12px; text-align: center; font-weight: bold;">Code valid for 10 minutes. Do not share this OTP with anyone.</p>
+        <p style="color: #666; font-size: 11px; text-align: center; margin-top: 25px;">If you did not request this code, you can safely ignore this email.</p>
       </div>
-      <p style="color: #ccc; text-align: center; font-size: 14px;">Use the 6-digit verification code below to complete your official athlete registration.</p>
-      <div style="background: linear-gradient(180deg, #1c0603 0%, #100302 100%); border: 2px solid #e6501b; padding: 24px; text-align: center; border-radius: 12px; margin: 25px 0;">
-        <span style="font-size: 38px; font-family: 'Courier New', monospace; font-weight: 900; color: #ffffff; letter-spacing: 10px;">${otp}</span>
-      </div>
-      <p style="color: #e6501b; font-size: 12px; text-align: center; font-weight: bold;">Code valid for 10 minutes. Do not share this OTP with anyone.</p>
-      <p style="color: #666; font-size: 11px; text-align: center; margin-top: 25px;">If you did not request this code, you can safely ignore this email.</p>
-    </div>
-  `;
+    `;
+  } catch (error) {
+    console.error(
+      "Registration OTP preparation failed:",
+      error instanceof Error ? error.message : "Unknown database error",
+    );
+    return {
+      success: false,
+      error: "Registration service is temporarily unavailable. Please try again later.",
+    };
+  }
 
   try {
     await sendTransactionalEmail({
@@ -92,9 +107,11 @@ export async function sendRegistrationOtp(email: string) {
       html: emailHtml,
     });
   } catch (error) {
-    await prisma.emailOtp.deleteMany({
-      where: { email: normalizedEmail, otp: otpHash },
-    });
+    await prisma.emailOtp
+      .deleteMany({
+        where: { email: normalizedEmail, otp: otpHash },
+      })
+      .catch(() => {});
     console.error(
       "Registration OTP email delivery failed:",
       error instanceof Error ? error.message : "Unknown email error",
@@ -123,28 +140,29 @@ export async function verifyAndRegister(data: {
     return { success: false, error: "Please check your registration details and try again." };
   }
   const { name, email, password, otp } = parsed.data;
-  const throttle = await consumeRateLimit({
-    scope: "registration-verify",
-    identifier: email,
-    limit: 8,
-    windowMs: 15 * 60 * 1000,
-  });
-  if (!throttle.allowed) {
-    return { success: false, error: "Too many verification attempts. Please request a new code later." };
-  }
-
-  const record = await prisma.emailOtp.findUnique({ where: { email } });
-  if (
-    !record ||
-    record.expiresAt <= new Date() ||
-    !(await bcrypt.compare(otp, record.otp))
-  ) {
-    return { success: false, error: "Invalid or expired verification OTP." };
-  }
-
-  const hashedPassword = await bcrypt.hash(password, 12);
 
   try {
+    const throttle = await consumeRateLimit({
+      scope: "registration-verify",
+      identifier: email,
+      limit: 8,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!throttle.allowed) {
+      return { success: false, error: "Too many verification attempts. Please request a new code later." };
+    }
+
+    const record = await prisma.emailOtp.findUnique({ where: { email } });
+    if (
+      !record ||
+      record.expiresAt <= new Date() ||
+      !(await bcrypt.compare(otp, record.otp))
+    ) {
+      return { success: false, error: "Invalid or expired verification OTP." };
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+
     const consumed = await prisma.$transaction(async (transaction) => {
       const deleted = await transaction.emailOtp.deleteMany({
         where: { email, otp: record.otp, expiresAt: { gt: new Date() } },
@@ -207,13 +225,18 @@ export async function loginUser(formData: FormData) {
 export async function validateRefereeInviteCode(inviteCode: string) {
   const parsed = z.string().trim().min(1).max(128).safeParse(inviteCode);
   if (!parsed.success) return { isValid: false };
-  const throttle = await consumeRateLimit({
-    scope: "referee-invite",
-    identifier: await getClientIp(),
-    limit: 10,
-    windowMs: 15 * 60 * 1000,
-  });
-  if (!throttle.allowed) return { isValid: false };
+  try {
+    const throttle = await consumeRateLimit({
+      scope: "referee-invite",
+      identifier: await getClientIp(),
+      limit: 10,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!throttle.allowed) return { isValid: false };
+  } catch (error) {
+    console.error("Referee invite rate limit check failed:", error instanceof Error ? error.name : "Unknown error");
+    return { isValid: false };
+  }
 
   const expected = process.env.REFEREE_INVITE_CODE?.trim().toUpperCase();
   const supplied = parsed.data.toUpperCase();
@@ -241,33 +264,34 @@ export async function verifyAndRegisterReferee(data: {
     return { success: false, error: "Please check your registration details and try again." };
   }
   const { name, email, password, otp, inviteCode } = parsed.data;
-  const throttle = await consumeRateLimit({
-    scope: "referee-registration-verify",
-    identifier: email,
-    limit: 8,
-    windowMs: 15 * 60 * 1000,
-  });
-  if (!throttle.allowed) {
-    return { success: false, error: "Too many verification attempts. Please request a new code later." };
-  }
-
-  const inviteResult = await validateRefereeInviteCode(inviteCode);
-  if (!inviteResult.isValid) {
-    return { success: false, error: "Invalid Federation Invite Code. Contact the WPI Gujarat secretary." };
-  }
-
-  const record = await prisma.emailOtp.findUnique({ where: { email } });
-  if (
-    !record ||
-    record.expiresAt <= new Date() ||
-    !(await bcrypt.compare(otp, record.otp))
-  ) {
-    return { success: false, error: "Invalid or expired verification OTP." };
-  }
-
-  const hashedPassword = await bcrypt.hash(password, 12);
 
   try {
+    const throttle = await consumeRateLimit({
+      scope: "referee-registration-verify",
+      identifier: email,
+      limit: 8,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!throttle.allowed) {
+      return { success: false, error: "Too many verification attempts. Please request a new code later." };
+    }
+
+    const inviteResult = await validateRefereeInviteCode(inviteCode);
+    if (!inviteResult.isValid) {
+      return { success: false, error: "Invalid Federation Invite Code. Contact the WPI Gujarat secretary." };
+    }
+
+    const record = await prisma.emailOtp.findUnique({ where: { email } });
+    if (
+      !record ||
+      record.expiresAt <= new Date() ||
+      !(await bcrypt.compare(otp, record.otp))
+    ) {
+      return { success: false, error: "Invalid or expired verification OTP." };
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+
     const consumed = await prisma.$transaction(async (transaction) => {
       const deleted = await transaction.emailOtp.deleteMany({
         where: { email, otp: record.otp, expiresAt: { gt: new Date() } },

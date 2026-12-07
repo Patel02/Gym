@@ -45,15 +45,15 @@ export default function RegisterPage() {
 
     try {
       const res = await sendRegistrationOtp(email);
-      if (res.success) {
+      if (res?.success) {
         setStep(2);
         setResendCooldown(60);
         setTotalValidity(600);
         setMessage({ type: "success", text: res.message || "Verification OTP sent successfully." });
       } else {
-        setMessage({ type: "error", text: res.error || "Failed to send OTP." });
+        setMessage({ type: "error", text: res?.error || "Failed to send OTP." });
       }
-    } catch (err) {
+    } catch {
       setMessage({ type: "error", text: "An unexpected error occurred." });
     } finally {
       setLoading(false);
@@ -68,7 +68,7 @@ export default function RegisterPage() {
 
     try {
       const res = await sendRegistrationOtp(email);
-      if (res.success) {
+      if (res?.success) {
         setResendCooldown(60); // restart 1 min cooldown
         setTotalValidity(600); // restart 10 min validity
         setOtp(""); // clear previous entry
@@ -77,9 +77,9 @@ export default function RegisterPage() {
           text: res.message || "Fresh 6-digit OTP dispatched to your email."
         });
       } else {
-        setMessage({ type: "error", text: res.error || "Failed to resend OTP." });
+        setMessage({ type: "error", text: res?.error || "Failed to resend OTP." });
       }
-    } catch (err) {
+    } catch {
       setMessage({ type: "error", text: "An unexpected error occurred while resending OTP." });
     } finally {
       setResendLoading(false);
@@ -94,7 +94,7 @@ export default function RegisterPage() {
 
     try {
       const res = await verifyAndRegister({ name, email, password, otp });
-      if (res.success) {
+      if (res?.success) {
         if (typeof window !== "undefined") {
           localStorage.setItem("federation_has_joined", "true");
           document.cookie = "federation_has_joined=true; path=/; max-age=31536000";
@@ -105,10 +105,10 @@ export default function RegisterPage() {
           router.push("/login?registered=true");
         }, 1500);
       } else {
-        setMessage({ type: "error", text: res.error || "Verification failed." });
+        setMessage({ type: "error", text: res?.error || "Verification failed." });
         setLoading(false);
       }
-    } catch (err) {
+    } catch {
       setMessage({ type: "error", text: "An unexpected error occurred during registration." });
       setLoading(false);
     }
