@@ -23,13 +23,12 @@ export default async function DashboardPage() {
     redirect("/login?callbackUrl=/dashboard");
   }
 
-  const db = prisma as any;
 
   // Fetch competition history, active registrations, and user account all in parallel
   const [compHistoryRes, activeRegistrationsRes, user] = await Promise.all([
     getUserCompetitionHistoryAction(userId),
     getUserActiveRegistrationsAction(),
-    db.user.findUnique({
+    prisma.user.findUnique({
       where: { id: userId },
       include: {
         profile: true,
@@ -57,23 +56,22 @@ export default async function DashboardPage() {
     return <div className="flex min-h-screen items-center justify-center bg-gym-black text-white">Account not found. Please contact support.</div>;
   }
 
-  const userRecord = user as any;
-  const membership = userRecord.memberships?.[0] || null;
+  const membership = user.memberships[0] || null;
   const formattedUser = {
-    name: userRecord.name,
-    email: userRecord.email,
-    image: userRecord.image,
-    role: userRecord.role,
-    profile: userRecord.profile,
+    name: user.name,
+    email: user.email,
+    image: user.image,
+    role: user.role,
+    profile: user.profile,
     activeMembership: membership
       ? { cardNumber: membership.cardNumber, planType: membership.planType, status: membership.status, endDate: membership.endDate }
       : null,
-    deletionRequest: userRecord.deletionRequest
-      ? { status: userRecord.deletionRequest.status }
+    deletionRequest: user.deletionRequest
+      ? { status: user.deletionRequest.status }
       : null,
   };
 
-  const isDeletionPending = userRecord.deletionRequest?.status === "PENDING";
+  const isDeletionPending = user.deletionRequest?.status === "PENDING";
 
   return (
     <div className="min-h-screen bg-gym-black px-6 pb-20 pt-32 sm:pt-36 lg:pt-40 text-white md:px-12">
@@ -108,7 +106,7 @@ export default async function DashboardPage() {
             <p className="text-xs text-gray-400 mt-0.5">Manage your competitive profile, memberships, and records</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {userRecord.role === "ADMIN" && (
+            {user.role === "ADMIN" && (
               <Link
                 href="/admin"
                 className="inline-flex items-center gap-2 rounded-full border border-red-500/50 bg-red-500/15 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-red-400 hover:bg-red-500 hover:text-white transition-all shadow-[0_0_15px_rgba(239,68,68,0.2)]"
@@ -117,7 +115,7 @@ export default async function DashboardPage() {
                 <span>Admin Command Center</span>
               </Link>
             )}
-            {(userRecord.role === "ADMIN" || userRecord.role === "REFEREE") && (
+            {(user.role === "ADMIN" || user.role === "REFEREE") && (
               <Link
                 href="/referee/dashboard"
                 className="inline-flex items-center gap-2 rounded-full border border-amber-500/50 bg-amber-500/15 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-amber-300 hover:bg-amber-500 hover:text-black transition-all shadow-md"
@@ -147,7 +145,12 @@ export default async function DashboardPage() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           <div className="flex flex-col gap-6">
             <UserCard user={formattedUser} />
-            {!membership && <MembershipCheckout />}
+            {!membership && (
+              <MembershipCheckout
+                userRole={user.role}
+                userEmail={user.email}
+              />
+            )}
           </div>
           <div className="flex flex-col gap-8 lg:col-span-2">
             <AthleteActiveRegistrations initialRegistrations={activeRegistrations} />
