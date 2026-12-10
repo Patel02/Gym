@@ -331,4 +331,24 @@ body {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
+
+  /* 3. Official Referee Honorarium & Annual Tax Statement (A4 Portrait, 1-page clean) */
+  body:has(#print-honorarium-root) > *:not(#print-honorarium-root) {
+    display: none !important;
+  }
+
+  #print-honorarium-root {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
 }

@@ -729,7 +729,7 @@ export function RefereeDashboardMaster({
       {/* ── TAB: HONORARIUM & PAYOUT LEDGER ── */}
       {activeTab === "earnings" && (
         <div className="space-y-6">
-          <RefereeEarningsLedger />
+          <RefereeEarningsLedger refereeName={userName} />
         </div>
       )}
 
@@ -915,7 +915,7 @@ export function RefereeDashboardMaster({
               />
             )}
 
-            {activeQuickModal === "earnings" && <RefereeEarningsLedger />}
+            {activeQuickModal === "earnings" && <RefereeEarningsLedger refereeName={userName} />}
 
             {activeQuickModal === "calendar" && <RefereeAvailabilityCalendar />}
           </div>
