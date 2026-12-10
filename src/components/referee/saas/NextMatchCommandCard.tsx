@@ -50,18 +50,33 @@ const LIFECYCLE_STEPS: LifecycleStep[] = [
 interface NextMatchCommandCardProps {
   onOpenChecklist?: () => void;
   onOpenReport?: () => void;
+  onOpenEarnings?: () => void;
   onOpenCalendar?: () => void;
   onOpenAiAssistant?: () => void;
+  resolvedActionIds?: Record<string, boolean>;
+  onToggleActionResolved?: (actionId: string) => void;
 }
 
 export function NextMatchCommandCard({
   onOpenChecklist,
   onOpenReport,
+  onOpenEarnings,
   onOpenCalendar,
   onOpenAiAssistant,
+  resolvedActionIds,
+  onToggleActionResolved,
 }: NextMatchCommandCardProps) {
   const [currentStage, setCurrentStage] = useState<MatchLifecycleStage>("LIVE");
-  const [assignmentAccepted, setAssignmentAccepted] = useState<boolean>(true);
+  const [internalResolvedIds, setInternalResolvedIds] = useState<Record<string, boolean>>({});
+  const effectiveResolvedIds = resolvedActionIds ?? internalResolvedIds;
+
+  const toggleResolved = (actionId: string) => {
+    if (onToggleActionResolved) {
+      onToggleActionResolved(actionId);
+      return;
+    }
+    setInternalResolvedIds((prev) => ({ ...prev, [actionId]: !prev[actionId] }));
+  };
 
   // Match details
   const matchInfo = {
@@ -78,8 +93,7 @@ export function NextMatchCommandCard({
     mapsUrl: "https://maps.google.com/?q=Sardar+Vallabhbhai+Patel+Indoor+Stadium+Ahmedabad",
   };
 
-  // Urgent action items
-  const [actionItems, setActionItems] = useState([
+  const actionItems = [
     {
       id: "act-1",
       type: "URGENT",
@@ -87,7 +101,7 @@ export function NextMatchCommandCard({
       desc: "Complete 10-point combo rack & calibrated scale inspection before Platform 1 goes live.",
       actionLabel: "Start Checklist",
       onClick: onOpenChecklist,
-      resolved: false,
+      resolved: Boolean(effectiveResolvedIds["act-1"]),
     },
     {
       id: "act-2",
@@ -96,7 +110,7 @@ export function NextMatchCommandCard({
       desc: "Jury certification signed, but incident summary report is pending submission.",
       actionLabel: "Submit Report",
       onClick: onOpenReport,
-      resolved: false,
+      resolved: Boolean(effectiveResolvedIds["act-2"]),
     },
     {
       id: "act-3",
@@ -104,9 +118,10 @@ export function NextMatchCommandCard({
       title: "Honorarium Stipend Claim Ready: ₹2,500",
       desc: "Session fee for West Zone Selection Meet approved by Federation Secretary.",
       actionLabel: "View Ledger",
-      resolved: false,
+      onClick: onOpenEarnings,
+      resolved: Boolean(effectiveResolvedIds["act-3"]),
     },
-  ]);
+  ];
 
   const currentIndex = LIFECYCLE_STEPS.findIndex((s) => s.key === currentStage);
 
@@ -174,19 +189,15 @@ export function NextMatchCommandCard({
                 <button
                   type="button"
                   onClick={item.onClick}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-gym-primary hover:text-orange-400 hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-gym-primary hover:text-orange-400 hover:underline cursor-pointer"
                 >
                   <span>{item.actionLabel}</span>
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    setActionItems((prev) =>
-                      prev.map((a) => (a.id === item.id ? { ...a, resolved: !a.resolved } : a))
-                    )
-                  }
-                  className="text-[10px] text-zinc-500 hover:text-zinc-300"
+                  onClick={() => toggleResolved(item.id)}
+                  className="text-[10px] text-zinc-500 hover:text-zinc-300 cursor-pointer"
                 >
                   {item.resolved ? "Reopen" : "Dismiss"}
                 </button>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useSyncExternalStore } from "react";
 import {
   FileText,
   Save,
@@ -18,11 +18,29 @@ import {
   Award,
 } from "lucide-react";
 
-interface MatchReportBuilderProps {
-  onOpenAiAssistant?: () => void;
+const emptySubscribe = () => () => {};
+function useBrowserOnlineStatus() {
+  return useSyncExternalStore(
+    (onStoreChange) => {
+      if (typeof window === "undefined") return emptySubscribe();
+      window.addEventListener("online", onStoreChange);
+      window.addEventListener("offline", onStoreChange);
+      return () => {
+        window.removeEventListener("online", onStoreChange);
+        window.removeEventListener("offline", onStoreChange);
+      };
+    },
+    () => (typeof navigator !== "undefined" ? navigator.onLine : true),
+    () => true,
+  );
 }
 
-export function MatchReportBuilder({ onOpenAiAssistant }: MatchReportBuilderProps) {
+interface MatchReportBuilderProps {
+  onOpenAiAssistant?: () => void;
+  onSubmitSuccess?: () => void;
+}
+
+export function MatchReportBuilder({ onOpenAiAssistant, onSubmitSuccess }: MatchReportBuilderProps) {
   const [sessionTitle, setSessionTitle] = useState(
     "Gujarat State Powerlifting Championship 2026 — Session 2 (Men 83kg / 93kg)"
   );
@@ -43,29 +61,15 @@ export function MatchReportBuilder({ onOpenAiAssistant }: MatchReportBuilderProp
     "Competition ran on schedule. 1-minute platform clock strictly adhered to. Spotters performed flawlessly."
   );
 
-  const [isOnline, setIsOnline] = useState(true);
+  const isOnline = useBrowserOnlineStatus();
   const [saveStatus, setSaveStatus] = useState<"SAVED" | "SAVING" | "IDLE">("SAVED");
   const [lastSavedTime, setLastSavedTime] = useState<string>("Just now");
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  // Monitor online status
-  useEffect(() => {
-    setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
-    return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
-    };
-  }, []);
-
   // Autosave to localStorage on changes
   useEffect(() => {
-    setSaveStatus("SAVING");
     const timer = setTimeout(() => {
+      setSaveStatus("SAVING");
       try {
         const reportData = {
           sessionTitle,
@@ -109,6 +113,7 @@ export function MatchReportBuilder({ onOpenAiAssistant }: MatchReportBuilderProp
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitted(true);
+    onSubmitSuccess?.();
   };
 
   return (

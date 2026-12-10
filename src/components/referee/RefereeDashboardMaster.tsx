@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition, useEffect, useCallback } from "react";
+import React, { useState, useTransition, useEffect, useCallback, useRef } from "react";
 import {
   submitRefereeAttemptDecisionAction,
   broadcastPlatformStageAction,
@@ -115,14 +115,23 @@ export function RefereeDashboardMaster({
 
   // AI Report Assistant Modal state
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState<boolean>(false);
+  const [resolvedActions, setResolvedActions] = useState<Record<string, boolean>>({});
+  const workspaceRef = useRef<HTMLDivElement>(null);
+
+  const openTabAndScroll = useCallback((tab: DashboardTab) => {
+    setActiveTab(tab);
+    requestAnimationFrame(() => {
+      workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }, []);
 
   const handleMobileTabChange = (mTab: RefereeMobileNavTab) => {
-    if (mTab === "overview") setActiveTab("platform");
-    else if (mTab === "platform") setActiveTab("platform");
-    else if (mTab === "checklist") setActiveTab("checklist");
-    else if (mTab === "report") setActiveTab("report");
-    else if (mTab === "calendar") setActiveTab("calendar");
-    else if (mTab === "earnings") setActiveTab("earnings");
+    if (mTab === "overview") openTabAndScroll("platform");
+    else if (mTab === "platform") openTabAndScroll("platform");
+    else if (mTab === "checklist") openTabAndScroll("checklist");
+    else if (mTab === "report") openTabAndScroll("report");
+    else if (mTab === "calendar") openTabAndScroll("calendar");
+    else if (mTab === "earnings") openTabAndScroll("earnings");
   };
 
   const handleOpenOfficialPass = async () => {
@@ -386,10 +395,15 @@ export function RefereeDashboardMaster({
 
       {/* ── PHASE 1: CORE SAAS ACTION REQUIRED & NEXT MATCH CARD (10-SECOND RULE) ── */}
       <NextMatchCommandCard
-        onOpenChecklist={() => setActiveTab("checklist")}
-        onOpenReport={() => setActiveTab("report")}
-        onOpenCalendar={() => setActiveTab("calendar")}
+        onOpenChecklist={() => openTabAndScroll("checklist")}
+        onOpenReport={() => openTabAndScroll("report")}
+        onOpenEarnings={() => openTabAndScroll("earnings")}
+        onOpenCalendar={() => openTabAndScroll("calendar")}
         onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
+        resolvedActionIds={resolvedActions}
+        onToggleActionResolved={(id) =>
+          setResolvedActions((prev) => ({ ...prev, [id]: !prev[id] }))
+        }
       />
 
       {/* ── TOP HERO COMMAND BANNER ── */}
@@ -501,7 +515,10 @@ export function RefereeDashboardMaster({
       <RefereeCredentialWidget refereeName={userName} />
 
       {/* ── MODULAR FUNCTION TABS BAR ── */}
-      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl border border-white/10 bg-black/60 backdrop-blur-md">
+      <div
+        ref={workspaceRef}
+        className="scroll-mt-28 flex flex-wrap items-center gap-2 p-1.5 rounded-2xl border border-white/10 bg-black/60 backdrop-blur-md"
+      >
         {[
           { id: "platform", label: "Platform Console", icon: Play, count: undefined },
           { id: "checklist", label: "Pre-Match Inspection", icon: CheckSquare, count: undefined },
@@ -666,14 +683,24 @@ export function RefereeDashboardMaster({
       {/* ── TAB: PRE-MATCH PLATFORM SAFETY CHECKLIST ── */}
       {activeTab === "checklist" && (
         <div className="space-y-6">
-          <PreMatchChecklistDesk onCertify={() => setActiveTab("platform")} />
+          <PreMatchChecklistDesk
+            onCertify={() => {
+              setResolvedActions((prev) => ({ ...prev, "act-1": true }));
+              openTabAndScroll("platform");
+            }}
+          />
         </div>
       )}
 
       {/* ── TAB: TECHNICAL SESSION REPORT BUILDER ── */}
       {activeTab === "report" && (
         <div className="space-y-6">
-          <MatchReportBuilder onOpenAiAssistant={() => setIsAiAssistantOpen(true)} />
+          <MatchReportBuilder
+            onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
+            onSubmitSuccess={() =>
+              setResolvedActions((prev) => ({ ...prev, "act-2": true }))
+            }
+          />
         </div>
       )}
 
