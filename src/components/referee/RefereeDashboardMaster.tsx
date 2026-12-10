@@ -51,6 +51,7 @@ import {
   CheckSquare,
   FileText,
   Calendar as CalendarIcon,
+  X,
 } from "lucide-react";
 import { getRefereeCredentialPassAction, RefereePassPayload } from "@/actions/referee-management.actions";
 import { RefereeCredentialPassModal } from "@/components/credentials/RefereeCredentialPassModal";
@@ -115,8 +116,22 @@ export function RefereeDashboardMaster({
 
   // AI Report Assistant Modal state
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState<boolean>(false);
+  const [activeQuickModal, setActiveQuickModal] = useState<
+    "checklist" | "report" | "earnings" | "calendar" | null
+  >(null);
   const [resolvedActions, setResolvedActions] = useState<Record<string, boolean>>({});
   const workspaceRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!activeQuickModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isAiAssistantOpen) {
+        setActiveQuickModal(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeQuickModal, isAiAssistantOpen]);
 
   const openTabAndScroll = useCallback((tab: DashboardTab) => {
     setActiveTab(tab);
@@ -395,10 +410,10 @@ export function RefereeDashboardMaster({
 
       {/* ── PHASE 1: CORE SAAS ACTION REQUIRED & NEXT MATCH CARD (10-SECOND RULE) ── */}
       <NextMatchCommandCard
-        onOpenChecklist={() => openTabAndScroll("checklist")}
-        onOpenReport={() => openTabAndScroll("report")}
-        onOpenEarnings={() => openTabAndScroll("earnings")}
-        onOpenCalendar={() => openTabAndScroll("calendar")}
+        onOpenChecklist={() => setActiveQuickModal("checklist")}
+        onOpenReport={() => setActiveQuickModal("report")}
+        onOpenEarnings={() => setActiveQuickModal("earnings")}
+        onOpenCalendar={() => setActiveQuickModal("calendar")}
         onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
         resolvedActionIds={resolvedActions}
         onToggleActionResolved={(id) =>
@@ -846,6 +861,65 @@ export function RefereeDashboardMaster({
           isOpen={!!officialPass}
           onClose={() => setOfficialPass(null)}
         />
+      )}
+
+      {/* ── INSTANT ACTION POPUP MODAL (CHECKLIST / REPORT / LEDGER / CALENDAR) ── */}
+      {activeQuickModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setActiveQuickModal(null)}
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-3 sm:p-6 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-3xl border border-white/15 bg-[#0a0402] p-3 sm:p-5 shadow-[0_0_60px_rgba(0,0,0,0.85)]"
+          >
+            <div className="sticky top-0 z-10 mb-3 flex items-center justify-between rounded-2xl border border-white/10 bg-[#120704]/95 px-4 py-2.5 backdrop-blur-md">
+              <span className="text-xs font-black uppercase tracking-widest text-gym-primary">
+                {activeQuickModal === "checklist"
+                  ? "Pre-Match Platform Safety Inspection"
+                  : activeQuickModal === "report"
+                  ? "Technical Match & Session Report"
+                  : activeQuickModal === "earnings"
+                  ? "Honorarium & Payout Ledger"
+                  : "Official Availability Roster"}
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveQuickModal(null)}
+                aria-label="Close popup"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold text-zinc-200 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+                <span>Close</span>
+              </button>
+            </div>
+
+            {activeQuickModal === "checklist" && (
+              <PreMatchChecklistDesk
+                onCertify={() => {
+                  setResolvedActions((prev) => ({ ...prev, "act-1": true }));
+                  setActiveQuickModal(null);
+                  setActiveTab("platform");
+                }}
+              />
+            )}
+
+            {activeQuickModal === "report" && (
+              <MatchReportBuilder
+                onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
+                onSubmitSuccess={() =>
+                  setResolvedActions((prev) => ({ ...prev, "act-2": true }))
+                }
+              />
+            )}
+
+            {activeQuickModal === "earnings" && <RefereeEarningsLedger />}
+
+            {activeQuickModal === "calendar" && <RefereeAvailabilityCalendar />}
+          </div>
+        </div>
       )}
 
       {/* ── AI TECHNICAL REPORT ASSISTANT MODAL ── */}
