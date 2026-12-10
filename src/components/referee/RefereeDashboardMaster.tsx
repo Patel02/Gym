@@ -869,11 +869,11 @@ export function RefereeDashboardMaster({
           role="dialog"
           aria-modal="true"
           onClick={() => setActiveQuickModal(null)}
-          className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-3 sm:p-6 backdrop-blur-md"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-3 sm:p-6 backdrop-blur-md"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-3xl border border-white/15 bg-[#0a0402] p-3 sm:p-5 shadow-[0_0_60px_rgba(0,0,0,0.85)]"
+            className="relative w-full max-w-5xl max-h-[85vh] overflow-y-auto rounded-3xl border border-white/15 bg-[#0a0402] p-3 sm:p-5 shadow-[0_0_60px_rgba(0,0,0,0.85)]"
           >
             <div className="sticky top-0 z-10 mb-3 flex items-center justify-between rounded-2xl border border-white/10 bg-[#120704]/95 px-4 py-2.5 backdrop-blur-md">
               <span className="text-xs font-black uppercase tracking-widest text-gym-primary">

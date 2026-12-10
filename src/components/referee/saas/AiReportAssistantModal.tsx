@@ -76,7 +76,7 @@ Technical Sign-Off: Chief Technical Referee & Jury President`;
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
       <div className="relative w-full max-w-2xl rounded-3xl border border-purple-500/30 bg-[#0c0512] p-6 shadow-[0_0_60px_rgba(168,85,247,0.2)] space-y-5">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-purple-500/20">

@@ -162,7 +162,7 @@ export function NextMatchCommandCard({
                   : "border-amber-500/40 bg-zinc-900/80 hover:border-amber-500"
               }`}
             >
-              <div>
+              <div onClick={item.onClick} className="cursor-pointer">
                 <div className="flex items-center justify-between mb-1.5">
                   <span
                     className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded ${
@@ -236,7 +236,7 @@ export function NextMatchCommandCard({
             <button
               type="button"
               onClick={onOpenChecklist}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-xl bg-gym-primary px-4 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-lg hover:bg-orange-600 transition-all active:scale-95"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-xl bg-gym-primary px-4 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-lg hover:bg-orange-600 transition-all active:scale-95 cursor-pointer"
             >
               <CheckCircle2 className="h-4 w-4" />
               <span>Pre-Match Checklist</span>
@@ -244,7 +244,7 @@ export function NextMatchCommandCard({
             <button
               type="button"
               onClick={onOpenReport}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-zinc-200 hover:bg-white/10 hover:text-white transition-all"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-zinc-200 hover:bg-white/10 hover:text-white transition-all cursor-pointer"
             >
               <FileText className="h-4 w-4 text-gym-primary" />
               <span>Match Report</span>
@@ -252,7 +252,7 @@ export function NextMatchCommandCard({
             <button
               type="button"
               onClick={onOpenAiAssistant}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-purple-500/30 bg-purple-950/30 px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-purple-300 hover:bg-purple-900/40 hover:text-white transition-all"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-purple-500/30 bg-purple-950/30 px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-purple-300 hover:bg-purple-900/40 hover:text-white transition-all cursor-pointer"
             >
               <Sparkles className="h-3.5 w-3.5 text-purple-400" />
               <span>AI Notes</span>
@@ -302,7 +302,7 @@ export function NextMatchCommandCard({
               <button
                 type="button"
                 onClick={onOpenCalendar}
-                className="text-[11px] font-semibold text-purple-400 hover:underline flex items-center gap-1"
+                className="text-[11px] font-semibold text-purple-400 hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <span>Sync with Google/Apple Calendar</span>
                 <ExternalLink className="h-2.5 w-2.5" />
