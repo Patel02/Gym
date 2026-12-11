@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import {
   CreditCard,
   Printer,
@@ -17,6 +18,46 @@ import {
   printHtmlInIsolatedFrame,
   type PrintableHonorariumEntry,
 } from "@/lib/honorarium-print";
+
+const emptySubscribe = () => () => {};
+function useIsClient() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+}
+
+const FALLBACK_PRINT_STYLES = `
+  #print-honorarium-fallback {
+    display: none;
+  }
+  @media print {
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+    html, body {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    body > *:not(#print-honorarium-fallback) {
+      display: none !important;
+    }
+    #print-honorarium-fallback {
+      display: block !important;
+      position: static !important;
+      width: 100% !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif !important;
+    }
+  }
+`;
 
 type HonorariumEntry = PrintableHonorariumEntry;
 
@@ -80,6 +121,7 @@ export function RefereeEarningsLedger({
   const [entries] = useState<HonorariumEntry[]>(SAMPLE_ENTRIES);
   const [selectedVoucher, setSelectedVoucher] = useState<HonorariumEntry | null>(null);
   const [isAnnualStatementOpen, setIsAnnualStatementOpen] = useState(false);
+  const isClient = useIsClient();
 
   const triggerPrint = (target: "annual" | HonorariumEntry) => {
     const statementDate = new Date().toLocaleDateString("en-IN", {
@@ -95,6 +137,29 @@ export function RefereeEarningsLedger({
     });
     printHtmlInIsolatedFrame(html);
   };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        const target = selectedVoucher ?? "annual";
+        const statementDate = new Date().toLocaleDateString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        });
+        const html = buildHonorariumPrintHtml({
+          mode: target === "annual" ? "annual" : "voucher",
+          refereeName,
+          entries: target === "annual" ? entries : [target],
+          generatedDate: statementDate,
+        });
+        printHtmlInIsolatedFrame(html);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [entries, refereeName, selectedVoucher]);
 
   const totalEarned = entries.reduce((acc, curr) => acc + curr.totalAmount, 0);
   const totalStipend = entries.reduce((acc, curr) => acc + curr.stipendAmount, 0);
@@ -130,10 +195,10 @@ export function RefereeEarningsLedger({
         <button
           type="button"
           onClick={() => setIsAnnualStatementOpen(true)}
-          className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-zinc-200 hover:bg-white/10 hover:text-white transition-all shrink-0 cursor-pointer"
+          className="flex items-center gap-2 rounded-xl border border-gym-primary/40 bg-gym-primary/15 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-gym-primary hover:bg-gym-primary hover:text-white transition-all shrink-0 cursor-pointer"
         >
-          <Printer className="h-3.5 w-3.5 text-gym-primary" />
-          <span>Print Annual Tax Statement</span>
+          <FileText className="h-3.5 w-3.5" />
+          <span>Annual Tax Statement</span>
         </button>
       </div>
 
@@ -488,6 +553,99 @@ export function RefereeEarningsLedger({
           </div>
         </div>
       )}
+
+      {/* Fallback Clean White-Paper Portal if Browser Menu -> Print is triggered directly */}
+      {isClient &&
+        createPortal(
+          <div id="print-honorarium-fallback">
+            <style dangerouslySetInnerHTML={{ __html: FALLBACK_PRINT_STYLES }} />
+            <div style={{ maxWidth: "780px", margin: "0 auto", fontSize: "12px", color: "#0f172a" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "flex-start",
+                  borderBottom: "2px solid #0f172a",
+                  paddingBottom: "10px",
+                  marginBottom: "14px",
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.14em", color: "#c2410c" }}>
+                    World Powerlifting India • Association of Gujarat
+                  </div>
+                  <h1 style={{ fontSize: "18px", fontWeight: 800, margin: "4px 0 2px", color: "#020617" }}>
+                    {selectedVoucher
+                      ? `OFFICIAL REFEREE PAYMENT VOUCHER (#${selectedVoucher.id})`
+                      : "ANNUAL REFEREE HONORARIUM & TAX STATEMENT (FY 2026-27)"}
+                  </h1>
+                  <div style={{ fontSize: "11px", color: "#475569" }}>
+                    Officiating Allowances, Travel Reimbursements &amp; Disbursement Ledger
+                  </div>
+                </div>
+                <div style={{ textAlign: "right", fontSize: "11px" }}>
+                  <div><strong>Ref:</strong> {selectedVoucher ? selectedVoucher.id : "WPI-GUJ-TAX-2026"}</div>
+                  <div><strong>Official:</strong> {refereeName}</div>
+                  <div><strong>Currency:</strong> INR (₹)</div>
+                </div>
+              </div>
+
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "11px", marginBottom: "14px" }}>
+                <thead>
+                  <tr style={{ background: "#f1f5f9" }}>
+                    <th style={{ border: "1px solid #cbd5e1", padding: "6px 8px", textAlign: "left" }}>Voucher / Date</th>
+                    <th style={{ border: "1px solid #cbd5e1", padding: "6px 8px", textAlign: "left" }}>Championship Meet</th>
+                    <th style={{ border: "1px solid #cbd5e1", padding: "6px 8px", textAlign: "left" }}>Role</th>
+                    <th style={{ border: "1px solid #cbd5e1", padding: "6px 8px", textAlign: "right" }}>Stipend</th>
+                    <th style={{ border: "1px solid #cbd5e1", padding: "6px 8px", textAlign: "right" }}>TA/DA</th>
+                    <th style={{ border: "1px solid #cbd5e1", padding: "6px 8px", textAlign: "right" }}>Total</th>
+                    <th style={{ border: "1px solid #cbd5e1", padding: "6px 8px", textAlign: "left" }}>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(selectedVoucher ? [selectedVoucher] : entries).map((entry) => (
+                    <tr key={entry.id}>
+                      <td style={{ border: "1px solid #cbd5e1", padding: "6px 8px" }}>
+                        <strong>{entry.id}</strong>
+                        <div style={{ fontSize: "10px", color: "#64748b" }}>{entry.date}</div>
+                      </td>
+                      <td style={{ border: "1px solid #cbd5e1", padding: "6px 8px" }}>{entry.meetTitle}</td>
+                      <td style={{ border: "1px solid #cbd5e1", padding: "6px 8px" }}>{entry.role}</td>
+                      <td style={{ border: "1px solid #cbd5e1", padding: "6px 8px", textAlign: "right" }}>
+                        ₹{entry.stipendAmount.toLocaleString("en-IN")}
+                      </td>
+                      <td style={{ border: "1px solid #cbd5e1", padding: "6px 8px", textAlign: "right" }}>
+                        ₹{entry.travelAmount.toLocaleString("en-IN")}
+                      </td>
+                      <td style={{ border: "1px solid #cbd5e1", padding: "6px 8px", textAlign: "right", fontWeight: 700 }}>
+                        ₹{entry.totalAmount.toLocaleString("en-IN")}
+                      </td>
+                      <td style={{ border: "1px solid #cbd5e1", padding: "6px 8px" }}>{entry.status}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr style={{ background: "#f1f5f9", fontWeight: 700 }}>
+                    <td colSpan={3} style={{ border: "1px solid #cbd5e1", padding: "6px 8px", textAlign: "right" }}>
+                      Totals
+                    </td>
+                    <td style={{ border: "1px solid #cbd5e1", padding: "6px 8px", textAlign: "right" }}>
+                      ₹{(selectedVoucher ? selectedVoucher.stipendAmount : totalStipend).toLocaleString("en-IN")}
+                    </td>
+                    <td style={{ border: "1px solid #cbd5e1", padding: "6px 8px", textAlign: "right" }}>
+                      ₹{(selectedVoucher ? selectedVoucher.travelAmount : totalTravel).toLocaleString("en-IN")}
+                    </td>
+                    <td style={{ border: "1px solid #cbd5e1", padding: "6px 8px", textAlign: "right" }}>
+                      ₹{(selectedVoucher ? selectedVoucher.totalAmount : totalEarned).toLocaleString("en-IN")}
+                    </td>
+                    <td style={{ border: "1px solid #cbd5e1", padding: "6px 8px" }}>INR Gross</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>,
+          document.body
+        )}
 
     </div>
   );
