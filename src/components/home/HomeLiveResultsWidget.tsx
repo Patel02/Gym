@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useTransition } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -64,58 +64,73 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
   const [selectedWeightClass, setSelectedWeightClass] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [secondsSinceSync, setSecondsSinceSync] = useState<number>(0);
-  const [isAutoSyncing, setIsAutoSyncing] = useState<boolean>(true);
   const [podiumViewMode, setPodiumViewMode] = useState<PodiumViewMode>("OVERALL");
-  const [lastLeaderName, setLastLeaderName] = useState<string>("");
+  const lastLeaderNameRef = useRef<string>(initialData?.topLifters[0]?.athleteName || "");
+  const secondsSinceSyncRef = useRef<number>(0);
+  const hasInitialDataRef = useRef<boolean>(Boolean(initialData));
   const [leaderChangeAlert, setLeaderChangeAlert] = useState<string | null>(null);
 
-  // Function to refresh live data from database
-  const refreshData = () => {
+  // Function to refresh live data from server cache / database
+  const refreshData = useCallback(() => {
     startTransition(async () => {
       try {
         const res = await getHomeLiveChampionshipDataAction();
         if (res.success && res.data) {
-          // Detect leader change for live celebration alert
           const currentTop = res.data.topLifters[0];
-          if (currentTop && lastLeaderName && currentTop.athleteName !== lastLeaderName) {
+          if (
+            currentTop &&
+            lastLeaderNameRef.current &&
+            currentTop.athleteName !== lastLeaderNameRef.current
+          ) {
             setLeaderChangeAlert(`🥇 NEW CHAMPIONSHIP LEADER: ${currentTop.athleteName} is now #1 Gold with ${currentTop.ipfGlPoints.toFixed(2)} GL Points!`);
             setTimeout(() => setLeaderChangeAlert(null), 7000);
           }
           if (currentTop) {
-            setLastLeaderName(currentTop.athleteName);
+            lastLeaderNameRef.current = currentTop.athleteName;
           }
 
           setData(res.data);
+          hasInitialDataRef.current = true;
+          secondsSinceSyncRef.current = 0;
           setSecondsSinceSync(0);
         }
       } catch (err) {
         console.warn("Live championship refresh skipped:", err);
       }
     });
-  };
+  }, []);
 
-  // Auto-refresh interval (polling every 10 seconds like OpenLifter live stream)
+  // Auto-refresh interval (30s while tab is visible to minimize DB/serverless load)
   useEffect(() => {
-    if (!data) {
+    if (!hasInitialDataRef.current) {
       refreshData();
     }
 
     const timerInterval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      secondsSinceSyncRef.current += 1;
       setSecondsSinceSync((prev) => prev + 1);
     }, 1000);
 
-    let pollInterval: NodeJS.Timeout | null = null;
-    if (isAutoSyncing) {
-      pollInterval = setInterval(() => {
+    const pollInterval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      refreshData();
+    }, 30000);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible" && secondsSinceSyncRef.current >= 30) {
         refreshData();
-      }, 10000);
-    }
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       clearInterval(timerInterval);
-      if (pollInterval) clearInterval(pollInterval);
+      clearInterval(pollInterval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [isAutoSyncing, lastLeaderName]);
+  }, [refreshData]);
 
   const activeMeet = data?.activeMeet;
   const lifters = data?.topLifters || [];

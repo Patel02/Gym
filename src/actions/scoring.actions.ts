@@ -11,7 +11,7 @@ import {
 } from "@/lib/calculations";
 import { prisma } from "@/lib/prisma";
 import { broadcastLiveArenaUpdate } from "@/lib/live-stream-hub";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import fs from "fs/promises";
 import path from "path";
 
@@ -601,6 +601,7 @@ export async function submitRefereeAttemptDecisionAction(data: {
     }
 
     revalidateTag("leaderboard", "max");
+    revalidateTag("home-live-championship", "max");
     revalidateTag("live-arena", "max");
     revalidatePath("/");
     revalidatePath("/live");
@@ -744,6 +745,7 @@ export async function updateLiftScore(data: ScoreUpdateData) {
     }
 
     revalidateTag("leaderboard", "max");
+    revalidateTag("home-live-championship", "max");
     revalidateTag("live-arena", "max");
     revalidatePath("/");
     revalidatePath("/live");
@@ -1159,6 +1161,7 @@ export async function updateAttemptScore(data: {
     });
 
     revalidateTag("leaderboard", "max");
+    revalidateTag("home-live-championship", "max");
     revalidatePath("/");
     revalidatePath("/live");
     revalidatePath("/championships");
@@ -1207,8 +1210,7 @@ export interface HomeLiveStandingDto {
   wilksPoints: number;
 }
 
-export async function getHomeLiveChampionshipDataAction(selectedEventId?: string) {
-  try {
+async function queryHomeLiveChampionshipData(selectedEventId?: string) {
     await ensureEventsSeeded();
 
     const meets = await prisma.event.findMany({
@@ -1230,7 +1232,7 @@ export async function getHomeLiveChampionshipDataAction(selectedEventId?: string
       meets[0];
 
     // Check if meet has results
-    let resultsCount = await prisma.result.count({
+    const resultsCount = await prisma.result.count({
       where: { eventId: activeMeet.id },
     });
 
@@ -1403,6 +1405,20 @@ export async function getHomeLiveChampionshipDataAction(selectedEventId?: string
         lastUpdated: new Date().toISOString(),
       },
     };
+}
+
+const getCachedHomeLiveChampionshipData =
+  typeof unstable_cache === "function"
+    ? unstable_cache(
+        (selectedEventId?: string) => queryHomeLiveChampionshipData(selectedEventId),
+        ["home-live-championship"],
+        { revalidate: 20, tags: ["home-live-championship"] }
+      )
+    : queryHomeLiveChampionshipData;
+
+export async function getHomeLiveChampionshipDataAction(selectedEventId?: string) {
+  try {
+    return await getCachedHomeLiveChampionshipData(selectedEventId);
   } catch (err: any) {
     console.warn("Home live championship: database unreachable or query failed, using offline fallback.", err?.message || err);
     try {
