@@ -190,7 +190,6 @@ async function staleWhileRevalidate(request) {
 }
 
 function offlineFallback(request) {
-  const url = new URL(request.url);
   if (request.headers.get("accept")?.includes("text/html")) {
     return caches.match("/offline") || new Response(offlineHTML(), {
       headers: { "Content-Type": "text/html" },

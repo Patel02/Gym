@@ -266,7 +266,7 @@ export function generateWarmupRamp(
   }
 
   return steps.map((s, idx) => {
-    let rawWeight = s.pct === 0 ? barWeight : safeOpener * s.pct;
+    const rawWeight = s.pct === 0 ? barWeight : safeOpener * s.pct;
     // Round to nearest 2.5kg
     let calculatedWeight = Math.max(barWeight, roundToCompetitionWeight(rawWeight, 2.5));
     // Ensure intermediate warm-up set does not exceed opener

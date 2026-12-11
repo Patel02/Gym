@@ -4,8 +4,8 @@ import {
   getPublicLiveArenaDataAction,
   type PublicLiveArenaData,
   type PublicLifterStageState,
+  type PublicLiveScoringResultDto,
 } from "@/actions/public-live-stream.actions";
-import type { LiveScoringResultDto } from "@/actions/scoring.actions";
 import {
   Award,
   BarChart2,
@@ -49,7 +49,8 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [weightFilter, setWeightFilter] = useState<string>("ALL");
-  const [selectedLifterModal, setSelectedLifterModal] = useState<LiveScoringResultDto | null>(null);
+  const [selectedLifterModal, setSelectedLifterModal] =
+    useState<PublicLiveScoringResultDto | null>(null);
   const [shareToast, setShareToast] = useState<boolean>(false);
 
   // SSE Live Connection State
@@ -260,9 +261,9 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
   // Filtered Table Results
   const filteredResults = useMemo(() => {
     return data.results.filter((r) => {
-      const matchesSearch =
-        (r.user.name?.toLowerCase() || "").includes(searchQuery.toLowerCase()) ||
-        (r.user.email?.toLowerCase() || "").includes(searchQuery.toLowerCase());
+      const matchesSearch = (r.user.name?.toLowerCase() || "").includes(
+        searchQuery.toLowerCase()
+      );
 
       const matchesWeight =
         weightFilter === "ALL" ||
@@ -873,7 +874,7 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
                       <td className="px-4 py-3">
                         <div>
                           <div className="font-bold text-white flex flex-wrap items-center gap-2">
-                            <span>{r.user.name || r.user.email}</span>
+                            <span>{r.user.name || "Lifter"}</span>
                             {index === 0 && (
                               <span className="rounded-full bg-yellow-500/20 border border-yellow-500/40 px-2 py-0.5 text-[9px] font-semibold uppercase text-yellow-400">
                                 🥇 Gold Leader
@@ -967,7 +968,7 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
                 </div>
                 <div>
                   <h4 className="font-heading text-xl font-bold uppercase text-white">
-                    {selectedLifterModal.user.name || selectedLifterModal.user.email}
+                    {selectedLifterModal.user.name || "Lifter"}
                   </h4>
                   <p className="text-xs text-gray-400">
                     {selectedLifterModal.user.profile?.weightClass?.replace("WC_", "") || "83"} KG • Weigh-In BW:{" "}

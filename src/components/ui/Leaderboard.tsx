@@ -73,7 +73,7 @@ export default function Leaderboard() {
             </span>
           </h2>
           <p className="mt-3.5 max-w-xl text-sm sm:text-base md:text-lg text-gray-300 font-normal leading-relaxed">
-            Verified lifts across official weight classes. Where India's elite athletes prove their platform numbers.
+            Verified lifts across official weight classes. Where India&apos;s elite athletes prove their platform numbers.
           </p>
         </motion.div>
 

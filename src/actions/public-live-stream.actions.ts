@@ -11,7 +11,7 @@ export interface PublicLifterStageState {
   resultId: string;
   athleteId: string;
   name: string;
-  email: string | null;
+  email: null;
   weightClass: string;
   gender: string;
   division: string;
@@ -37,6 +37,20 @@ export interface PublicRefereeLightsState {
   whiteCount: number;
 }
 
+export type PublicLiveScoringResultDto = Omit<
+  LiveScoringResultDto,
+  "phoneNumber" | "coachPhone" | "coachName" | "user"
+> & {
+  user: {
+    name: string | null;
+    image: string | null;
+    profile: {
+      weightClass: string;
+      gender: string;
+    } | null;
+  };
+};
+
 export interface PublicLiveArenaData {
   meets: LiveScoringMeetDto[];
   selectedMeetId: string;
@@ -50,7 +64,7 @@ export interface PublicLiveArenaData {
   } | null;
   activeLifter: PublicLifterStageState | null;
   refereeLights: PublicRefereeLightsState;
-  results: LiveScoringResultDto[];
+  results: PublicLiveScoringResultDto[];
   spectatorCount: number;
   lastUpdatedIso: string;
 }
@@ -92,16 +106,11 @@ const fetchLiveArenaDb = unstable_cache(
         user: {
           select: {
             name: true,
-            email: true,
             image: true,
-            phone: true,
             profile: {
               select: {
                 weightClass: true,
                 gender: true,
-                phoneNumber: true,
-                coachPhone: true,
-                coachName: true,
               },
             },
           },
@@ -117,8 +126,6 @@ const fetchLiveArenaDb = unstable_cache(
         bodyweight: true,
         division: true,
         equipment: true,
-        contactPhone: true,
-        coachPhone: true,
       },
     });
 
@@ -173,13 +180,13 @@ export async function getPublicLiveArenaDataAction(
     const { results: rawResults, registrations } = await fetchLiveArenaDb(selectedMeetId);
 
     const bwMap = new Map<string, number>();
-    const regMap = new Map<string, any>();
+    const regMap = new Map<string, (typeof registrations)[number]>();
     registrations.forEach((r) => {
       if (r.bodyweight) bwMap.set(r.userId, r.bodyweight);
       regMap.set(r.userId, r);
     });
 
-    const results: LiveScoringResultDto[] = rawResults.map((r, idx) => {
+    const results: PublicLiveScoringResultDto[] = rawResults.map((r, idx) => {
       const bw = bwMap.get(r.userId) || 82.5;
       const bSquat = r.bestSquat || 0;
       const bBench = r.bestBench || 0;
@@ -190,20 +197,12 @@ export async function getPublicLiveArenaDataAction(
           ? r.ipfGlPoints
           : calculateIpfGl(bw, currentTotal, r.user.profile?.gender || "MALE");
 
-      const reg = regMap.get(r.userId);
-      const lifterPhone = reg?.contactPhone || r.user.profile?.phoneNumber || (r.user as any).phone || null;
-      const coachPhone = reg?.coachPhone || r.user.profile?.coachPhone || null;
-      const coachName = r.user.profile?.coachName || null;
-
       return {
         id: r.id,
         userId: r.userId,
         eventId: r.eventId,
         version: r.version,
         bodyweight: bw,
-        phoneNumber: lifterPhone,
-        coachPhone,
-        coachName,
         squat1: r.squat1,
         squat2: r.squat2,
         squat3: r.squat3,
@@ -219,7 +218,16 @@ export async function getPublicLiveArenaDataAction(
         total: currentTotal,
         ipfGlPoints: computedGl,
         rank: idx + 1,
-        user: r.user,
+        user: {
+          name: r.user.name,
+          image: r.user.image,
+          profile: r.user.profile
+            ? {
+                weightClass: r.user.profile.weightClass,
+                gender: r.user.profile.gender,
+              }
+            : null,
+        },
       };
     });
 
@@ -311,8 +319,8 @@ export async function getPublicLiveArenaDataAction(
       activeLifter = {
         resultId: primary.id,
         athleteId: primary.userId,
-        name: primary.user.name || primary.user.email || "Lifter",
-        email: primary.user.email,
+        name: primary.user.name || "Lifter",
+        email: null,
         weightClass: primary.user.profile?.weightClass || "83 KG",
         gender: primary.user.profile?.gender || "MALE",
         division: reg?.division || "OPEN",
@@ -355,8 +363,9 @@ export async function getPublicLiveArenaDataAction(
         lastUpdatedIso: new Date().toISOString(),
       },
     };
-  } catch (err: any) {
-    console.warn("Public live arena: database unreachable, providing offline platform fallback.", err?.message || err);
+  } catch (err: unknown) {
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    console.warn("Public live arena: database unreachable, providing offline platform fallback.", errorMessage);
     let fallbackMeetTitle = "Gujarat State Powerlifting Championship 2026";
     let fallbackMeetLocation = "Ahmedabad, Gujarat";
     try {
@@ -395,7 +404,7 @@ export async function getPublicLiveArenaDataAction(
           resultId: "res-01",
           athleteId: "user-rakesh",
           name: "Patel Rakesh",
-          email: "rakesh.patel@wpi-gujarat.org",
+          email: null,
           weightClass: "83 KG",
           gender: "MALE",
           division: "OPEN",
@@ -443,7 +452,6 @@ export async function getPublicLiveArenaDataAction(
             rank: 1,
             user: {
               name: "Patel Rakesh",
-              email: "rakesh.patel@wpi-gujarat.org",
               image: null,
               profile: { weightClass: "WC_83", gender: "MALE" },
             },
@@ -471,7 +479,6 @@ export async function getPublicLiveArenaDataAction(
             rank: 2,
             user: {
               name: "Patel Amar",
-              email: "amar.patel@wpi-gujarat.org",
               image: null,
               profile: { weightClass: "WC_83", gender: "MALE" },
             },

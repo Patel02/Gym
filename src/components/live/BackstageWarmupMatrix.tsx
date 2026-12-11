@@ -325,7 +325,6 @@ export function BackstageWarmupMatrix({ initialData }: BackstageWarmupMatrixProp
         const query = searchFilter.toLowerCase();
         return (
           r.user.name?.toLowerCase().includes(query) ||
-          r.user.email?.toLowerCase().includes(query) ||
           r.user.profile?.weightClass?.toLowerCase().includes(query)
         );
       })
@@ -403,14 +402,10 @@ export function BackstageWarmupMatrix({ initialData }: BackstageWarmupMatrixProp
         return {
           id: r.id,
           userId: r.userId,
-          name: r.user.name || r.user.email || "Lifter",
-          phoneNumber:
-            r.phoneNumber ||
-            (r.user as any)?.phone ||
-            (r.user?.profile as any)?.phoneNumber ||
-            null,
-          coachPhone: r.coachPhone || (r.user?.profile as any)?.coachPhone || null,
-          coachName: r.coachName || (r.user?.profile as any)?.coachName || null,
+          name: r.user.name || "Lifter",
+          phoneNumber: null as string | null,
+          coachPhone: null as string | null,
+          coachName: null as string | null,
           weightClass: r.user.profile?.weightClass || "83 KG",
           bodyweight: r.bodyweight,
           discipline: curDisc,
