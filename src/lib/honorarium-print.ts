@@ -358,14 +358,33 @@ export function buildHonorariumPrintHtml({
         <div class="field-val">${safeName}</div>
       </div>
       <div>
-        <div class="field-label">Governing Body</div>
-        <div class="field-val">WPI Gujarat Technical Committee</div>
+        <div class="field-label">${mode === "voucher" ? "Governing Body" : "Assessment / Financial Year"}</div>
+        <div class="field-val">${mode === "voucher" ? "WPI Gujarat Technical Committee" : "FY 2026–27 (AY 2027–28)"}</div>
       </div>
       <div>
         <div class="field-label">Records Included</div>
         <div class="field-val">${entries.length} Sanctioned Assignment${entries.length === 1 ? "" : "s"}</div>
       </div>
     </div>
+
+    ${
+      mode === "annual"
+        ? `<div class="payee-grid" style="background:#ffffff;margin-top:-6px;">
+            <div>
+              <div class="field-label">Total Officiating Stipend</div>
+              <div class="field-val">${formatInr(totalStipend)}</div>
+            </div>
+            <div>
+              <div class="field-label">Total Travel TA / DA</div>
+              <div class="field-val">${formatInr(totalTravel)}</div>
+            </div>
+            <div>
+              <div class="field-label">Governing Unit / TDS Status</div>
+              <div class="field-val">WPI Gujarat &bull; Nil TDS Deducted</div>
+            </div>
+          </div>`
+        : ""
+    }
 
     <div class="cards">
       ${summaryBoxes}

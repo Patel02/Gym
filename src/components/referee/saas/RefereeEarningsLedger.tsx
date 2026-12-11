@@ -79,6 +79,7 @@ export function RefereeEarningsLedger({
 }: RefereeEarningsLedgerProps) {
   const [entries] = useState<HonorariumEntry[]>(SAMPLE_ENTRIES);
   const [selectedVoucher, setSelectedVoucher] = useState<HonorariumEntry | null>(null);
+  const [isAnnualStatementOpen, setIsAnnualStatementOpen] = useState(false);
 
   const triggerPrint = (target: "annual" | HonorariumEntry) => {
     const statementDate = new Date().toLocaleDateString("en-IN", {
@@ -96,6 +97,8 @@ export function RefereeEarningsLedger({
   };
 
   const totalEarned = entries.reduce((acc, curr) => acc + curr.totalAmount, 0);
+  const totalStipend = entries.reduce((acc, curr) => acc + curr.stipendAmount, 0);
+  const totalTravel = entries.reduce((acc, curr) => acc + curr.travelAmount, 0);
   const totalPaid = entries
     .filter((e) => e.status === "PAID")
     .reduce((acc, curr) => acc + curr.totalAmount, 0);
@@ -126,7 +129,7 @@ export function RefereeEarningsLedger({
 
         <button
           type="button"
-          onClick={() => triggerPrint("annual")}
+          onClick={() => setIsAnnualStatementOpen(true)}
           className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-zinc-200 hover:bg-white/10 hover:text-white transition-all shrink-0 cursor-pointer"
         >
           <Printer className="h-3.5 w-3.5 text-gym-primary" />
@@ -358,6 +361,128 @@ export function RefereeEarningsLedger({
               >
                 <Printer className="h-3.5 w-3.5" />
                 <span>Print Clean Voucher</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* In-UI Annual Tax Statement Modal (matching Official Payment Voucher design) */}
+      {isAnnualStatementOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setIsAnnualStatementOpen(false)}
+          className="no-print fixed inset-0 z-[95] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl max-h-[85vh] overflow-y-auto rounded-2xl border border-white/15 bg-[#120906] p-5 sm:p-6 shadow-2xl space-y-4 text-white"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gym-primary/20 text-gym-primary">
+                  <FileText className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-gym-primary">
+                    Official Annual Tax Statement
+                  </p>
+                  <h3 className="font-heading text-lg font-bold text-white">
+                    FY 2026–27 • #WPI-GUJ-TAX-2026
+                  </h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAnnualStatementOpen(false)}
+                aria-label="Close annual statement"
+                className="rounded-lg border border-white/10 p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-white/10 bg-black/40 p-4 text-xs">
+              <div>
+                <span className="text-[10px] uppercase text-zinc-500 block">Payee Official</span>
+                <span className="font-bold text-white">{refereeName}</span>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase text-zinc-500 block">Tax / TDS Status</span>
+                <span className="font-bold text-emerald-400">Nil TDS Deducted</span>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase text-zinc-500 block">Officiating Stipend Total</span>
+                <span className="font-semibold text-white">
+                  ₹{totalStipend.toLocaleString("en-IN")}
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase text-zinc-500 block">Travel TA/DA Total</span>
+                <span className="font-semibold text-white">
+                  ₹{totalTravel.toLocaleString("en-IN")}
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase text-zinc-500 block">Disbursed (NEFT/UPI)</span>
+                <span className="font-semibold text-emerald-400">
+                  ₹{totalPaid.toLocaleString("en-IN")}
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase text-zinc-500 block">Pending Settlement</span>
+                <span className="font-semibold text-amber-400">
+                  ₹{totalPending.toLocaleString("en-IN")}
+                </span>
+              </div>
+              <div className="col-span-2 pt-2 border-t border-white/10 flex items-center justify-between">
+                <div>
+                  <span className="text-[10px] uppercase text-zinc-500 block">Gross Annual Honorarium</span>
+                  <span className="text-lg font-bold text-emerald-400">
+                    ₹{totalEarned.toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <span className="text-[11px] text-zinc-400">
+                  {entries.length} Sanctioned Meets
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-black/30 divide-y divide-white/5 text-xs">
+              {entries.map((entry) => (
+                <div key={entry.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-zinc-200 truncate">{entry.meetTitle}</div>
+                    <div className="text-[11px] text-zinc-500">
+                      {entry.id} • {entry.date} • {entry.role}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="font-bold text-white">
+                      ₹{entry.totalAmount.toLocaleString("en-IN")}
+                    </div>
+                    <div className="text-[10px] font-bold text-emerald-400">{entry.status}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setIsAnnualStatementOpen(false)}
+                className="rounded-xl border border-white/15 px-4 py-2 text-xs font-bold text-zinc-300 hover:bg-white/10 cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => triggerPrint("annual")}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gym-primary px-4 py-2 text-xs font-bold text-white hover:bg-orange-600 cursor-pointer"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Print Clean Annual Statement</span>
               </button>
             </div>
           </div>

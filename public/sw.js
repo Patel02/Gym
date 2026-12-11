@@ -3,7 +3,7 @@
 // Offline-first strategy for referee platform with background sync queue
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SW_VERSION = "wpi-sw-v1.0.6";
+const SW_VERSION = "wpi-sw-v1.0.7";
 const STATIC_CACHE = `${SW_VERSION}-static`;
 const DYNAMIC_CACHE = `${SW_VERSION}-dynamic`;
 const OFFLINE_SYNC_QUEUE = "wpi-offline-queue";
