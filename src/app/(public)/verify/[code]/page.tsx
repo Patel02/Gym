@@ -44,6 +44,7 @@ export async function generateMetadata({ params }: VerifyPageProps): Promise<Met
   return {
     title: `Credential Verification #${code} | Indian Powerlifting Federation`,
     description: `Official public verification registry for IPF ratified competition certificates and athlete digital ID cards.`,
+    alternates: { canonical: `/verify/${code}` },
   };
 }
 
@@ -1120,7 +1121,7 @@ function VerificationShell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-6">
           <div className="flex items-center gap-2.5">
             <div className="relative h-8 w-8 rounded-full overflow-hidden border border-gym-primary bg-black shadow-xs shrink-0">
-              <Image src="/images/at-logo.png" alt="Logo" fill className="object-cover" />
+              <Image src="/images/at-logo.webp" alt="Logo" fill className="object-cover" />
             </div>
             <div className="text-left">
               <div className="font-heading text-xs font-bold uppercase tracking-wider text-white">

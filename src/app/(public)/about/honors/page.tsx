@@ -19,6 +19,7 @@ import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 export const metadata: Metadata = {
   title: "Hall of Glory & National Honors • Indian Powerlifting Federation",
   description: "Recognizing 7 Arjuna Awardees, 1 Dronacharya Awardee, and over 900+ international medals won by Indian powerlifters.",
+  alternates: { canonical: "/about/honors" },
 };
 
 const ABOUT_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-about.json");

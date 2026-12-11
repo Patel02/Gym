@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Live Match Day Arena | Indian Powerlifting Federation",
   description:
     "Official IPF Match Day Live Broadcast Arena. Real-time platform attempts, barbell plate visualizer, 1-minute countdown clock, IPF 3-light referee jury decisions, and official competition scoreboard.",
+  alternates: { canonical: "/live" },
 };
 
 interface LivePageProps {

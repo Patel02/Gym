@@ -69,7 +69,7 @@ export default function CoachingAcademyMaster() {
               <div className="absolute -inset-1.5 rounded-full bg-amber-500/25 blur-xl pointer-events-none" />
               <div className="relative h-24 w-24 rounded-full overflow-hidden border-2 border-amber-500/70 shadow-[0_0_40px_rgba(245,158,11,0.35)] bg-black">
                 <Image
-                  src="/images/wpi-logo-transparent.png"
+                  src="/images/wpi-logo-transparent.webp"
                   alt="WPI Association of Gujarat"
                   fill
                   className="object-contain"

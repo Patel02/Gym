@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { Award, Trophy } from "lucide-react";
 import { PageNavigation } from "@/components/ui/PageNavigation";
 
 export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: "Official State & National Powerlifting Records",
+  description: "Ratified squat, bench press, deadlift, and total powerlifting benchmarks across IPF weight classes.",
+  alternates: { canonical: "/records" },
+};
 
 export default async function PublicRecordsPage() {
   let records: any[] = [];

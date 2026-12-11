@@ -3,7 +3,7 @@
 // Offline-first strategy for referee platform with background sync queue
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SW_VERSION = "wpi-sw-v1.0.8";
+const SW_VERSION = "wpi-sw-v1.0.9";
 const STATIC_CACHE = `${SW_VERSION}-static`;
 const DYNAMIC_CACHE = `${SW_VERSION}-dynamic`;
 const OFFLINE_SYNC_QUEUE = "wpi-offline-queue";
@@ -11,13 +11,9 @@ const OFFLINE_SYNC_QUEUE = "wpi-offline-queue";
 // ── Static assets to precache (App Shell) ───────────────────────────────────
 const PRECACHE_URLS = [
   "/",
-  "/referee/dashboard",
-  "/live",
-  "/leaderboard",
-  "/championships",
   "/offline",
   "/manifest.json",
-  "/wpi-logo.png",
+  "/wpi-logo-192.png",
 ];
 
 // ── Routes that should NEVER be cached (always network) ─────────────────────

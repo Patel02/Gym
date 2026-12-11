@@ -9,6 +9,7 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Official Federation Services & Accreditation • Indian Powerlifting Federation",
   description: "Official athlete sanctioning, referee certification clinics, state affiliation, and championship equipment rental.",
+  alternates: { canonical: "/services" },
 };
 
 const SERVICES_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-services.json");

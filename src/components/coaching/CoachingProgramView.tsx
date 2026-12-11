@@ -330,7 +330,7 @@ export default function CoachingProgramView({ program }: { program: ProgramDetai
           <div className="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
             <div className="relative h-24 w-24 rounded-full overflow-hidden border-2 border-gym-primary shadow-[0_0_25px_rgba(230,80,27,0.5)] shrink-0 bg-black">
               <Image
-                src="/images/at-logo.png"
+                src="/images/at-logo.webp"
                 alt="Coaches Akash & Tanvi"
                 fill
                 sizes="96px"

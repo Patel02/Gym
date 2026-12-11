@@ -41,6 +41,7 @@ export async function generateMetadata({ params }: AthleteProfilePageProps): Pro
   return {
     title: `${athlete.name || "Competitor"} (${division}) | Athlete Dossier | Indian Powerlifting Federation`,
     description: `Official ratified profile, verified competition history, platform results, and federation licensing credentials for ${athlete.name}.`,
+    alternates: { canonical: `/athletes/${id}` },
   };
 }
 

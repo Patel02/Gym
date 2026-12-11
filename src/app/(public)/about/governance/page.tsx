@@ -27,6 +27,7 @@ import StateDirectoryInteractive from "@/components/governance/StateDirectoryInt
 export const metadata: Metadata = {
   title: "National Secretariat & 37 State Governance • Indian Powerlifting Federation",
   description: "Official apex headquarters, executive leadership, technical directorate, and directory of all 37 affiliated State Associations & Institutional Boards.",
+  alternates: { canonical: "/about/governance" },
 };
 
 const ABOUT_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-about.json");

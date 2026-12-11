@@ -22,6 +22,7 @@ import {
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { DEFAULT_CLUB_LOGO, resolveBrandingLogo } from "@/lib/branding-logo";
 
 interface AthleteIdCardModalProps {
   idCard: AthleteIdCardPayload;
@@ -40,7 +41,7 @@ export function AthleteIdCardModal({
 
   const orgName = idCard.tenantOrganizationName || "Indian Powerlifting Federation";
   const tagline = idCard.tenantTagline || "National Competitor Pass";
-  const logoUrl = idCard.tenantLogoUrl || "/images/at-logo.png";
+  const logoUrl = resolveBrandingLogo(idCard.tenantLogoUrl, DEFAULT_CLUB_LOGO);
   const primaryColor = idCard.primaryColor || "#e6501b";
   const sealText = idCard.sealText || "OFFICIAL RATIFIED SEAL";
   const presidentName = idCard.presidentName || "President";

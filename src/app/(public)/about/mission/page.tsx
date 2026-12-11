@@ -21,6 +21,7 @@ import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 export const metadata: Metadata = {
   title: "Mission, Vision & Core Values • Indian Powerlifting Federation",
   description: "Our constitutional doctrine: Health and Strength for the Nation through the Iron Games. Committed to 100% drug-free powerlifting across India.",
+  alternates: { canonical: "/about/mission" },
 };
 
 const ABOUT_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-about.json");

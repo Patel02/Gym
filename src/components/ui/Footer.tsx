@@ -99,7 +99,7 @@ export default function Footer() {
             <Link href="/" className="group mb-4 flex items-center gap-3">
               <div className="relative h-14 w-14 rounded-full overflow-hidden border-2 border-amber-500/80 bg-black shrink-0 shadow-[0_0_20px_rgba(245,158,11,0.4)]">
                 <Image
-                  src="/images/wpi-logo-transparent.png"
+                  src="/images/wpi-logo-transparent.webp"
                   alt="WPI Association of Gujarat Official Logo"
                   fill
                   sizes="56px"

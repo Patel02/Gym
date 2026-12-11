@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Venue Stage Jumbotron | Indian Powerlifting Federation",
   description:
     "Official IPF Fullscreen Venue Stage Jumbotron. High-contrast auditorium display with massive 3-referee lights, 60-second countdown clock, and live barbell loading diagram.",
+  alternates: { canonical: "/live/jumbotron" },
 };
 
 interface JumbotronPageProps {

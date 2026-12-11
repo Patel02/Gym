@@ -12,13 +12,13 @@
   "lang": "en",
   "icons": [
     {
-      "src": "/wpi-logo.png",
+      "src": "/wpi-logo-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/wpi-logo.png",
+      "src": "/wpi-logo-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
@@ -30,28 +30,28 @@
       "short_name": "Platform",
       "description": "Open live referee platform console",
       "url": "/referee/dashboard",
-      "icons": [{ "src": "/wpi-logo.png", "sizes": "96x96" }]
+      "icons": [{ "src": "/wpi-logo-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Live Scoreboard",
       "short_name": "Live",
       "description": "View live meet scoreboard",
       "url": "/live",
-      "icons": [{ "src": "/wpi-logo.png", "sizes": "96x96" }]
+      "icons": [{ "src": "/wpi-logo-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ],
   "screenshots": [
     {
-      "src": "/live_arena.png",
+      "src": "/live_arena.webp",
       "sizes": "1280x720",
-      "type": "image/png",
+      "type": "image/webp",
       "form_factor": "wide",
       "label": "WPI Live Arena Scoreboard"
     },
     {
-      "src": "/live_scoreboard.png",
+      "src": "/live_scoreboard.webp",
       "sizes": "390x844",
-      "type": "image/png",
+      "type": "image/webp",
       "form_factor": "narrow",
       "label": "Mobile Scoreboard View"
     }

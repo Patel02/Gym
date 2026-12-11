@@ -93,7 +93,7 @@ export default function WhiteLabelStudio({
     setOrgName("WPI Association of Gujarat");
     setTagline("Official State Powerlifting Federation & Academy");
     setSlug("wpi-gujarat");
-    setLogoUrl("/wpi-logo.png");
+    setLogoUrl("/images/wpi-logo-transparent.webp");
     setPrimaryColor("#e6501b");
     setSealText("OFFICIAL RATIFIED SEAL • GUJARAT POWERLIFTING");
     setPresidentName("Dr. Rakesh Patel");

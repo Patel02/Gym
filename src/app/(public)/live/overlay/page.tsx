@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "OBS Livestream Lower-Third Overlay | Indian Powerlifting Federation",
   description:
     "Official IPF Livestream Lower-Third Overlay for OBS Studio and vMix. Broadcast-grade real-time attempt card, timer bar, and 3-referee light popups with transparent background.",
+  alternates: { canonical: "/live/overlay" },
 };
 
 interface OverlayPageProps {

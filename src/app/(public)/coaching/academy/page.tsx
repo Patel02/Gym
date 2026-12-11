@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "Official National Strength Coaching & Technical Clinic Academy | Indian Powerlifting Federation",
   description:
     "Official Indian Powerlifting Federation Coaching Accreditation Academy directed by Coach Akash & Coach Tanvi. Level 1 & Level 2 certifications, 8-module curriculum, periodization examination, and official coach licenses.",
+  alternates: { canonical: "/coaching/academy" },
   openGraph: {
     title: "Official National Strength Coaching & Technical Clinic Academy",
     description:

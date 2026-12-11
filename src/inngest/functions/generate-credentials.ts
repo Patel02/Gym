@@ -1,6 +1,7 @@
 import { inngest, resend } from "@/inngest/client";
 import { escapeHtml } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
+import { DEFAULT_FEDERATION_LOGO, resolveBrandingLogo } from "@/lib/branding-logo";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 
@@ -63,7 +64,7 @@ export const generateCredentialsWorker = inngest.createFunction(
         if (tenant) {
           return {
             federationName: tenant.organizationName || "World Powerlifting India Association of Gujarat",
-            logoUrl: tenant.logoUrl || "/images/wpi-logo-transparent.png",
+            logoUrl: resolveBrandingLogo(tenant.logoUrl, DEFAULT_FEDERATION_LOGO),
             primaryColor: tenant.primaryColor || "#e6501b",
             presidentName: tenant.presidentName || "Dr. Rajesh Kumar",
             secretaryName: tenant.secretaryName || "Amit Sharma",
@@ -75,7 +76,7 @@ export const generateCredentialsWorker = inngest.createFunction(
 
       return {
         federationName: "World Powerlifting India Association of Gujarat",
-        logoUrl: "/images/wpi-logo-transparent.png",
+        logoUrl: DEFAULT_FEDERATION_LOGO,
         primaryColor: "#e6501b",
         presidentName: "Dr. Rajesh Kumar",
         secretaryName: "Amit Sharma",

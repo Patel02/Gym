@@ -155,7 +155,7 @@ export default function WelcomeFederation() {
                     {/* Official Circular Emblem */}
                     <div className="relative z-10 flex h-36 w-36 sm:h-40 sm:w-40 items-center justify-center rounded-full overflow-hidden border-2 border-amber-500/80 shadow-[0_0_40px_rgba(245,158,11,0.4)] mb-6 group transition-transform duration-300 hover:scale-105 bg-black">
                       <Image
-                        src="/images/wpi-logo-transparent.png"
+                        src="/images/wpi-logo-transparent.webp"
                         alt="WPI Association of Gujarat Official Logo"
                         fill
                         className="object-contain"

@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Official IPF Meet Day Coach Attempt Strategy & War Room | A&T Powerlifting",
   description:
     "9-for-9 attempt peaking curves, IPF 60-second attempt submission countdown clock, live platform contingency decision tree, and official triplicate rack height card.",
+  alternates: { canonical: "/tools/attempt-strategy" },
 };
 
 export default function AttemptStrategyPage() {

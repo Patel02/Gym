@@ -22,6 +22,7 @@ import {
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import type { RefereePassPayload } from "@/actions/referee-management.actions";
 import { CATEGORY_META } from "@/lib/referee-constants";
+import { DEFAULT_CLUB_LOGO, resolveBrandingLogo } from "@/lib/branding-logo";
 
 interface RefereeCredentialPassModalProps {
   pass: RefereePassPayload;
@@ -40,7 +41,7 @@ export function RefereeCredentialPassModal({
 
   const orgName = pass.tenantOrganizationName || "Indian Powerlifting Federation";
   const tagline = pass.tenantTagline || "Official Technical Official Accreditation";
-  const logoUrl = pass.tenantLogoUrl || "/images/at-logo.png";
+  const logoUrl = resolveBrandingLogo(pass.tenantLogoUrl, DEFAULT_CLUB_LOGO);
   const primaryColor = pass.primaryColor || "#e6501b";
   const sealText = pass.sealText || "OFFICIAL RATIFIED SEAL";
   const presidentName = pass.presidentName || "President";

@@ -57,7 +57,7 @@ function RefereeLoginForm() {
         <div className="flex flex-col items-center mb-8">
           <div className="relative h-16 w-16 rounded-full overflow-hidden border-2 border-gym-primary/70 shadow-[0_0_30px_rgba(230,80,27,0.4)] bg-black mb-4">
             <Image
-              src="/images/wpi-logo-transparent.png"
+              src="/images/wpi-logo-transparent.webp"
               alt="WPI Association of Gujarat"
               fill
               className="object-contain"

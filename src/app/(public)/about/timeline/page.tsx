@@ -18,6 +18,7 @@ import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 export const metadata: Metadata = {
   title: "Historic Timeline (1975–2026) • Indian Powerlifting Federation",
   description: "Chronological journey of powerlifting in India. Over 50 years of historic achievements, world records, and national milestones.",
+  alternates: { canonical: "/about/timeline" },
 };
 
 const ABOUT_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-about.json");

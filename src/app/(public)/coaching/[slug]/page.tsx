@@ -31,6 +31,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `${program.title} | A&T Fitness & Nutrition`,
     description: program.tagline,
+    alternates: { canonical: `/coaching/${slug}` },
     openGraph: {
       title: `${program.title} — Starting from ${program.price}`,
       description: program.overview,

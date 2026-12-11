@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import {
   Trophy,
   Radio,
@@ -20,7 +21,7 @@ import {
 const slides = [
   {
     id: 1,
-    image: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=2070&auto=format&fit=crop",
+    image: "/images/hero/hero-1.webp",
     tagline: "WPI Association of Gujarat • World Powerlifting India",
     headlinePart1: "Unleash Your",
     headlineHighlight: "Inner Beast.",
@@ -29,7 +30,7 @@ const slides = [
   },
   {
     id: 2,
-    image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=2070&auto=format&fit=crop",
+    image: "/images/hero/hero-2.webp",
     tagline: "Championship Standards • WPI Affiliated",
     headlinePart1: "Forged in",
     headlineHighlight: "Iron.",
@@ -38,7 +39,7 @@ const slides = [
   },
   {
     id: 3,
-    image: "https://images.unsplash.com/photo-1574680096145-d05b474e2155?q=80&w=2069&auto=format&fit=crop",
+    image: "/images/hero/hero-3.webp",
     tagline: "Break Boundaries • State & National Glory",
     headlinePart1: "Defy Your",
     headlineHighlight: "Limits.",
@@ -47,11 +48,8 @@ const slides = [
   }
 ];
 
-interface HeroProps {
-  session?: any;
-}
-
-export default function Hero({ session }: HeroProps) {
+export default function Hero() {
+  const { data: session } = useSession();
   const [currentSlide, setCurrentSlide] = useState(0);
 
   useEffect(() => {
@@ -79,7 +77,9 @@ export default function Hero({ session }: HeroProps) {
               src={slides[currentSlide].image}
               alt="Powerlifting gym"
               fill
-              priority
+              sizes="100vw"
+              priority={currentSlide === 0}
+              loading={currentSlide === 0 ? "eager" : "lazy"}
               className="h-full w-full object-cover object-[center_30%] grayscale opacity-50"
             />
           </motion.div>
@@ -137,9 +137,10 @@ export default function Hero({ session }: HeroProps) {
         >
           <div className="relative h-20 w-20 sm:h-24 sm:w-24 rounded-full overflow-hidden border-2 border-amber-500/80 shadow-[0_0_40px_rgba(245,158,11,0.55)] bg-black shrink-0 transition-transform hover:scale-105 duration-300 ring-4 ring-amber-500/20">
             <Image
-              src="/images/wpi-logo-transparent.png"
+              src="/images/wpi-logo-transparent.webp"
               alt="WPI Association of Gujarat Official Logo"
               fill
+              sizes="96px"
               className="object-contain"
               priority
             />

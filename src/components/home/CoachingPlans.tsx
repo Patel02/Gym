@@ -561,7 +561,7 @@ export default function CoachingPlans() {
           <div className="flex items-center gap-4">
             <div className="relative h-14 w-14 rounded-full overflow-hidden border-2 border-gym-primary shrink-0 shadow-[0_0_15px_rgba(230,80,27,0.5)]">
               <Image
-                src="/images/at-logo.png"
+                src="/images/at-logo.webp"
                 alt="A&T Fitness & Nutrition"
                 width={56}
                 height={56}

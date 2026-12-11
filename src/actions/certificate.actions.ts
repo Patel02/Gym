@@ -3,6 +3,7 @@
 import { auth } from "@/auth";
 import { generateQrDataUrl } from "@/lib/qr-generator";
 import { prisma } from "@/lib/prisma";
+import { DEFAULT_CLUB_LOGO, resolveBrandingLogo } from "@/lib/branding-logo";
 
 export interface CompetitionCertificatePayload {
   certificateId: string;
@@ -248,7 +249,7 @@ export async function getAthleteCertificatesAction(
         }),
         federationName: activeBranding?.organizationName || "Indian Powerlifting Federation",
         tagline: activeBranding?.tagline || "Estd. 1975 • Affiliated Member",
-        logoUrl: activeBranding?.logoUrl || "/images/at-logo.png",
+        logoUrl: resolveBrandingLogo(activeBranding?.logoUrl, DEFAULT_CLUB_LOGO),
         primaryColor: activeBranding?.primaryColor || "#b8860b",
         sealText: activeBranding?.sealText || "OFFICIAL RATIFIED SEAL",
         presidentName: activeBranding?.presidentName || "Akash & Tanvi",

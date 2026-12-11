@@ -1,9 +1,11 @@
-import type { Metadata } from "next";
-import { Inter, Outfit, Bebas_Neue } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Inter, Outfit } from "next/font/google";
 import Script from "next/script";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/ui/Footer";
 import FloatingWhatsApp from "@/components/shared/FloatingWhatsApp";
+import { AuthSessionProvider } from "@/components/providers/AuthSessionProvider";
+import { getSiteUrl } from "@/lib/site";
 import "@/styles/globals.css";
 
 const inter = Inter({
@@ -18,15 +20,20 @@ const outfit = Outfit({
   display: "swap",
 });
 
-const bebasNeue = Bebas_Neue({
-  variable: "--font-bebas-neue",
-  subsets: ["latin"],
-  weight: "400",
-  display: "swap",
-});
+const siteUrl = getSiteUrl();
+
+export const viewport: Viewport = {
+  themeColor: "#FF5500",
+  width: "device-width",
+  initialScale: 1,
+};
 
 export const metadata: Metadata = {
-  title: "WPI Association of Gujarat | Official Powerlifting Federation & Academy",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "WPI Association of Gujarat | Official Powerlifting Federation & Academy",
+    template: "%s | WPI Association of Gujarat",
+  },
   description:
     "Official World Powerlifting India (WPI) Association of Gujarat portal. Sanctioned championships, state records, referee switchboard, coaching academy, and anti-doping administration.",
   keywords: [
@@ -39,11 +46,26 @@ export const metadata: Metadata = {
     "online coaching",
     "Akash Tanvi fitness",
   ],
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   openGraph: {
     title: "WPI Association of Gujarat | World Powerlifting India",
     description:
       "Official Gujarat State Governing Body for Powerlifting. Championships, rankings, certified coaching, and platform refereeing.",
     type: "website",
+    url: siteUrl,
+    siteName: "WPI Association of Gujarat",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "WPI Association of Gujarat | World Powerlifting India",
+    description:
+      "Official Gujarat State Governing Body for Powerlifting. Championships, live platform scoring, rankings, and coaching academy.",
   },
   // ── PWA Metadata ──
   manifest: "/manifest.json",
@@ -55,38 +77,41 @@ export const metadata: Metadata = {
   other: {
     "mobile-web-app-capable": "yes",
     "msapplication-TileColor": "#FF5500",
-    "theme-color": "#FF5500",
   },
 };
 
+const organizationSchema = {
+  "@context": "https://schema.org",
+  "@type": "SportsOrganization",
+  name: "WPI Association of Gujarat",
+  alternateName: "World Powerlifting India — Gujarat State Governing Body",
+  url: siteUrl,
+  logo: `${siteUrl}/images/wpi-logo-transparent.webp`,
+  sport: "Powerlifting",
+  foundingDate: "1975",
+};
 
-import { auth } from "@/auth";
-
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const session = await auth();
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${inter.variable} ${outfit.variable} ${bebasNeue.variable} scroll-smooth`}
+      className={`${inter.variable} ${outfit.variable} scroll-smooth`}
     >
-      <head>
-        {/* PWA manifest & theme */}
-        <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#FF5500" />
-        <link rel="apple-touch-icon" href="/wpi-logo.png" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="WPI Referee" />
-      </head>
       <body
         className="flex min-h-screen flex-col bg-gym-black text-gym-white"
         suppressHydrationWarning
       >
-        <Navbar session={session} />
-        <main className="flex-1">{children}</main>
-        <Footer />
-        <FloatingWhatsApp />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+        />
+        <AuthSessionProvider>
+          <Navbar />
+          <main className="flex-1">{children}</main>
+          <Footer />
+          <FloatingWhatsApp />
+        </AuthSessionProvider>
 
         {/* ── Service Worker Registration (afterInteractive = non-blocking) ── */}
         <Script
@@ -109,7 +134,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     navigator.serviceWorker.register('/sw.js', { scope: '/' })
                       .then(function(reg) {
                         console.log('[PWA] SW registered:', reg.scope);
-                        setInterval(function() { reg.update(); }, 60000);
+                        setInterval(function() { reg.update(); }, 600000);
                         reg.addEventListener('updatefound', function() {
                           var newWorker = reg.installing;
                           if (newWorker) {

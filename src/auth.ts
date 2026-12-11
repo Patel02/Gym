@@ -11,27 +11,52 @@ const credentialsSchema = z.object({
   password: z.string().min(1),
 });
 
+const ROLE_REVALIDATE_INTERVAL_MS = 5 * 60 * 1000;
+const DB_RETRY_BACKOFF_MS = 60 * 1000;
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   callbacks: {
     ...authConfig.callbacks,
     async jwt({ token, user }) {
-      if (user?.role) token.role = user.role;
-      if (!token.sub) return token;
-
-      const currentUser = await prisma.user.findUnique({
-        where: { id: token.sub },
-        select: { role: true, isActive: true, mustChangePassword: true },
-      });
-      if (!currentUser?.isActive) {
-        delete token.sub;
-        delete token.role;
-        delete token.mustChangePassword;
+      const now = Date.now();
+      if (user) {
+        if (user.role) token.role = user.role;
+        if (user.mustChangePassword !== undefined) {
+          token.mustChangePassword = user.mustChangePassword;
+        }
+        token.roleCheckedAt = now;
         return token;
       }
 
-      token.role = currentUser.role;
-      token.mustChangePassword = currentUser.mustChangePassword;
+      if (!token.sub) return token;
+
+      const lastCheckedAt =
+        typeof token.roleCheckedAt === "number" ? token.roleCheckedAt : 0;
+      if (now - lastCheckedAt < ROLE_REVALIDATE_INTERVAL_MS) {
+        return token;
+      }
+
+      try {
+        const currentUser = await prisma.user.findUnique({
+          where: { id: token.sub },
+          select: { role: true, isActive: true, mustChangePassword: true },
+        });
+        if (!currentUser?.isActive) {
+          delete token.sub;
+          delete token.role;
+          delete token.mustChangePassword;
+          delete token.roleCheckedAt;
+          return token;
+        }
+
+        token.role = currentUser.role;
+        token.mustChangePassword = currentUser.mustChangePassword;
+        token.roleCheckedAt = now;
+      } catch (err) {
+        console.warn("[auth/jwt] User revalidation deferred due to DB error:", err);
+        token.roleCheckedAt = now - (ROLE_REVALIDATE_INTERVAL_MS - DB_RETRY_BACKOFF_MS);
+      }
       return token;
     },
   },

@@ -44,7 +44,7 @@ export default function FloatingWhatsApp() {
             <div className="flex items-center gap-2.5">
               <div className="relative h-10 w-10 rounded-full overflow-hidden border border-white/40 bg-black shrink-0">
                 <Image
-                  src="/images/at-logo.png"
+                  src="/images/at-logo.webp"
                   alt="A&T Fitness Logo"
                   fill
                   sizes="40px"

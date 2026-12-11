@@ -20,6 +20,7 @@ import {
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { DEFAULT_CLUB_LOGO, resolveBrandingLogo } from "@/lib/branding-logo";
 
 interface CompetitionCertificateModalProps {
   certificate: CompetitionCertificatePayload;
@@ -190,7 +191,7 @@ export function CompetitionCertificateModal({
                 <div className="flex items-center gap-2.5">
                   <div className="relative h-12 w-12 rounded-full overflow-hidden border-2 border-[#b8860b] shadow-sm bg-black">
                     <img
-                      src={certificate.logoUrl || "/images/at-logo.png"}
+                      src={resolveBrandingLogo(certificate.logoUrl, DEFAULT_CLUB_LOGO)}
                       alt="Federation Logo"
                       className="h-full w-full object-cover"
                     />

@@ -190,7 +190,7 @@ export function DigitalMeetPassModal({
             <div className="flex items-center gap-3">
               <div className="relative h-12 w-12 rounded-full overflow-hidden border-2 border-gym-primary/80 shadow-[0_0_15px_rgba(230,80,27,0.4)] bg-black shrink-0">
                 <Image
-                  src="/images/at-logo.png"
+                  src="/images/at-logo.webp"
                   alt="A&T Fitness Logo"
                   fill
                   sizes="48px"

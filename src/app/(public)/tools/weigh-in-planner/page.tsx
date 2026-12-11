@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Official IPF Weigh-In Water Cut & Rapid Refeed Protocol | A&T Powerlifting",
   description:
     "Scientific 5-day water loading and sodium taper protocol, safe bodyweight cut analyzer, and 120-minute post weigh-in rapid glycogen refeed formulated by Coach Akash & Coach Tanvi.",
+  alternates: { canonical: "/tools/weigh-in-planner" },
 };
 
 export default function WeighInPlannerPage() {

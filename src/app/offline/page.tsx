@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OfflineReloadButton } from "@/components/pwa/OfflineReloadButton";
 
 export const metadata: Metadata = {
   title: "WPI Platform — Offline",
@@ -56,12 +57,7 @@ export default function OfflinePage() {
           ))}
         </div>
 
-        <button
-          onClick={() => window.location.reload()}
-          className="w-full rounded-xl bg-gym-primary py-3 text-sm font-bold text-black transition-all hover:bg-gym-primary/90 active:scale-95"
-        >
-          Try Reconnecting
-        </button>
+        <OfflineReloadButton />
 
         <p className="mt-4 text-xs text-gray-600">
           WPI Platform v1.0 · Offline-First PWA · Service Worker Active

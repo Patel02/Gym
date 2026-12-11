@@ -42,7 +42,7 @@ export default function Footer() {
             <div className="flex items-center gap-3">
               <div className="relative h-12 w-12 rounded-full overflow-hidden border-2 border-amber-500/60 shadow-[0_0_20px_rgba(245,158,11,0.3)] shrink-0 bg-black">
                 <Image
-                  src="/images/wpi-logo-transparent.png"
+                  src="/images/wpi-logo-transparent.webp"
                   alt="WPI Association of Gujarat Logo"
                   fill
                   className="object-contain"
@@ -171,7 +171,7 @@ export default function Footer() {
         <div className="border-t border-white/[0.06] pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="relative h-6 w-6 rounded-full overflow-hidden border border-amber-500/40 shrink-0 bg-black">
-              <Image src="/images/wpi-logo-transparent.png" alt="WPI Logo" fill className="object-contain" />
+              <Image src="/images/wpi-logo-transparent.webp" alt="WPI Logo" fill className="object-contain" />
             </div>
             <p className="text-[11px] text-gray-600">
               &copy; {currentYear} WPI Association of Gujarat. All rights reserved.

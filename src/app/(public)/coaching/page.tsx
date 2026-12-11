@@ -42,6 +42,7 @@ function InstagramIcon({ className = "h-4 w-4" }: { className?: string }) {
 export const metadata: Metadata = {
   title: "Online Coaching Plans & Pricing | A&T Fitness & Nutrition",
   description: "Explore all online coaching plans, starting from ₹699/month. Personalized workout & diet plans, powerlifting, bodybuilding, fat loss, muscle gain, and PCOS/Thyroid clinical nutrition support by Coaches Akash & Tanvi.",
+  alternates: { canonical: "/coaching" },
 };
 
 const WHATSAPP_PHONE = "917043951377";
@@ -81,7 +82,7 @@ export default function CoachingDirectoryPage() {
           {/* Logo Badge */}
           <div className="relative h-20 w-20 sm:h-24 sm:w-24 rounded-full overflow-hidden border-2 border-gym-primary shadow-[0_0_30px_rgba(230,80,27,0.5)] mb-6 bg-black">
             <Image
-              src="/images/at-logo.png"
+              src="/images/at-logo.webp"
               alt="A&T Fitness & Nutrition Logo"
               fill
               sizes="(max-width: 640px) 80px, 96px"
@@ -442,7 +443,7 @@ export default function CoachingDirectoryPage() {
           <div className="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
             <div className="relative h-24 w-24 rounded-full overflow-hidden border-2 border-gym-primary shadow-[0_0_25px_rgba(230,80,27,0.5)] shrink-0 bg-black">
               <Image
-                src="/images/at-logo.png"
+                src="/images/at-logo.webp"
                 alt="Coaches Akash & Tanvi"
                 fill
                 sizes="96px"

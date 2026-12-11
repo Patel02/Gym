@@ -261,7 +261,7 @@ export default function CoachLicensePassModal({
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-0">
               <div className="relative w-[340px] h-[340px] sm:w-[420px] sm:h-[420px] opacity-[0.14] select-none pointer-events-none">
                 <Image
-                  src="/images/wpi-logo-transparent.png"
+                  src="/images/wpi-logo-transparent.webp"
                   alt="WPI Association of Gujarat Watermark"
                   fill
                   className="object-contain"
@@ -286,7 +286,7 @@ export default function CoachLicensePassModal({
                 <div className="flex items-center gap-3">
                   <div className="relative h-12 w-12 sm:h-14 sm:w-14 rounded-full overflow-hidden border-2 border-amber-400 bg-black shrink-0 shadow-md">
                     <Image
-                      src="/images/wpi-logo-transparent.png"
+                      src="/images/wpi-logo-transparent.webp"
                       alt="WPI Association of Gujarat Logo"
                       fill
                       className="object-contain"

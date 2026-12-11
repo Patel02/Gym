@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Medal, Trophy, Calculator, ArrowRight } from "lucide-react";
 import { unstable_cache } from "next/cache";
@@ -5,6 +6,12 @@ import { prisma } from "@/lib/prisma";
 import { PageNavigation } from "@/components/ui/PageNavigation";
 
 export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: "National Leaderboard & IPF GL Rankings",
+  description: "Live IPF Goodlift (GL) points rankings, sanctioned totals, and top Gujarat powerlifting leaderboard standings.",
+  alternates: { canonical: "/leaderboard" },
+};
 
 const getCachedLeaderboard = unstable_cache(
   async () => {

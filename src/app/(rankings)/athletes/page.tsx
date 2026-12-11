@@ -1,9 +1,16 @@
+import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { Users, Shield, ArrowRight } from "lucide-react";
 import { PageNavigation } from "@/components/ui/PageNavigation";
 
 export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: "Elite Athlete Directory",
+  description: "Roster of verified World Powerlifting India — Gujarat State competitors, weight divisions, and club affiliations.",
+  alternates: { canonical: "/athletes" },
+};
 
 export default async function AthletesDirectoryPage() {
   let athletes: any[] = [];

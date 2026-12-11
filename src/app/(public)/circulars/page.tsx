@@ -22,6 +22,7 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Official Circulars & Platform Documents | Indian Powerlifting Federation",
   description: "Download official IPF meet entry circulars, anti-doping guidelines, technical rulebooks, and federation notices.",
+  alternates: { canonical: "/circulars" },
 };
 
 const WHATSAPP_PHONE = "917043951377";

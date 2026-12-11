@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: "Official IPF Powerlifting Pro-Shop & Equipment Store | A&T Powerlifting",
   description:
     "Official Indian Powerlifting Federation competition singlets, 13mm quick-release lever belts, 7mm conical knee sleeves, and meet day rapid refeed nutrition bundles. Verified IPF platform legal.",
+  alternates: { canonical: "/shop" },
 };
 
 export default function ShopPage() {

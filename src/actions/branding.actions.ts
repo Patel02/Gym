@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
+import { DEFAULT_FEDERATION_LOGO, resolveBrandingLogo } from "@/lib/branding-logo";
 
 export interface TenantBrandingData {
   id?: string;
@@ -25,7 +26,7 @@ const DEFAULT_BRANDING: TenantBrandingData = {
   organizationName: "WPI Association of Gujarat",
   tagline: "Official State Powerlifting Federation & Academy",
   slug: "wpi-gujarat",
-  logoUrl: "/wpi-logo.png",
+  logoUrl: DEFAULT_FEDERATION_LOGO,
   primaryColor: "#e6501b",
   secondaryColor: "#0a0a0a",
   sealText: "OFFICIAL RATIFIED SEAL • GUJARAT POWERLIFTING",
@@ -83,7 +84,7 @@ export async function getTenantBrandingAction(targetUserId?: string): Promise<{
         organizationName: brandingRecord.organizationName,
         tagline: brandingRecord.tagline,
         slug: brandingRecord.slug,
-        logoUrl: brandingRecord.logoUrl,
+        logoUrl: resolveBrandingLogo(brandingRecord.logoUrl),
         primaryColor: brandingRecord.primaryColor || "#e6501b",
         secondaryColor: brandingRecord.secondaryColor || "#0a0a0a",
         sealText: brandingRecord.sealText,

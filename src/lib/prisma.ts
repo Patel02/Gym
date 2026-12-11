@@ -11,19 +11,32 @@ if (!connectionString) {
 const databaseUrl = new URL(connectionString)
 databaseUrl.searchParams.delete('sslmode')
 
+if (
+  process.env.NODE_ENV === 'production' &&
+  databaseUrl.hostname.includes('supabase') &&
+  databaseUrl.port === '5432'
+) {
+  console.warn(
+    '[Prisma/pg Pool] Production Supabase DATABASE_URL is using direct port 5432. Switch runtime DATABASE_URL to pooler port 6543 and set DIRECT_URL for migrations.'
+  )
+}
+
+const rawPoolMax = Number.parseInt(process.env.DATABASE_POOL_MAX || '', 10)
+const poolMax = Number.isFinite(rawPoolMax) && rawPoolMax > 0 ? Math.min(rawPoolMax, 20) : 3
+
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient
   pool?: Pool
 }
 
-// Resilient connection pool tuned for cloud PostgreSQL / Supabase
+// Resilient connection pool tuned for serverless PostgreSQL / Supabase pooler
 const pool =
   globalForPrisma.pool ??
   new Pool({
     connectionString: databaseUrl.toString(),
     ssl: { rejectUnauthorized: false },
-    max: 10,
-    idleTimeoutMillis: 30000, // Keep warm sockets active during user browsing sessions
+    max: poolMax,
+    idleTimeoutMillis: 10000,
     connectionTimeoutMillis: 8000,
     keepAlive: true,
     keepAliveInitialDelayMillis: 2000,
@@ -52,10 +65,16 @@ const createClient = () => {
           while (attempts < 2) {
             try {
               return await query(args)
-            } catch (error: any) {
+            } catch (error: unknown) {
               attempts++
-              const msg = String(error?.message || '')
-              const code = String(error?.code || '')
+              const msg = error instanceof Error ? error.message : String(error ?? '')
+              const code =
+                typeof error === 'object' &&
+                error !== null &&
+                'code' in error &&
+                typeof error.code === 'string'
+                  ? error.code
+                  : ''
               const isConnectionError =
                 msg.includes('Connection terminated') ||
                 msg.includes('connection closed') ||

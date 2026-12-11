@@ -24,6 +24,7 @@ export const metadata: Metadata = {
   title: "Official Public Credential & Certificate Verification Registry | WPI Gujarat",
   description:
     "Official public cryptographic verification registry for IPF / WPI Gujarat state powerlifting competition certificates, athlete digital ID cards, referee licenses, and coaching credentials.",
+  alternates: { canonical: "/verify" },
 };
 
 export default function VerifyIndexPage() {

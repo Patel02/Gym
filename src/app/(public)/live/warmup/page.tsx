@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Backstage Warmup Peaking Matrix | Indian Powerlifting Federation",
   description:
     "Official IPF Backstage Warmup Room & Peaking Matrix. Real-time platform queue order, 'In The Hole' / 'In The Rack' lifter alerts, attempt countdowns, and warmup bar loading calculations.",
+  alternates: { canonical: "/live/warmup" },
 };
 
 interface WarmupPageProps {

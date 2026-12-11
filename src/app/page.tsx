@@ -1,18 +1,25 @@
-import { auth } from '@/auth'
+import dynamic from 'next/dynamic'
 import fs from 'fs/promises'
 import path from 'path'
 import Hero from '@/components/home/Hero'
-import { LiveMeetCountdownTicker } from '@/components/home/LiveMeetCountdownTicker'
-import { AthleteSpotlight } from '@/components/home/AthleteSpotlight'
-import WelcomeFederation from '@/components/ui/WelcomeFederation'
-import PowerStats from '@/components/ui/PowerStats'
-import Philosophy from '@/components/ui/Philosophy'
-import Services from '@/components/ui/Services'
-import Leaderboard from '@/components/ui/Leaderboard'
-import Events from '@/components/ui/Events'
 import { prisma } from '@/lib/prisma'
-import { HomeLiveResultsWidget } from '@/components/home/HomeLiveResultsWidget'
 import { getHomeLiveChampionshipDataAction } from '@/actions/scoring.actions'
+
+const LiveMeetCountdownTicker = dynamic(() =>
+  import('@/components/home/LiveMeetCountdownTicker').then((m) => m.LiveMeetCountdownTicker)
+)
+const WelcomeFederation = dynamic(() => import('@/components/ui/WelcomeFederation'))
+const PowerStats = dynamic(() => import('@/components/ui/PowerStats'))
+const AthleteSpotlight = dynamic(() =>
+  import('@/components/home/AthleteSpotlight').then((m) => m.AthleteSpotlight)
+)
+const Philosophy = dynamic(() => import('@/components/ui/Philosophy'))
+const Services = dynamic(() => import('@/components/ui/Services'))
+const HomeLiveResultsWidget = dynamic(() =>
+  import('@/components/home/HomeLiveResultsWidget').then((m) => m.HomeLiveResultsWidget)
+)
+const Leaderboard = dynamic(() => import('@/components/ui/Leaderboard'))
+const Events = dynamic(() => import('@/components/ui/Events'))
 
 // ISR cache home page for 60 seconds - renders instantly on WPI logo click
 export const revalidate = 60;
@@ -38,7 +45,13 @@ async function getStats() {
 
 async function getEventsData() {
   let events = [];
-  let announcements: any[] = [];
+  let announcements: Array<{
+    id: string | number;
+    date: string;
+    title: string;
+    type: string;
+    fileUrl?: string;
+  }> = [];
 
   try {
     const data = await fs.readFile(EVENTS_FILE_PATH, 'utf-8')
@@ -118,7 +131,7 @@ async function getSpotlightAthletesData() {
         ],
         honors: ["WPI Ratified Championship Medalist"],
         image: r.user.image || null,
-        licenseNumber: (r.user as any).licenseNumber || `WPI-GJ-${r.user.id.slice(-4).toUpperCase()}`,
+        licenseNumber: `WPI-GJ-${r.user.id.slice(-4).toUpperCase()}`,
         isNationalChampion: true,
       };
     });
@@ -129,17 +142,16 @@ async function getSpotlightAthletesData() {
 }
 
 export default async function Home() {
-  const [session, stats, eventsData, liveChampionshipRes, spotlightAthletes] = await Promise.all([
-    auth(),
+  const [stats, eventsData, liveChampionshipRes, spotlightAthletes] = await Promise.all([
     getStats(),
     getEventsData(),
-    getHomeLiveChampionshipDataAction(),
+    getHomeLiveChampionshipDataAction().catch(() => ({ success: false as const, data: undefined })),
     getSpotlightAthletesData(),
   ])
 
   return (
     <main className="flex min-h-screen w-full flex-col items-center bg-gym-black relative">
-      <Hero session={session} />
+      <Hero />
       <LiveMeetCountdownTicker initialEvents={eventsData.events} />
       <WelcomeFederation />
       <PowerStats initialStats={stats} />

@@ -72,20 +72,24 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
   // Function to refresh live data from database
   const refreshData = () => {
     startTransition(async () => {
-      const res = await getHomeLiveChampionshipDataAction();
-      if (res.success && res.data) {
-        // Detect leader change for live celebration alert
-        const currentTop = res.data.topLifters[0];
-        if (currentTop && lastLeaderName && currentTop.athleteName !== lastLeaderName) {
-          setLeaderChangeAlert(`🥇 NEW CHAMPIONSHIP LEADER: ${currentTop.athleteName} is now #1 Gold with ${currentTop.ipfGlPoints.toFixed(2)} GL Points!`);
-          setTimeout(() => setLeaderChangeAlert(null), 7000);
-        }
-        if (currentTop) {
-          setLastLeaderName(currentTop.athleteName);
-        }
+      try {
+        const res = await getHomeLiveChampionshipDataAction();
+        if (res.success && res.data) {
+          // Detect leader change for live celebration alert
+          const currentTop = res.data.topLifters[0];
+          if (currentTop && lastLeaderName && currentTop.athleteName !== lastLeaderName) {
+            setLeaderChangeAlert(`🥇 NEW CHAMPIONSHIP LEADER: ${currentTop.athleteName} is now #1 Gold with ${currentTop.ipfGlPoints.toFixed(2)} GL Points!`);
+            setTimeout(() => setLeaderChangeAlert(null), 7000);
+          }
+          if (currentTop) {
+            setLastLeaderName(currentTop.athleteName);
+          }
 
-        setData(res.data);
-        setSecondsSinceSync(0);
+          setData(res.data);
+          setSecondsSinceSync(0);
+        }
+      } catch (err) {
+        console.warn("Live championship refresh skipped:", err);
       }
     });
   };

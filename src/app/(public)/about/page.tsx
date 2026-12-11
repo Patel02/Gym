@@ -25,6 +25,7 @@ import { AboutData } from "@/components/admin/AboutEditor";
 export const metadata: Metadata = {
   title: "About Us • Indian Powerlifting Federation | Powerlifting India",
   description: "Estd. 1975. The apex national governing body for powerlifting in India, recognized by the Ministry of Youth Affairs & Sports (Govt. of India) and Indian Olympic Association.",
+  alternates: { canonical: "/about" },
 };
 
 const ABOUT_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-about.json");

@@ -4,10 +4,12 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronDown, Globe, MapPin, Menu, MessageCircle, ShieldCheck, Sparkles, X } from 'lucide-react'
 import { LogoutButton } from '@/components/auth/LogoutButton'
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon'
+import { useHydrated } from '@/lib/use-hydrated'
 
 interface DropdownItem {
   name: string
@@ -97,20 +99,30 @@ const navItems: NavItem[] = [
   },
 ]
 
-export default function Navbar({ session }: { session: any }) {
+export default function Navbar() {
+  const { data: session } = useSession()
   const [isScrolled, setIsScrolled] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [activeMobileDropdown, setActiveMobileDropdown] = useState<string | null>(null)
   const [activeDesktopDropdown, setActiveDesktopDropdown] = useState<string | null>(null)
   const [hasJoined, setHasJoined] = useState(false)
-  const [mounted, setMounted] = useState(false)
-  const [isObsCapture, setIsObsCapture] = useState(false)
+  const mounted = useHydrated()
   const pathname = usePathname()
   const router = useRouter()
 
+  const isObsCapture =
+    mounted &&
+    typeof window !== 'undefined' &&
+    Boolean(
+      pathname?.startsWith('/live/overlay') &&
+      (() => {
+        const params = new URLSearchParams(window.location.search)
+        return params.get('obs') === '1' || params.get('embed') === '1'
+      })()
+    )
+
   // Track visitor vs joined/registered status
   useEffect(() => {
-    setMounted(true)
     if (typeof window !== 'undefined') {
       const checkStatus = () => {
         const joinedLocal = localStorage.getItem('federation_has_joined') === 'true'
@@ -160,73 +172,17 @@ export default function Navbar({ session }: { session: any }) {
     return () => clearTimeout(timer)
   }, [pathname])
 
-  // Preload key routes in background for instant sub-second page transitions
+  // Close dropdowns/drawer cleanly on browser history navigation
   useEffect(() => {
-    const priorityRoutes = [
-      '/championships',
-      '/live',
-      '/live/jumbotron',
-      '/live/warmup',
-      '/live/overlay',
-      '/tools/attempt-strategy',
-      '/tools/warmup-calculator',
-      '/tools/weigh-in-planner',
-      '/circulars',
-      '/leaderboard',
-      '/records',
-      '/athletes',
-      '/tools/strength-calculator',
-      '/rules',
-      '/anti-doping',
-      '/equipment',
-      '/services',
-      '/facility',
-      '/about',
-      '/coaching',
-    ]
-
-    const adminRoutes =
-      session?.user?.role === 'ADMIN' || session?.user?.role === 'SUPER_ADMIN'
-        ? [
-            '/admin',
-            '/admin/events',
-            '/admin/flights',
-            '/admin/athletes',
-            '/admin/memberships',
-            '/admin/live-scoring',
-            '/admin/records-manager',
-            '/admin/weigh-in',
-            '/admin/cms',
-            '/admin/stats',
-            '/admin/about',
-          ]
-        : []
-
-    const timer = setTimeout(() => {
-      ;[...priorityRoutes, ...adminRoutes].forEach((r) => {
-        try {
-          router.prefetch(r)
-        } catch {}
-      })
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [router, session])
-
-  // Automatically close all dropdowns and mobile menu on route change
-  useEffect(() => {
-    setIsMobileMenuOpen(false)
-    setActiveDesktopDropdown(null)
-    setActiveMobileDropdown(null)
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search)
-      setIsObsCapture(
-        Boolean(
-          pathname?.startsWith('/live/overlay') &&
-          (params.get('obs') === '1' || params.get('embed') === '1')
-        )
-      )
+    const closeMenus = () => {
+      setIsMobileMenuOpen(false)
+      setActiveDesktopDropdown(null)
+      setActiveMobileDropdown(null)
     }
-  }, [pathname])
+
+    window.addEventListener('popstate', closeMenus)
+    return () => window.removeEventListener('popstate', closeMenus)
+  }, [])
 
   const handlePrefetch = (href: string) => {
     if (!href.startsWith('/#') && !href.startsWith('http')) {
@@ -322,7 +278,7 @@ export default function Navbar({ session }: { session: any }) {
           <Link href="/" prefetch={true} className="group flex items-center gap-2 xl:gap-2.5 shrink-0">
             <div className="relative h-10 w-10 sm:h-11 sm:w-11 xl:h-12 xl:w-12 rounded-full overflow-hidden border-2 border-amber-500/80 shadow-[0_0_20px_rgba(245,158,11,0.4)] bg-black shrink-0 transition-transform group-hover:scale-105">
               <Image
-                src="/images/wpi-logo-transparent.png"
+                src="/images/wpi-logo-transparent.webp"
                 alt="WPI Association of Gujarat Official Logo"
                 fill
                 sizes="48px"

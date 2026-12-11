@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import NextAuth from "next-auth";
 import authConfig from "@/auth.config";
-import { prisma } from "@/lib/prisma";
 
 const { auth } = NextAuth(authConfig);
 
@@ -19,17 +18,7 @@ export default auth(async (request) => {
   const isAuthRoute = pathname === "/login" || pathname === "/register";
   const isRefereeAuthRoute =
     pathname === "/referee/login" || pathname === "/referee/register";
-  let mustChangePassword = request.auth?.user?.mustChangePassword === true;
-  if (role === "SUPER_ADMIN" && request.auth?.user?.id) {
-    const account = await prisma.user.findUnique({
-      where: { id: request.auth.user.id },
-      select: { isActive: true, mustChangePassword: true },
-    });
-    if (!account?.isActive) {
-      return NextResponse.redirect(new URL("/login", nextUrl));
-    }
-    mustChangePassword ||= account.mustChangePassword;
-  }
+  const mustChangePassword = request.auth?.user?.mustChangePassword === true;
 
   if (mustChangePassword && pathname !== "/change-password") {
     return NextResponse.redirect(new URL("/change-password", nextUrl));
@@ -115,5 +104,15 @@ export default auth(async (request) => {
 });
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\.png$).*)"],
-};
+  matcher: [
+    "/admin/:path*",
+    "/super-admin/:path*",
+    "/dashboard/:path*",
+    "/referee/dashboard/:path*",
+    "/change-password",
+    "/login",
+    "/register",
+    "/referee/login",
+    "/referee/register",
+  ],
+};

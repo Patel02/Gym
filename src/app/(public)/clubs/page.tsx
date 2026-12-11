@@ -17,6 +17,7 @@ import ClubDirectoryView from "@/components/clubs/ClubDirectoryView";
 export const metadata: Metadata = {
   title: "Accredited Strength Clubs & Barbell Gyms Directory • Indian Powerlifting Federation",
   description: "Official nationwide directory of IPF-affiliated strength training gyms, certified powerlifting clubs, and Eleiko competition platform facilities across India.",
+  alternates: { canonical: "/clubs" },
 };
 
 export const revalidate = 60;

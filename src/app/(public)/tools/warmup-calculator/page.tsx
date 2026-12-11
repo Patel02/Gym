@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Official IPF Warm-Up & Barbell Plate Loading Calculator | A&T Powerlifting",
   description:
     "Calibrated Olympic barbell plate loading visualizer, backstage flight timing countdown, and 3-attempt competition jump strategy matrix for powerlifters & coaches.",
+  alternates: { canonical: "/tools/warmup-calculator" },
 };
 
 export default function WarmupCalculatorPage() {

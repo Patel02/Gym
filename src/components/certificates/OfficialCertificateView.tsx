@@ -1,4 +1,5 @@
 import React from "react";
+import { resolveBrandingLogo } from "@/lib/branding-logo";
 import Image from "next/image";
 import { Award, ShieldCheck, Printer } from "lucide-react";
 
@@ -19,7 +20,7 @@ export interface OfficialCertificateViewProps {
 export function OfficialCertificateView({
   athleteName,
   federationName,
-  logoUrl = "/images/wpi-logo-transparent.png",
+  logoUrl = "/images/wpi-logo-transparent.webp",
   weightClass,
   total,
   glPoints,
@@ -69,7 +70,7 @@ export function OfficialCertificateView({
           <div className="absolute inset-0 flex items-center justify-center opacity-6 pointer-events-none select-none">
             {logoUrl ? (
               <img
-                src={logoUrl}
+                src={resolveBrandingLogo(logoUrl)}
                 alt="Association Watermark"
                 className="w-[520px] h-[520px] object-contain grayscale"
               />
@@ -85,7 +86,7 @@ export function OfficialCertificateView({
             <div className="flex items-center gap-4">
               <div className="relative h-16 w-16 rounded-full border-2 border-[#C9A227] bg-black p-1 shadow-lg shrink-0">
                 <img
-                  src={logoUrl || "/images/wpi-logo-transparent.png"}
+                  src={resolveBrandingLogo(logoUrl)}
                   alt="Association Logo"
                   className="w-full h-full object-contain"
                 />
