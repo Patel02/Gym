@@ -59,6 +59,31 @@ export interface PublicLiveArenaData {
 // Internal cached fetcher — invalidated by revalidateTag("leaderboard", "max") or
 // revalidateTag("live-arena", "max") which scoring.actions calls after every update.
 // ---------------------------------------------------------------------------
+const fetchLiveArenaEvents = unstable_cache(
+  async (): Promise<LiveScoringMeetDto[]> => {
+    await ensureEventsSeeded();
+    const events = await prisma.event.findMany({
+      orderBy: { date: "desc" },
+      include: {
+        _count: {
+          select: { results: true },
+        },
+      },
+    });
+
+    return events.map((ev) => ({
+      id: ev.id,
+      title: ev.title,
+      dates: ev.date.toLocaleDateString("en-IN", { month: "short", year: "numeric" }),
+      city: ev.location,
+      status: ev.status,
+      liftersCount: ev._count.results,
+    }));
+  },
+  ["live-arena-events"],
+  { tags: ["events", "leaderboard", "live-arena"], revalidate: 20 }
+);
+
 const fetchLiveArenaDb = unstable_cache(
   async (selectedMeetId: string) => {
     const results = await prisma.result.findMany({
@@ -111,27 +136,8 @@ export async function getPublicLiveArenaDataAction(
   error?: string;
 }> {
   try {
-    // Ensure default championship events exist in DB
-    await ensureEventsSeeded();
-
-    // 1. Fetch championship events
-    const events = await prisma.event.findMany({
-      orderBy: { date: "desc" },
-      include: {
-        _count: {
-          select: { results: true },
-        },
-      },
-    });
-
-    const meets: LiveScoringMeetDto[] = events.map((ev) => ({
-      id: ev.id,
-      title: ev.title,
-      dates: ev.date.toLocaleDateString("en-IN", { month: "short", year: "numeric" }),
-      city: ev.location,
-      status: ev.status,
-      liftersCount: ev._count.results,
-    }));
+    // 1. Fetch cached championship events
+    const meets = await fetchLiveArenaEvents();
 
     if (meets.length === 0) {
       return {
@@ -161,7 +167,7 @@ export async function getPublicLiveArenaDataAction(
         ? requestedEventId
         : meets[0].id;
 
-    const currentEvent = events.find((e) => e.id === selectedMeetId) || events[0];
+    const currentMeet = meets.find((m) => m.id === selectedMeetId) || meets[0];
 
     // 2. Fetch cached results & registrations for selected meet
     const { results: rawResults, registrations } = await fetchLiveArenaDb(selectedMeetId);
@@ -335,12 +341,12 @@ export async function getPublicLiveArenaDataAction(
         meets,
         selectedMeetId,
         currentMeet: {
-          id: currentEvent.id,
-          title: currentEvent.title,
-          city: currentEvent.location,
-          location: currentEvent.location,
-          dates: currentEvent.date.toLocaleDateString("en-IN", { month: "short", year: "numeric" }),
-          status: currentEvent.status,
+          id: currentMeet.id,
+          title: currentMeet.title,
+          city: currentMeet.city,
+          location: currentMeet.city,
+          dates: currentMeet.dates,
+          status: currentMeet.status,
         },
         activeLifter,
         refereeLights,

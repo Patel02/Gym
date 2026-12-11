@@ -2,27 +2,18 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Trophy,
   Medal,
   Award,
   Sparkles,
-  Flame,
   Radio,
   ArrowRight,
   RefreshCw,
-  Zap,
   Shield,
   Activity,
-  Maximize2,
-  SlidersHorizontal,
   Search,
-  ExternalLink,
   ChevronRight,
-  TrendingUp,
-  Star,
-  CheckCircle2,
 } from "lucide-react";
 import {
   getHomeLiveChampionshipDataAction,
@@ -66,7 +57,7 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
   const [secondsSinceSync, setSecondsSinceSync] = useState<number>(0);
   const [podiumViewMode, setPodiumViewMode] = useState<PodiumViewMode>("OVERALL");
   const lastLeaderNameRef = useRef<string>(initialData?.topLifters[0]?.athleteName || "");
-  const secondsSinceSyncRef = useRef<number>(0);
+  const lastSyncAtRef = useRef<number>(0);
   const hasInitialDataRef = useRef<boolean>(Boolean(initialData));
   const [leaderChangeAlert, setLeaderChangeAlert] = useState<string | null>(null);
 
@@ -91,7 +82,7 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
 
           setData(res.data);
           hasInitialDataRef.current = true;
-          secondsSinceSyncRef.current = 0;
+          lastSyncAtRef.current = Date.now();
           setSecondsSinceSync(0);
         }
       } catch (err) {
@@ -102,14 +93,16 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
 
   // Auto-refresh interval (30s while tab is visible to minimize DB/serverless load)
   useEffect(() => {
+    if (lastSyncAtRef.current === 0) {
+      lastSyncAtRef.current = Date.now();
+    }
     if (!hasInitialDataRef.current) {
       refreshData();
     }
 
     const timerInterval = setInterval(() => {
       if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
-      secondsSinceSyncRef.current += 1;
-      setSecondsSinceSync((prev) => prev + 1);
+      setSecondsSinceSync(Math.max(0, Math.floor((Date.now() - lastSyncAtRef.current) / 1000)));
     }, 1000);
 
     const pollInterval = setInterval(() => {
@@ -118,8 +111,12 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
     }, 30000);
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible" && secondsSinceSyncRef.current >= 30) {
-        refreshData();
+      if (document.visibilityState === "visible") {
+        const elapsedMs = Date.now() - lastSyncAtRef.current;
+        setSecondsSinceSync(Math.max(0, Math.floor(elapsedMs / 1000)));
+        if (elapsedMs >= 30000) {
+          refreshData();
+        }
       }
     };
 
@@ -133,7 +130,7 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
   }, [refreshData]);
 
   const activeMeet = data?.activeMeet;
-  const lifters = data?.topLifters || [];
+  const lifters = useMemo(() => data?.topLifters || [], [data?.topLifters]);
   const stats = data?.stats || {
     totalLifters: 0,
     highestGlPoints: 0,

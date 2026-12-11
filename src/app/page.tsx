@@ -1,4 +1,5 @@
 import dynamic from 'next/dynamic'
+import { unstable_cache } from 'next/cache'
 import fs from 'fs/promises'
 import path from 'path'
 import Hero from '@/components/home/Hero'
@@ -43,6 +44,41 @@ async function getStats() {
   }
 }
 
+const fetchCachedCirculars = unstable_cache(
+  async () => {
+    return prisma.circular.findMany({
+      orderBy: { publishedAt: 'desc' },
+      take: 4,
+      select: { id: true, title: true, publishedAt: true, fileUrl: true },
+    });
+  },
+  ['home-db-circulars'],
+  { revalidate: 60, tags: ['circulars'] }
+);
+
+const fetchCachedSpotlightResults = unstable_cache(
+  async () => {
+    return prisma.result.findMany({
+      where: { total: { gt: 0 } },
+      orderBy: [{ ipfGlPoints: 'desc' }, { total: 'desc' }],
+      take: 6,
+      include: {
+        user: {
+          include: {
+            profile: {
+              include: {
+                club: true,
+              },
+            },
+          },
+        },
+      },
+    });
+  },
+  ['home-spotlight-athletes'],
+  { revalidate: 60, tags: ['leaderboard', 'home-spotlight'] }
+);
+
 async function getEventsData() {
   let events = [];
   let announcements: Array<{
@@ -62,10 +98,7 @@ async function getEventsData() {
 
   // Merge database circulars from CMS if present
   try {
-    const dbCirculars = await prisma.circular.findMany({
-      orderBy: { publishedAt: 'desc' },
-      take: 4,
-    });
+    const dbCirculars = await fetchCachedCirculars();
 
     for (const c of dbCirculars) {
       if (!announcements.some((a) => a.title.toLowerCase() === c.title.toLowerCase())) {
@@ -87,22 +120,7 @@ async function getEventsData() {
 
 async function getSpotlightAthletesData() {
   try {
-    const topResults = await prisma.result.findMany({
-      where: { total: { gt: 0 } },
-      orderBy: [{ ipfGlPoints: 'desc' }, { total: 'desc' }],
-      take: 6,
-      include: {
-        user: {
-          include: {
-            profile: {
-              include: {
-                club: true,
-              },
-            },
-          },
-        },
-      },
-    });
+    const topResults = await fetchCachedSpotlightResults();
 
     if (topResults.length === 0) return undefined;
 

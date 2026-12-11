@@ -2,7 +2,7 @@
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import fs from "fs/promises";
 import path from "path";
 import type { MeetItem, AnnouncementItem } from "@/components/admin/EventsManager";
@@ -136,6 +136,8 @@ export async function saveFederationEventsAction(
     }
 
     // Revalidate all pages consuming events
+    revalidateTag("events", "max");
+    revalidateTag("live-arena", "max");
     revalidatePath("/championships");
     revalidatePath("/");
     revalidatePath("/admin/events");

@@ -2,7 +2,7 @@
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import fs from "fs/promises";
 import path from "path";
 
@@ -66,6 +66,7 @@ export async function publishCircular(title: string, fileUrl: string) {
       console.warn("Could not sync to federation-events.json:", e);
     }
 
+    revalidateTag("circulars", "max");
     revalidatePath("/admin/cms");
     revalidatePath("/circulars");
     revalidatePath("/");
@@ -104,6 +105,7 @@ export async function deleteCircular(id: string) {
       console.warn("Could not sync deletion to federation-events.json:", e);
     }
 
+    revalidateTag("circulars", "max");
     revalidatePath("/admin/cms");
     revalidatePath("/circulars");
     revalidatePath("/");

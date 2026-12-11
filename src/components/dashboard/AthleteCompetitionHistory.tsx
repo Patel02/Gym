@@ -32,7 +32,7 @@ import {
   Zap,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface AthleteCompetitionHistoryProps {
   initialSummary: AthleteCompetitionSummary;
@@ -73,16 +73,6 @@ export function AthleteCompetitionHistory({
     }
   };
 
-  // Keep selectedCompId in sync if competitions change
-  useEffect(() => {
-    if (
-      summary.competitions.length > 0 &&
-      !summary.competitions.some((c) => c.id === selectedCompId)
-    ) {
-      setSelectedCompId(summary.competitions[0].id);
-    }
-  }, [summary.competitions, selectedCompId]);
-
   // Manual Sync function
   const handleSyncData = async () => {
     setIsRefreshing(true);
@@ -99,42 +89,70 @@ export function AthleteCompetitionHistory({
     }
   };
 
-  // Real-time background auto-polling (every 3.5 seconds when tab is active)
+  const hasOngoingMeet = summary.competitions.some((c) => c.eventStatus === "ONGOING");
+  const lastSyncedAtRef = useRef<number>(0);
+
+  const pollCompetitionHistory = useCallback(async () => {
+    try {
+      const res = await getUserCompetitionHistoryAction();
+      if (res.success && res.summary) {
+        lastSyncedAtRef.current = Date.now();
+        const fresh = res.summary;
+        setSummary((prev) => {
+          if (JSON.stringify(prev) !== JSON.stringify(fresh)) {
+            setLastSyncedTime(
+              new Date().toLocaleTimeString("en-IN", {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+              })
+            );
+            return fresh;
+          }
+          return prev;
+        });
+      }
+    } catch {
+      // Silent background poll error
+    }
+  }, []);
+
+  // Adaptive auto-polling: 15s during an ONGOING meet, 60s idle, paused in background tabs
   useEffect(() => {
-    const pollInterval = setInterval(async () => {
+    if (lastSyncedAtRef.current === 0) {
+      lastSyncedAtRef.current = Date.now();
+    }
+    const intervalMs = hasOngoingMeet ? 15_000 : 60_000;
+
+    const pollInterval = setInterval(() => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") {
         return;
       }
-      try {
-        const res = await getUserCompetitionHistoryAction();
-        if (res.success && res.summary) {
-          const fresh = res.summary;
-          setSummary((prev) => {
-            if (JSON.stringify(prev) !== JSON.stringify(fresh)) {
-              setLastSyncedTime(
-                new Date().toLocaleTimeString("en-IN", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  second: "2-digit",
-                })
-              );
-              return fresh;
-            }
-            return prev;
-          });
-        }
-      } catch (err) {
-        // Silent background poll error
+      void pollCompetitionHistory();
+    }, intervalMs);
+
+    const handleVisibilityChange = () => {
+      if (
+        document.visibilityState === "visible" &&
+        Date.now() - lastSyncedAtRef.current >= intervalMs
+      ) {
+        void pollCompetitionHistory();
       }
-    }, 3500);
+    };
 
-    return () => clearInterval(pollInterval);
-  }, []);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
+    return () => {
+      clearInterval(pollInterval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [hasOngoingMeet, pollCompetitionHistory]);
+
+  const activeCompId = summary.competitions.some((c) => c.id === selectedCompId)
+    ? selectedCompId
+    : summary.competitions[0]?.id || "";
   const activeComp: CompetitionHistoryItem | null =
-    summary.competitions.find((c) => c.id === selectedCompId) ||
-    summary.competitions[0] ||
-    null;
+    summary.competitions.find((c) => c.id === activeCompId) || null;
 
   if (summary.totalMeetsPlayed === 0 || !activeComp) {
     return (

@@ -3,18 +3,39 @@
 // Offline-first strategy for referee platform with background sync queue
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SW_VERSION = "wpi-sw-v1.0.9";
+const SW_VERSION = "wpi-sw-v1.1.0";
 const STATIC_CACHE = `${SW_VERSION}-static`;
 const DYNAMIC_CACHE = `${SW_VERSION}-dynamic`;
 const OFFLINE_SYNC_QUEUE = "wpi-offline-queue";
 
 // ── Static assets to precache (App Shell) ───────────────────────────────────
 const PRECACHE_URLS = [
-  "/",
   "/offline",
   "/manifest.json",
   "/wpi-logo-192.png",
 ];
+
+// Never cache authenticated dashboards, auth screens, or private API responses
+const NO_DYNAMIC_CACHE_PREFIXES = [
+  "/admin",
+  "/super-admin",
+  "/dashboard",
+  "/referee/dashboard",
+  "/login",
+  "/register",
+  "/change-password",
+  "/api/",
+];
+
+function shouldCacheDynamically(request, response) {
+  if (!response || !response.ok) return false;
+  const cacheControl = response.headers.get("Cache-Control") || "";
+  if (cacheControl.includes("no-store") || cacheControl.includes("private")) {
+    return false;
+  }
+  const pathname = new URL(request.url).pathname;
+  return !NO_DYNAMIC_CACHE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
 
 // ── Routes that should NEVER be cached (always network) ─────────────────────
 const NETWORK_ONLY_PATTERNS = [
@@ -123,7 +144,7 @@ self.addEventListener("fetch", (event) => {
 async function networkFirstStrategy(request) {
   try {
     const response = await fetch(request.clone());
-    if (response.ok) {
+    if (shouldCacheDynamically(request, response)) {
       const cache = await caches.open(DYNAMIC_CACHE);
       cache.put(request, response.clone());
     }

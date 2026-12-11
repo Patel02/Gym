@@ -131,10 +131,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   }
                 } else {
                   window.addEventListener('load', function() {
-                    navigator.serviceWorker.register('/sw.js', { scope: '/' })
+                    navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })
                       .then(function(reg) {
                         console.log('[PWA] SW registered:', reg.scope);
-                        setInterval(function() { reg.update(); }, 600000);
+                        var lastUpdateCheck = Date.now();
+                        setInterval(function() {
+                          if (document.visibilityState === 'visible') {
+                            lastUpdateCheck = Date.now();
+                            reg.update().catch(function() {});
+                          }
+                        }, 600000);
+                        document.addEventListener('visibilitychange', function() {
+                          if (document.visibilityState === 'visible' && Date.now() - lastUpdateCheck >= 600000) {
+                            lastUpdateCheck = Date.now();
+                            reg.update().catch(function() {});
+                          }
+                        });
                         reg.addEventListener('updatefound', function() {
                           var newWorker = reg.installing;
                           if (newWorker) {
