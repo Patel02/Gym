@@ -11,8 +11,8 @@ export const revalidate = 30;
 export default async function SaasOwnerPage() {
   const session = await auth();
 
-  if (session?.user?.role !== "ADMIN") {
-    redirect("/dashboard");
+  if (session?.user?.role !== "SUPER_ADMIN") {
+    redirect(session?.user?.role === "ADMIN" ? "/admin" : "/dashboard");
   }
 
   const res = await superAdminListAllSubscriptionsAction();

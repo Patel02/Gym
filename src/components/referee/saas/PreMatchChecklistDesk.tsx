@@ -2,6 +2,10 @@
 
 import React, { useState } from "react";
 import {
+  savePreMatchChecklistAction,
+  type SavedChecklistPayload,
+} from "@/actions/referee-saas.actions";
+import {
   CheckCircle2,
   AlertTriangle,
   Scale,
@@ -114,10 +118,33 @@ interface PreMatchChecklistDeskProps {
   onCertify?: () => void;
 }
 
-export function PreMatchChecklistDesk({ onCertify }: PreMatchChecklistDeskProps) {
-  const [items, setItems] = useState<ChecklistItem[]>(DEFAULT_ITEMS);
-  const [inspectorName, setInspectorName] = useState("Official Chief Technical Referee");
-  const [isCertified, setIsCertified] = useState(false);
+interface PreMatchChecklistDeskProps {
+  eventId?: string;
+  defaultInspectorName?: string;
+  initialChecklist?: SavedChecklistPayload | null;
+  onCertify?: () => void;
+}
+
+export function PreMatchChecklistDesk({
+  eventId,
+  defaultInspectorName = "Official Chief Technical Referee",
+  initialChecklist,
+  onCertify,
+}: PreMatchChecklistDeskProps) {
+  const [items, setItems] = useState<ChecklistItem[]>(() => {
+    if (!initialChecklist?.items?.length) return DEFAULT_ITEMS;
+    const savedMap = new Map(initialChecklist.items.map((it) => [it.id, it]));
+    return DEFAULT_ITEMS.map((def) => {
+      const match = savedMap.get(def.id);
+      return match ? { ...def, checked: match.checked, notes: match.notes } : def;
+    });
+  });
+  const [inspectorName, setInspectorName] = useState(
+    initialChecklist?.inspectorName || defaultInspectorName
+  );
+  const [isCertified, setIsCertified] = useState(Boolean(initialChecklist?.certifiedAt));
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const toggleItem = (id: string) => {
     setItems((prev) =>
@@ -135,7 +162,19 @@ export function PreMatchChecklistDesk({ onCertify }: PreMatchChecklistDeskProps)
   const progressPercent = Math.round((checkedCount / items.length) * 100);
   const isAllComplete = checkedCount === items.length;
 
-  const handleSignOff = () => {
+  const handleSignOff = async () => {
+    setIsSaving(true);
+    setSaveError(null);
+    const res = await savePreMatchChecklistAction({
+      eventId,
+      inspectorName,
+      items: items.map((i) => ({ id: i.id, checked: i.checked, notes: i.notes })),
+    });
+    setIsSaving(false);
+    if (!res.success) {
+      setSaveError(res.error || "Could not persist checklist sign-off.");
+      return;
+    }
     setIsCertified(true);
     if (onCertify) onCertify();
   };
@@ -277,7 +316,10 @@ export function PreMatchChecklistDesk({ onCertify }: PreMatchChecklistDeskProps)
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
+          {saveError && (
+            <span className="text-[11px] font-bold text-red-400">{saveError}</span>
+          )}
           <button
             type="button"
             onClick={() => setItems(DEFAULT_ITEMS)}
@@ -289,7 +331,7 @@ export function PreMatchChecklistDesk({ onCertify }: PreMatchChecklistDeskProps)
 
           <button
             type="button"
-            disabled={!isAllComplete}
+            disabled={!isAllComplete || isSaving}
             onClick={handleSignOff}
             className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-black uppercase tracking-wider transition-all shadow-lg ${
               isCertified
@@ -301,7 +343,9 @@ export function PreMatchChecklistDesk({ onCertify }: PreMatchChecklistDeskProps)
           >
             <FileCheck className="h-4 w-4" />
             <span>
-              {isCertified
+              {isSaving
+                ? "Saving..."
+                : isCertified
                 ? "Platform Certified ✓"
                 : isAllComplete
                 ? "Sign Off & Certify Platform"

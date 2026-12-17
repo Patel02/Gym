@@ -2,6 +2,10 @@
 
 import React, { useState, useEffect, useSyncExternalStore } from "react";
 import {
+  submitSessionReportAction,
+  type SavedSessionReportPayload,
+} from "@/actions/referee-saas.actions";
+import {
   FileText,
   Save,
   CheckCircle2,
@@ -36,35 +40,72 @@ function useBrowserOnlineStatus() {
 }
 
 interface MatchReportBuilderProps {
+  eventId?: string;
+  initialReport?: SavedSessionReportPayload | null;
+  injectedAiText?: string | null;
   onOpenAiAssistant?: () => void;
   onSubmitSuccess?: () => void;
 }
 
-export function MatchReportBuilder({ onOpenAiAssistant, onSubmitSuccess }: MatchReportBuilderProps) {
+export function MatchReportBuilder({
+  eventId,
+  initialReport,
+  injectedAiText,
+  onOpenAiAssistant,
+  onSubmitSuccess,
+}: MatchReportBuilderProps) {
   const [sessionTitle, setSessionTitle] = useState(
-    "Gujarat State Powerlifting Championship 2026 — Session 2 (Men 83kg / 93kg)"
+    initialReport?.sessionTitle ||
+      "Gujarat State Powerlifting Championship 2026 — Session 2 (Men 83kg / 93kg)"
   );
-  const [platform, setPlatform] = useState("Platform 1 (Main Stage)");
-  const [juryPresident, setJuryPresident] = useState("K. V. Parmar (IPF Cat 1)");
-  const [chiefReferee, setChiefReferee] = useState("Official Chief Technical Referee");
-  const [totalAttempts, setTotalAttempts] = useState(42);
-  const [goodLifts, setGoodLifts] = useState(34);
-  const [noLifts, setNoLifts] = useState(8);
-  const [stateRecordsWitnessed, setStateRecordsWitnessed] = useState("2 Records (Squat 245kg Patel Rakesh, Total 705kg)");
+  const [platform, setPlatform] = useState(initialReport?.platform || "Platform 1 (Main Stage)");
+  const [juryPresident, setJuryPresident] = useState(
+    initialReport?.juryPresident || "K. V. Parmar (IPF Cat 1)"
+  );
+  const [chiefReferee, setChiefReferee] = useState(
+    initialReport?.chiefReferee || "Official Chief Technical Referee"
+  );
+  const [totalAttempts, setTotalAttempts] = useState(initialReport?.totalAttempts ?? 42);
+  const [goodLifts, setGoodLifts] = useState(initialReport?.goodLifts ?? 34);
+  const [noLifts, setNoLifts] = useState(initialReport?.noLifts ?? 8);
+  const [stateRecordsWitnessed, setStateRecordsWitnessed] = useState(
+    initialReport?.stateRecordsWitnessed || "2 Records (Squat 245kg Patel Rakesh, Total 705kg)"
+  );
   const [disciplinaryIncidents, setDisciplinaryIncidents] = useState(
-    "None. Minor verbal advisory given to Baroda coach regarding coaching box perimeter during Flight B Deadlift 3."
+    initialReport?.disciplinaryIncidents ||
+      "None. Minor verbal advisory given to Baroda coach regarding coaching box perimeter during Flight B Deadlift 3."
   );
   const [equipmentMalfunctions, setEquipmentMalfunctions] = useState(
-    "None. Combo rack pin lubricated before Flight A. All lights functional."
+    initialReport?.equipmentMalfunctions ||
+      "None. Combo rack pin lubricated before Flight A. All lights functional."
   );
   const [generalRemarks, setGeneralRemarks] = useState(
-    "Competition ran on schedule. 1-minute platform clock strictly adhered to. Spotters performed flawlessly."
+    initialReport?.generalRemarks ||
+      "Competition ran on schedule. 1-minute platform clock strictly adhered to. Spotters performed flawlessly."
   );
 
   const isOnline = useBrowserOnlineStatus();
   const [saveStatus, setSaveStatus] = useState<"SAVED" | "SAVING" | "IDLE">("SAVED");
-  const [lastSavedTime, setLastSavedTime] = useState<string>("Just now");
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [lastSavedTime, setLastSavedTime] = useState<string>(
+    initialReport?.submittedAt
+      ? new Date(initialReport.submittedAt).toLocaleTimeString("en-IN", {
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : "Just now"
+  );
+  const [isSubmitted, setIsSubmitted] = useState(Boolean(initialReport?.submittedAt));
+  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
+
+  useEffect(() => {
+    if (injectedAiText && injectedAiText.trim()) {
+      queueMicrotask(() => {
+        setGeneralRemarks((prev) =>
+          prev ? `${prev}\n\n${injectedAiText.trim()}` : injectedAiText.trim()
+        );
+      });
+    }
+  }, [injectedAiText]);
 
   // Autosave to localStorage on changes
   useEffect(() => {
@@ -110,10 +151,30 @@ export function MatchReportBuilder({ onOpenAiAssistant, onSubmitSuccess }: Match
     generalRemarks,
   ]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitted(true);
-    onSubmitSuccess?.();
+    setIsSubmittingReport(true);
+    const res = await submitSessionReportAction({
+      eventId,
+      sessionTitle,
+      platform,
+      juryPresident,
+      chiefReferee,
+      totalAttempts,
+      goodLifts,
+      noLifts,
+      stateRecordsWitnessed,
+      disciplinaryIncidents,
+      equipmentMalfunctions,
+      generalRemarks,
+    });
+    setIsSubmittingReport(false);
+    if (res.success) {
+      setIsSubmitted(true);
+      setSaveStatus("SAVED");
+      setLastSavedTime(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }));
+      onSubmitSuccess?.();
+    }
   };
 
   return (
@@ -310,10 +371,17 @@ export function MatchReportBuilder({ onOpenAiAssistant, onSubmitSuccess }: Match
 
             <button
               type="submit"
-              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-gym-primary to-red-600 px-6 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-lg hover:scale-[1.02] active:scale-95 transition-all"
+              disabled={isSubmittingReport}
+              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-gym-primary to-red-600 px-6 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-lg hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
-              <span>{isSubmitted ? "Submitted Successfully ✓" : "Submit Official Report"}</span>
+              <span>
+                {isSubmittingReport
+                  ? "Submitting..."
+                  : isSubmitted
+                  ? "Submitted Successfully ✓"
+                  : "Submit Official Report"}
+              </span>
             </button>
           </div>
         </div>

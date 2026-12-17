@@ -6,6 +6,7 @@ import {
   hasValidImageSignature,
 } from "@/lib/image-upload";
 import { prisma } from "@/lib/prisma";
+import { uploadAvatarServerlessSafe } from "@/lib/serverless-upload";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import fs from "fs/promises";
@@ -70,13 +71,12 @@ export async function POST(req: Request) {
     }
 
     const uploadsDir = path.join(process.cwd(), "public", "uploads", "avatars");
-    await fs.mkdir(uploadsDir, { recursive: true });
-
     const safeFilename = `admin-${admin.id}-${randomUUID()}.${avatarExtensionByType[metadata.data.type]}`;
-    const filePath = path.join(uploadsDir, safeFilename);
-    await fs.writeFile(filePath, Buffer.from(bytes), { flag: "wx" });
-
-    const fileUrl = `/uploads/avatars/${safeFilename}`;
+    const { url: fileUrl, localFilePath: filePath } = await uploadAvatarServerlessSafe({
+      bytes,
+      filename: safeFilename,
+      mimeType: metadata.data.type,
+    });
 
     try {
       await prisma.$transaction([
@@ -90,15 +90,17 @@ export async function POST(req: Request) {
             action: "UPLOAD_ADMIN_AVATAR",
             entityType: "USER",
             entityId: admin.id,
-            details: `Uploaded new admin profile avatar: ${fileUrl}`,
+            details: `Uploaded new admin profile avatar: ${fileUrl.slice(0, 120)}`,
           },
         }),
       ]);
     } catch (error) {
-      try {
-        await fs.unlink(filePath);
-      } catch (cleanupError) {
-        console.error("[Admin Avatar Cleanup Error]:", cleanupError);
+      if (filePath) {
+        try {
+          await fs.unlink(filePath);
+        } catch (cleanupError) {
+          console.error("[Admin Avatar Cleanup Error]:", cleanupError);
+        }
       }
       throw error;
     }

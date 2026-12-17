@@ -2,9 +2,8 @@
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { readSiteContent, writeSiteContent } from "@/lib/site-content";
 import { revalidatePath, revalidateTag } from "next/cache";
-import fs from "fs/promises";
-import path from "path";
 
 export async function publishCircular(title: string, fileUrl: string) {
   const session = await auth();
@@ -46,11 +45,9 @@ export async function publishCircular(title: string, fileUrl: string) {
       return createdCircular;
     });
 
-    // Also sync to federation-events.json so Homepage announcements reflect it immediately
+    // Also sync to events site content so Homepage announcements reflect it immediately
     try {
-      const eventsFilePath = path.join(process.cwd(), "src", "data", "federation-events.json");
-      const currentData = await fs.readFile(eventsFilePath, "utf-8");
-      const parsed = JSON.parse(currentData);
+      const parsed = await readSiteContent<{ events?: unknown[]; announcements?: any[] }>("events", {});
       const newAnnouncements = [
         {
           id: circular.id,
@@ -59,12 +56,14 @@ export async function publishCircular(title: string, fileUrl: string) {
           type: "rule",
           fileUrl: fileUrl,
         },
-        ...(parsed.announcements || []).filter((a: any) => a.title !== normalizedTitle)
+        ...(parsed.announcements || []).filter((a: any) => a.title !== normalizedTitle),
       ];
-      await fs.writeFile(eventsFilePath, JSON.stringify({ ...parsed, announcements: newAnnouncements }, null, 2), "utf-8");
+      await writeSiteContent("events", { ...parsed, announcements: newAnnouncements });
     } catch (e) {
-      console.warn("Could not sync to federation-events.json:", e);
+      console.warn("Could not sync to site content events:", e);
     }
+
+    revalidateTag("events", "max");
 
     revalidateTag("circulars", "max");
     revalidatePath("/admin/cms");
@@ -94,16 +93,16 @@ export async function deleteCircular(id: string) {
   try {
     await prisma.circular.delete({ where: { id } });
 
-    // Also remove from federation-events.json if synced
+    // Also remove from events site content if synced
     try {
-      const eventsFilePath = path.join(process.cwd(), "src", "data", "federation-events.json");
-      const currentData = await fs.readFile(eventsFilePath, "utf-8");
-      const parsed = JSON.parse(currentData);
+      const parsed = await readSiteContent<{ events?: unknown[]; announcements?: any[] }>("events", {});
       const newAnnouncements = (parsed.announcements || []).filter((a: any) => String(a.id) !== String(id));
-      await fs.writeFile(eventsFilePath, JSON.stringify({ ...parsed, announcements: newAnnouncements }, null, 2), "utf-8");
+      await writeSiteContent("events", { ...parsed, announcements: newAnnouncements });
     } catch (e) {
-      console.warn("Could not sync deletion to federation-events.json:", e);
+      console.warn("Could not sync deletion to site content events:", e);
     }
+
+    revalidateTag("events", "max");
 
     revalidateTag("circulars", "max");
     revalidatePath("/admin/cms");

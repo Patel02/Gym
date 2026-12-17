@@ -6,6 +6,7 @@ import {
   hasValidImageSignature,
 } from "@/lib/image-upload";
 import { prisma } from "@/lib/prisma";
+import { uploadAvatarServerlessSafe } from "@/lib/serverless-upload";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import fs from "fs/promises";
@@ -71,13 +72,12 @@ export async function POST(req: Request) {
     }
 
     const uploadsDir = path.join(process.cwd(), "public", "uploads", "avatars");
-    await fs.mkdir(uploadsDir, { recursive: true });
-
     const safeFilename = `athlete-${user.id}-${randomUUID()}.${avatarExtensionByType[metadata.data.type]}`;
-    const filePath = path.join(uploadsDir, safeFilename);
-    await fs.writeFile(filePath, Buffer.from(bytes), { flag: "wx" });
-
-    const fileUrl = `/uploads/avatars/${safeFilename}`;
+    const { url: fileUrl, localFilePath: filePath } = await uploadAvatarServerlessSafe({
+      bytes,
+      filename: safeFilename,
+      mimeType: metadata.data.type,
+    });
 
     try {
       await prisma.user.update({
@@ -85,10 +85,12 @@ export async function POST(req: Request) {
         data: { image: fileUrl },
       });
     } catch (error) {
-      try {
-        await fs.unlink(filePath);
-      } catch (cleanupError) {
-        console.error("[Athlete Avatar Cleanup Error]:", cleanupError);
+      if (filePath) {
+        try {
+          await fs.unlink(filePath);
+        } catch (cleanupError) {
+          console.error("[Athlete Avatar Cleanup Error]:", cleanupError);
+        }
       }
       throw error;
     }

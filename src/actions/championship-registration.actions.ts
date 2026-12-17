@@ -4,7 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { generateQrDataUrl } from "@/lib/qr-generator";
 import { Division, EquipmentType, Gender, MeetStatus, WeightClass } from "@prisma/client";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import fs from "fs/promises";
 import path from "path";
 
@@ -26,6 +26,7 @@ export interface MeetRegistrationFormInput {
   antiDopingAccepted: boolean;
   medicalClearanceAccepted: boolean;
   paymentMethod?: string;
+  paymentUtr?: string;
 }
 
 export interface DigitalMeetTicketPayload {
@@ -148,7 +149,10 @@ async function parseRegistrationTicket(
   } catch {}
 
   const ticketCode = meta.ticketCode || `IPF-MEET-2026-${reg.id.slice(-6).toUpperCase()}`;
-  const verificationUrl = `https://ipf-federation.in/verify/${ticketCode}`;
+  const appUrl =
+    process.env.NEXT_PUBLIC_APP_URL ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+  const verificationUrl = `${appUrl}/verify/${ticketCode}`;
   const qrDataUrl = await generateQrDataUrl(verificationUrl, { width: 300, margin: 1 });
 
   return {
@@ -175,12 +179,12 @@ async function parseRegistrationTicket(
     division: (reg.division || "OPEN").replace(/_/g, " "),
     equipment: (reg.equipment || "RAW").replace(/_/g, " "),
 
-    lotNumber: reg.lotNumber || meta.lotNumber || 42,
+    lotNumber: reg.lotNumber || meta.lotNumber || 0,
     flight:
       meta.flight ||
       (reg.lotNumber
         ? `Flight ${String.fromCharCode(65 + Math.min(Math.floor((reg.lotNumber - 1) / 14), 5))}`
-        : "Flight A (Premier)"),
+        : "Flight Assignment Pending"),
     weighInTime: meta.weighInTime || "07:00 AM – 09:00 AM (Scale 1)",
     liftingTime: meta.liftingTime || "10:00 AM Sharp",
 
@@ -190,9 +194,9 @@ async function parseRegistrationTicket(
     squatRackPin: meta.squatRackPin || 12,
     benchRackPin: meta.benchRackPin || 8,
 
-    paymentTxnId: meta.paymentTxnId || `UPI-${reg.id.slice(-8).toUpperCase()}`,
-    amountPaid: meta.amountPaid || event.entryFee || 2500,
-    status: reg.status || "APPROVED",
+    paymentTxnId: meta.paymentTxnId || "PENDING_PAYMENT",
+    amountPaid: meta.amountPaid ?? (event.entryFee || 0),
+    status: reg.status || "PENDING_PAYMENT",
     qrDataUrl,
     verificationUrl,
     registeredAt: meta.registeredAt || new Date().toISOString(),
@@ -377,30 +381,42 @@ export async function registerAthleteForMeetAction(
     // Determine estimated bodyweight
     const bodyweight = input.bodyweightEstimate || (input.gender === "FEMALE" ? 62.5 : 82.5);
 
-    // Generate unique lot number (between 1 and 120)
-    const existingLots = await prisma.meetRegistration.findMany({
-      where: { eventId: event.id },
-      select: { lotNumber: true },
-    });
-    const takenLots = new Set(existingLots.map((r) => r.lotNumber).filter(Boolean));
-    let assignedLot = Math.floor(Math.random() * 99) + 1;
-    while (takenLots.has(assignedLot) && takenLots.size < 120) {
-      assignedLot = (assignedLot % 120) + 1;
+    // Determine payment requirement: paid meets remain PENDING_PAYMENT until verified via webhook or Admin approval
+    const entryFee = Number(event.entryFee || 0);
+    const requiresPayment = entryFee > 0;
+    const initialStatus = requiresPayment ? MeetStatus.PENDING_PAYMENT : MeetStatus.APPROVED;
+
+    let assignedLot: number | null = null;
+    if (!requiresPayment) {
+      const existingLots = await prisma.meetRegistration.findMany({
+        where: { eventId: event.id },
+        select: { lotNumber: true },
+      });
+      const takenLots = new Set(existingLots.map((r) => r.lotNumber).filter(Boolean));
+      let nextLot = 1;
+      while (takenLots.has(nextLot) && takenLots.size < 200) {
+        nextLot++;
+      }
+      assignedLot = nextLot;
     }
 
     // Determine flight group based on weight class & division
     const heavyClasses = ["93", "105", "120", "+120", "120+"];
     const flight = heavyClasses.includes(cleanWc) ? "Flight B (Heavyweights)" : "Flight A (Middleweights)";
 
-    const ticketCode = `IPF-MEET-2026-${cleanWc}${input.gender.charAt(0)}-${String(assignedLot).padStart(3, "0")}`;
-    const paymentTxnId = `UPI-PAY-2026-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
+    const ticketCode = `IPF-MEET-2026-${cleanWc}${input.gender.charAt(0)}-${assignedLot ? String(assignedLot).padStart(3, "0") : "PND"}`;
+    const paymentTxnId = requiresPayment
+      ? (input.paymentUtr?.trim() || "PENDING_PAYMENT")
+      : "FREE_ENTRY";
 
     // Metadata payload saved in paymentRef
     const metadataPayload = {
       ticketCode,
       paymentTxnId,
+      submittedUtr: input.paymentUtr?.trim() || null,
       paymentMethod: input.paymentMethod || "UPI Express QR",
-      amountPaid: event.entryFee || 2500,
+      amountPaid: requiresPayment ? 0 : 0,
+      expectedFee: entryFee,
       gender: input.gender,
       declaredWeightClass: `${cleanWc} KG`,
       squatOpener: input.squatOpener,
@@ -409,8 +425,8 @@ export async function registerAthleteForMeetAction(
       squatRackPin: input.squatRackPin || 12,
       benchRackPin: input.benchRackPin || 8,
       benchSafetyPin: input.benchSafetyPin || 5,
-      coachName: input.coachName || "Self-Coached / Corner Support",
-      coachPhone: input.coachPhone || "+91 7043951377",
+      coachName: input.coachName?.trim() || "Self-Coached / Corner Support",
+      coachPhone: input.coachPhone?.trim() || null,
       flight,
       weighInTime: "07:00 AM – 09:00 AM (Official Weigh-In Scale Room)",
       liftingTime: "10:00 AM Sharp (Championship Platform)",
@@ -433,6 +449,15 @@ export async function registerAthleteForMeetAction(
         },
       });
 
+      // Preserve already-approved status if athlete is merely updating openers
+      const existingReg = await tx.meetRegistration.findUnique({
+        where: { userId_eventId: { userId: user.id, eventId: event.id } },
+        select: { status: true, lotNumber: true },
+      });
+      const finalStatus =
+        existingReg?.status === MeetStatus.APPROVED ? MeetStatus.APPROVED : initialStatus;
+      const finalLot = existingReg?.lotNumber ?? assignedLot;
+
       // 2. Upsert MeetRegistration
       const reg = await tx.meetRegistration.upsert({
         where: {
@@ -444,53 +469,60 @@ export async function registerAthleteForMeetAction(
         update: {
           division: enumDivision,
           equipment: enumEquip,
-          status: MeetStatus.APPROVED,
+          status: finalStatus,
           bodyweight,
-          lotNumber: assignedLot,
-          paymentRef: JSON.stringify(metadataPayload),
+          ...(finalLot !== null ? { lotNumber: finalLot } : {}),
+          coachPhone: input.coachPhone?.trim() || undefined,
+          paymentRef: JSON.stringify({ ...metadataPayload, lotNumber: finalLot }),
         },
         create: {
           userId: user.id,
           eventId: event.id,
           division: enumDivision,
           equipment: enumEquip,
-          status: MeetStatus.APPROVED,
+          status: finalStatus,
           bodyweight,
-          lotNumber: assignedLot,
-          paymentRef: JSON.stringify(metadataPayload),
+          lotNumber: finalLot,
+          coachPhone: input.coachPhone?.trim() || undefined,
+          paymentRef: JSON.stringify({ ...metadataPayload, lotNumber: finalLot }),
         },
       });
 
-      // 3. Auto-enroll into Result table for Match Day platform scoring with planned openers
-      await tx.result.upsert({
-        where: {
-          userId_eventId: {
+      // 3. Enroll into Result table only when entry is APPROVED (free meet or already paid)
+      if (finalStatus === MeetStatus.APPROVED) {
+        await tx.result.upsert({
+          where: {
+            userId_eventId: {
+              userId: user.id,
+              eventId: event.id,
+            },
+          },
+          update: {
+            squat1: input.squatOpener,
+            bench1: input.benchOpener,
+            deadlift1: input.deadliftOpener,
+          },
+          create: {
             userId: user.id,
             eventId: event.id,
+            version: 1,
+            squat1: input.squatOpener,
+            bench1: input.benchOpener,
+            deadlift1: input.deadliftOpener,
+            total: 0,
+            ipfGlPoints: 0,
           },
-        },
-        update: {
-          squat1: input.squatOpener,
-          bench1: input.benchOpener,
-          deadlift1: input.deadliftOpener,
-        },
-        create: {
-          userId: user.id,
-          eventId: event.id,
-          version: 1,
-          squat1: input.squatOpener,
-          bench1: input.benchOpener,
-          deadlift1: input.deadliftOpener,
-          total: 0,
-          ipfGlPoints: 0,
-        },
-      });
+        });
+      }
 
       // 4. Create Audit Log entry
       await tx.auditLog.create({
         data: {
           adminId: user.id,
-          action: "CHAMPIONSHIP_ONLINE_ENTRY_APPROVED",
+          action:
+            finalStatus === MeetStatus.APPROVED
+              ? "CHAMPIONSHIP_ENTRY_APPROVED"
+              : "CHAMPIONSHIP_ENTRY_SUBMITTED_PENDING_PAYMENT",
           entityType: "MEET_REGISTRATION",
           entityId: reg.id,
           details: JSON.stringify({
@@ -499,7 +531,8 @@ export async function registerAthleteForMeetAction(
             weightClass: `${cleanWc} KG`,
             division: input.division,
             equipment: input.equipment,
-            lotNumber: assignedLot,
+            lotNumber: finalLot,
+            status: finalStatus,
           }),
         },
       });
@@ -507,9 +540,13 @@ export async function registerAthleteForMeetAction(
       return reg;
     });
 
+    revalidateTag("admin-dashboard", "max");
+    revalidateTag("events", "max");
+    revalidateTag("live-arena", "max");
     revalidatePath("/dashboard");
     revalidatePath("/championships");
     revalidatePath(`/championships/${event.id}/register`);
+    revalidatePath("/admin");
     revalidatePath("/admin/live-scoring");
     revalidatePath("/admin/weigh-in");
     revalidatePath("/live");

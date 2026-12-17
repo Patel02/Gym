@@ -1,18 +1,22 @@
 import { requireUserRole } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
+import { uploadCircularServerlessSafe } from "@/lib/serverless-upload";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { z } from "zod";
-import fs from "fs/promises";
-import path from "path";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const titleSchema = z.string().trim().min(1).max(160);
 const fileUrlSchema = z.string().trim().min(1).max(2048).refine((value) => {
-  if (value.startsWith("/uploads/circulars/") && !value.includes("..")) return true;
+  if (
+    (value.startsWith("/uploads/circulars/") || value.startsWith("/api/circulars/asset/")) &&
+    !value.includes("..")
+  ) {
+    return true;
+  }
 
   try {
     const url = new URL(value);
@@ -112,12 +116,12 @@ export async function POST(req: Request) {
           "image/png": "png",
           "image/webp": "webp",
         } as const;
-        const uploadsDir = path.join(process.cwd(), "public", "uploads", "circulars");
-        await fs.mkdir(uploadsDir, { recursive: true });
-
         const safeName = `${Date.now()}-${randomUUID()}.${extensionByType[metadata.data.type]}`;
-        await fs.writeFile(path.join(uploadsDir, safeName), Buffer.from(bytes));
-        fileUrl = `/uploads/circulars/${safeName}`;
+        fileUrl = await uploadCircularServerlessSafe({
+          bytes,
+          filename: safeName,
+          mimeType: metadata.data.type,
+        });
       } else {
         const parsedUrl = fileUrlSchema.safeParse(formData.get("fileUrl"));
         if (!parsedUrl.success) {
@@ -154,6 +158,8 @@ export async function POST(req: Request) {
       return created;
     });
 
+    revalidateTag("circulars", "max");
+    revalidateTag("events", "max");
     revalidatePath("/circulars");
     revalidatePath("/admin/cms");
     revalidatePath("/");

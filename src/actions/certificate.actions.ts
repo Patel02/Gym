@@ -82,10 +82,20 @@ export async function getAthleteCertificatesAction(
 }> {
   try {
     const session = await auth();
-    const effectiveUserId = targetUserId || session?.user?.id;
+    const callerId = session?.user?.id;
+    const callerRole = session?.user?.role;
+    const effectiveUserId = targetUserId || callerId;
 
-    if (!effectiveUserId) {
+    if (!callerId || !effectiveUserId) {
       return { success: false, error: "Authentication required" };
+    }
+
+    if (
+      effectiveUserId !== callerId &&
+      callerRole !== "ADMIN" &&
+      callerRole !== "SUPER_ADMIN"
+    ) {
+      return { success: false, error: "Forbidden. Cannot access another athlete's certificates." };
     }
 
     const db = prisma as any;
@@ -122,7 +132,9 @@ export async function getAthleteCertificatesAction(
     }
 
     const certificates: CompetitionCertificatePayload[] = [];
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const appUrl =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
 
     // Query active tenant branding if configured
     const activeBranding = await db.tenantBranding.findFirst({
@@ -281,10 +293,20 @@ export async function getAthleteIdCardAction(
 }> {
   try {
     const session = await auth();
-    const effectiveUserId = targetUserId || session?.user?.id;
+    const callerId = session?.user?.id;
+    const callerRole = session?.user?.role;
+    const effectiveUserId = targetUserId || callerId;
 
-    if (!effectiveUserId) {
+    if (!callerId || !effectiveUserId) {
       return { success: false, error: "Authentication required" };
+    }
+
+    if (
+      effectiveUserId !== callerId &&
+      callerRole !== "ADMIN" &&
+      callerRole !== "SUPER_ADMIN"
+    ) {
+      return { success: false, error: "Forbidden. Cannot access another athlete's ID card." };
     }
 
     const db = prisma as any;
@@ -308,7 +330,9 @@ export async function getAthleteIdCardAction(
 
     const membership = user.memberships?.[0] || null;
     const cardNumber = membership?.cardNumber || `FED-2026-${effectiveUserId.slice(-4).toUpperCase()}`;
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const appUrl =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
     const verificationUrl = `${appUrl}/verify/${cardNumber}`;
 
     const qrDataUrl = await generateQrDataUrl(verificationUrl, {

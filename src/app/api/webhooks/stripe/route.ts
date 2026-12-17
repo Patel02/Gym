@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
 
@@ -16,8 +17,11 @@ const STRIPE_WEBHOOK_SECRET =
  * Format: "t=TIMESTAMP,v1=SIGNATURE"
  */
 function verifyStripeSignature(rawBody: string, sigHeader: string, secret: string): boolean {
-  if (!secret || !sigHeader) {
-    return process.env.NODE_ENV !== "production"; // Allow unsigned in dev
+  if (!secret) {
+    return process.env.NODE_ENV !== "production"; // Allow unsigned only when no secret is configured in dev
+  }
+  if (!sigHeader) {
+    return false;
   }
 
   try {
@@ -113,28 +117,64 @@ export async function POST(req: NextRequest) {
 async function handleCheckoutCompleted(session: any) {
   const email = session?.customer_details?.email || session?.customer_email || "";
   const metadata = session?.metadata || {};
+  const metadataUserId = typeof metadata?.userId === "string" ? metadata.userId.trim() : "";
   const paymentType = metadata?.paymentType || "membership";
   const planType = metadata?.planType || "MONTHLY";
   const eventId = metadata?.eventId || "";
   const stripeSessionId = session?.id || "";
   const amountTotal = (session?.amount_total || 0) / 100; // cents → INR equivalent
 
-  const user = email ? await prisma.user.findUnique({ where: { email: email.toLowerCase() } }) : null;
+  if (stripeSessionId) {
+    const existingAudit = await prisma.auditLog.findFirst({
+      where: { entityType: "PAYMENT_WEBHOOK", entityId: `stripe:${stripeSessionId}` },
+      select: { id: true },
+    });
+    if (existingAudit) {
+      console.log(`[Stripe Webhook] ⏭️ Idempotent skip — session already processed: ${stripeSessionId}`);
+      return;
+    }
+  }
+
+  const user = metadataUserId
+    ? await prisma.user.findUnique({ where: { id: metadataUserId } })
+    : email
+      ? await prisma.user.findUnique({ where: { email: email.toLowerCase() } })
+      : null;
   if (!user) {
-    console.warn(`[Stripe Webhook] ⚠️ User not found for email: ${email}`);
+    console.warn(`[Stripe Webhook] ⚠️ User not found for metadata.userId / email`);
     return;
   }
 
   if (paymentType === "membership") {
+    if (amountTotal < 1499) {
+      throw new Error(`Underpaid Stripe membership: ${amountTotal}`);
+    }
     await activateMembership(user.id, stripeSessionId, amountTotal);
-    console.log(`[Stripe Webhook] ✅ Membership activated for ${email}`);
   } else if (paymentType === "meet_registration" && eventId) {
-    await approveMeetRegistration(user.id, eventId, stripeSessionId);
-    console.log(`[Stripe Webhook] ✅ Meet registration approved for ${email} — event: ${eventId}`);
+    await approveMeetRegistration(user.id, eventId, stripeSessionId, amountTotal);
   } else if (paymentType === "saas_subscription") {
     await activateSaasSubscription(user.id, stripeSessionId, planType, amountTotal);
-    console.log(`[Stripe Webhook] ✅ SaaS subscription activated for ${email} — plan: ${planType}`);
   }
+
+  if (stripeSessionId) {
+    await prisma.auditLog.create({
+      data: {
+        adminId: user.id,
+        action: "STRIPE_CHECKOUT_COMPLETED",
+        entityType: "PAYMENT_WEBHOOK",
+        entityId: `stripe:${stripeSessionId}`,
+        details: JSON.stringify({ paymentType, eventId, planType, amountTotal }),
+      },
+    }).catch(() => {});
+  }
+
+  revalidateTag("memberships", "max");
+  revalidateTag("admin-dashboard", "max");
+  revalidateTag("events", "max");
+  revalidateTag("live-arena", "max");
+  revalidatePath("/dashboard");
+  revalidatePath("/admin/memberships");
+  revalidatePath("/admin");
 }
 
 async function handleSubscriptionUpdated(subscription: any) {
@@ -239,24 +279,69 @@ async function activateMembership(userId: string, paymentId: string, amount: num
   }
 }
 
-async function approveMeetRegistration(userId: string, eventId: string, paymentId: string) {
+async function approveMeetRegistration(
+  userId: string,
+  eventId: string,
+  paymentId: string,
+  amount: number
+) {
+  const ev = await prisma.event.findUnique({
+    where: { id: eventId },
+    select: { entryFee: true },
+  });
+  if (ev && ev.entryFee > 0 && amount < ev.entryFee) {
+    throw new Error(`Underpaid meet registration: paid ${amount}, expected ${ev.entryFee}`);
+  }
+
+  const existingReg = await prisma.meetRegistration.findUnique({
+    where: { userId_eventId: { userId, eventId } },
+  });
+
+  let parsedMeta: Record<string, any> = {};
+  try {
+    if (existingReg?.paymentRef?.startsWith("{")) {
+      parsedMeta = JSON.parse(existingReg.paymentRef);
+    }
+  } catch {}
+
   const count = await prisma.meetRegistration.count({
     where: { eventId, status: "APPROVED" },
   });
-  const lotNumber = count + 1;
+  const lotNumber = existingReg?.lotNumber ?? count + 1;
 
-  await prisma.meetRegistration.upsert({
-    where: { userId_eventId: { userId, eventId } },
-    update: { status: "APPROVED", paymentRef: paymentId, lotNumber },
-    create: {
-      userId,
-      eventId,
-      status: "APPROVED",
-      division: "OPEN",
-      equipment: "RAW",
-      paymentRef: paymentId,
-      lotNumber,
-    },
+  await prisma.$transaction(async (tx) => {
+    await tx.meetRegistration.upsert({
+      where: { userId_eventId: { userId, eventId } },
+      update: {
+        status: "APPROVED",
+        paymentRef: JSON.stringify({ ...parsedMeta, paymentTxnId: paymentId, amountPaid: amount, lotNumber }),
+        lotNumber,
+      },
+      create: {
+        userId,
+        eventId,
+        status: "APPROVED",
+        division: "OPEN",
+        equipment: "RAW",
+        paymentRef: JSON.stringify({ paymentTxnId: paymentId, amountPaid: amount, lotNumber }),
+        lotNumber,
+      },
+    });
+
+    await tx.result.upsert({
+      where: { userId_eventId: { userId, eventId } },
+      update: {},
+      create: {
+        userId,
+        eventId,
+        version: 1,
+        squat1: typeof parsedMeta.squatOpener === "number" ? parsedMeta.squatOpener : null,
+        bench1: typeof parsedMeta.benchOpener === "number" ? parsedMeta.benchOpener : null,
+        deadlift1: typeof parsedMeta.deadliftOpener === "number" ? parsedMeta.deadliftOpener : null,
+        total: 0,
+        ipfGlPoints: 0,
+      },
+    });
   });
 }
 
@@ -266,6 +351,10 @@ async function activateSaasSubscription(
   planType: string,
   amount: number
 ) {
+  const minRequired = planType === "YEARLY" ? 26999 : planType === "SIX_MONTH" ? 14999 : 2999;
+  if (amount < minRequired) {
+    throw new Error(`Underpaid SaaS subscription for ${planType}: paid ${amount}, expected ${minRequired}`);
+  }
   const now = new Date();
   const endDate =
     planType === "YEARLY"

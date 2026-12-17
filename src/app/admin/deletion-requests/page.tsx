@@ -13,7 +13,7 @@ export const metadata = {
 export default async function DeletionRequestsPage() {
   const session = await auth();
 
-  if (!session?.user?.id || session.user.role !== "ADMIN") {
+  if (!session?.user?.id || (session.user.role !== "ADMIN" && session.user.role !== "SUPER_ADMIN")) {
     redirect("/dashboard");
   }
 

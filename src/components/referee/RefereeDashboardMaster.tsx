@@ -54,6 +54,7 @@ import {
   X,
 } from "lucide-react";
 import { getRefereeCredentialPassAction, RefereePassPayload } from "@/actions/referee-management.actions";
+import type { RefereeWorkspaceDto } from "@/actions/referee-saas.actions";
 import { RefereeCredentialPassModal } from "@/components/credentials/RefereeCredentialPassModal";
 import { NextMatchCommandCard } from "./saas/NextMatchCommandCard";
 import { PreMatchChecklistDesk } from "./saas/PreMatchChecklistDesk";
@@ -66,6 +67,7 @@ import { RefereeMobileBottomNav, RefereeMobileNavTab } from "./saas/RefereeMobil
 interface RefereeDashboardMasterProps {
   initialMeets: LiveScoringMeetDto[];
   initialResults: LiveScoringResultDto[];
+  initialWorkspace?: RefereeWorkspaceDto | null;
   userRole?: string;
   userName?: string;
 }
@@ -86,6 +88,7 @@ type DashboardTab =
 export function RefereeDashboardMaster({
   initialMeets,
   initialResults,
+  initialWorkspace,
   userRole = "REFEREE",
   userName = "Chief Technical Referee",
 }: RefereeDashboardMasterProps) {
@@ -116,11 +119,16 @@ export function RefereeDashboardMaster({
 
   // AI Report Assistant Modal state
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState<boolean>(false);
+  const [injectedAiText, setInjectedAiText] = useState<string | null>(null);
   const [activeQuickModal, setActiveQuickModal] = useState<
     "checklist" | "report" | "earnings" | "calendar" | null
   >(null);
-  const [resolvedActions, setResolvedActions] = useState<Record<string, boolean>>({});
+  const [resolvedActions, setResolvedActions] = useState<Record<string, boolean>>(() => ({
+    ...(initialWorkspace?.checklist?.certifiedAt ? { "act-1": true } : {}),
+    ...(initialWorkspace?.sessionReport?.submittedAt ? { "act-2": true } : {}),
+  }));
   const workspaceRef = useRef<HTMLDivElement>(null);
+  const commandRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!activeQuickModal) return;
@@ -141,8 +149,11 @@ export function RefereeDashboardMaster({
   }, []);
 
   const handleMobileTabChange = (mTab: RefereeMobileNavTab) => {
-    if (mTab === "overview") openTabAndScroll("platform");
-    else if (mTab === "platform") openTabAndScroll("platform");
+    if (mTab === "overview") {
+      requestAnimationFrame(() => {
+        commandRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    } else if (mTab === "platform") openTabAndScroll("platform");
     else if (mTab === "checklist") openTabAndScroll("checklist");
     else if (mTab === "report") openTabAndScroll("report");
     else if (mTab === "calendar") openTabAndScroll("calendar");
@@ -235,14 +246,16 @@ export function RefereeDashboardMaster({
 
   // ── Offline Referee Sync ──────────────────────────────────────────────────
   const onlineSubmitDecision = async (dec: QueuedDecision) => {
-    const liftField = `${discipline}${attemptNum}` as LiftField;
+    const targetLiftField = (dec.liftField || `${discipline}${attemptNum}`) as LiftField;
+    const targetWeight = dec.declaredWeight ?? declaredWeight;
     const result = await submitRefereeAttemptDecisionAction({
       resultId: dec.resultId,
-      liftField,
-      declaredWeight,
-      ref1: dec.refereePosition === "LEFT" ? dec.decision as RefereeColor : "WHITE",
-      headRef: dec.refereePosition === "CENTER" ? dec.decision as RefereeColor : "WHITE",
-      ref3: dec.refereePosition === "RIGHT" ? dec.decision as RefereeColor : "WHITE",
+      liftField: targetLiftField,
+      declaredWeight: targetWeight,
+      ref1: dec.ref1 ?? (dec.refereePosition === "LEFT" ? (dec.decision as RefereeColor) : "WHITE"),
+      headRef:
+        dec.headRef ?? (dec.refereePosition === "CENTER" ? (dec.decision as RefereeColor) : "WHITE"),
+      ref3: dec.ref3 ?? (dec.refereePosition === "RIGHT" ? (dec.decision as RefereeColor) : "WHITE"),
     });
     return result;
   };
@@ -278,7 +291,7 @@ export function RefereeDashboardMaster({
     const liftField = `${discipline}${attemptNum}` as LiftField;
 
     startTransition(async () => {
-      // 1. Route through offline sync handler
+      // 1. Route once through offline-resilient submit handler (online submits directly, offline queues to SW)
       const whiteCount = [ref1, chiefRef, ref3].filter((l) => l === "WHITE").length;
       const overallDecision: "WHITE" | "RED" = whiteCount >= 2 ? "WHITE" : "RED";
 
@@ -286,8 +299,17 @@ export function RefereeDashboardMaster({
         resultId: activeAthlete.id,
         decision: overallDecision,
         refereePosition: "CENTER",
+        liftField,
+        declaredWeight,
+        ref1,
+        headRef: chiefRef,
+        ref3,
         infractions: reason ? [reason] : [],
-        timestamp: Date.now(),
+        timestamp: new Date().toISOString(),
+        idempotencyKey:
+          typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+            ? crypto.randomUUID()
+            : `${activeAthlete.id}:${liftField}:${Date.now()}`,
       });
 
       // Derive pass/fail from already-calculated whiteCount above
@@ -301,18 +323,6 @@ export function RefereeDashboardMaster({
         meetTimerAudio.playNoLiftBuzzer();
       }
 
-      // 3. Submit full decision to DB + SSE broadcast (supports mock/sample-lifter too)
-      if (isOnline) {
-        await submitRefereeAttemptDecisionAction({
-          resultId: activeAthlete.id,
-          liftField,
-          declaredWeight,
-          ref1,
-          headRef: chiefRef,
-          ref3,
-        });
-      }
-
       // 4. Update session statistics
       setStats((prev) => ({
         ...prev,
@@ -321,14 +331,20 @@ export function RefereeDashboardMaster({
         noLifts: prev.noLifts + (isGood ? 0 : 1),
       }));
 
-      // 5. Update local result record so UI updates immediately
+      // 5. Update local result record using true IPF best-lift rules
       setResults((prev) =>
         prev.map((r, idx) => {
           if (idx === activeResultIndex) {
+            const updated = { ...r, [liftField]: recordedWeight };
+            const bestSq = Math.max(0, updated.squat1 || 0, updated.squat2 || 0, updated.squat3 || 0);
+            const bestBp = Math.max(0, updated.bench1 || 0, updated.bench2 || 0, updated.bench3 || 0);
+            const bestDl = Math.max(0, updated.deadlift1 || 0, updated.deadlift2 || 0, updated.deadlift3 || 0);
             return {
-              ...r,
-              [liftField]: recordedWeight,
-              total: (r.total || 0) + (isGood ? declaredWeight : 0),
+              ...updated,
+              bestSquat: bestSq > 0 ? bestSq : null,
+              bestBench: bestBp > 0 ? bestBp : null,
+              bestDeadlift: bestDl > 0 ? bestDl : null,
+              total: (bestSq > 0 ? bestSq : 0) + (bestBp > 0 ? bestBp : 0) + (bestDl > 0 ? bestDl : 0),
             };
           }
           return r;
@@ -409,17 +425,20 @@ export function RefereeDashboardMaster({
       />
 
       {/* ── PHASE 1: CORE SAAS ACTION REQUIRED & NEXT MATCH CARD (10-SECOND RULE) ── */}
-      <NextMatchCommandCard
-        onOpenChecklist={() => setActiveQuickModal("checklist")}
-        onOpenReport={() => setActiveQuickModal("report")}
-        onOpenEarnings={() => setActiveQuickModal("earnings")}
-        onOpenCalendar={() => setActiveQuickModal("calendar")}
-        onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
-        resolvedActionIds={resolvedActions}
-        onToggleActionResolved={(id) =>
-          setResolvedActions((prev) => ({ ...prev, [id]: !prev[id] }))
-        }
-      />
+      <div ref={commandRef} className="scroll-mt-28">
+        <NextMatchCommandCard
+          assignment={initialWorkspace?.nextAssignment || null}
+          onOpenChecklist={() => setActiveQuickModal("checklist")}
+          onOpenReport={() => setActiveQuickModal("report")}
+          onOpenEarnings={() => setActiveQuickModal("earnings")}
+          onOpenCalendar={() => setActiveQuickModal("calendar")}
+          onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
+          resolvedActionIds={resolvedActions}
+          onToggleActionResolved={(id) =>
+            setResolvedActions((prev) => ({ ...prev, [id]: !prev[id] }))
+          }
+        />
+      </div>
 
       {/* ── TOP HERO COMMAND BANNER ── */}
       <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-r from-[#180803] via-[#0e0301] to-[#120402] p-6 sm:p-8 shadow-2xl backdrop-blur-xl">
@@ -527,7 +546,11 @@ export function RefereeDashboardMaster({
       </div>
 
       {/* ── CREDENTIAL STATUS WIDGET ── */}
-      <RefereeCredentialWidget refereeName={userName} />
+      <RefereeCredentialWidget
+        refereeName={userName}
+        credentialCode={initialWorkspace?.profile?.licenseNumber}
+        category={initialWorkspace?.profile?.category}
+      />
 
       {/* ── MODULAR FUNCTION TABS BAR ── */}
       <div
@@ -699,6 +722,9 @@ export function RefereeDashboardMaster({
       {activeTab === "checklist" && (
         <div className="space-y-6">
           <PreMatchChecklistDesk
+            eventId={selectedMeetId}
+            defaultInspectorName={userName}
+            initialChecklist={initialWorkspace?.checklist}
             onCertify={() => {
               setResolvedActions((prev) => ({ ...prev, "act-1": true }));
               openTabAndScroll("platform");
@@ -711,6 +737,9 @@ export function RefereeDashboardMaster({
       {activeTab === "report" && (
         <div className="space-y-6">
           <MatchReportBuilder
+            eventId={selectedMeetId}
+            initialReport={initialWorkspace?.sessionReport}
+            injectedAiText={injectedAiText}
             onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
             onSubmitSuccess={() =>
               setResolvedActions((prev) => ({ ...prev, "act-2": true }))
@@ -722,14 +751,17 @@ export function RefereeDashboardMaster({
       {/* ── TAB: REFEREE AVAILABILITY ROSTER ── */}
       {activeTab === "calendar" && (
         <div className="space-y-6">
-          <RefereeAvailabilityCalendar />
+          <RefereeAvailabilityCalendar initialDays={initialWorkspace?.availabilityDays} />
         </div>
       )}
 
       {/* ── TAB: HONORARIUM & PAYOUT LEDGER ── */}
       {activeTab === "earnings" && (
         <div className="space-y-6">
-          <RefereeEarningsLedger refereeName={userName} />
+          <RefereeEarningsLedger
+            refereeName={userName}
+            initialEntries={initialWorkspace?.honorariumEntries}
+          />
         </div>
       )}
 
@@ -898,6 +930,9 @@ export function RefereeDashboardMaster({
 
             {activeQuickModal === "checklist" && (
               <PreMatchChecklistDesk
+                eventId={selectedMeetId}
+                defaultInspectorName={userName}
+                initialChecklist={initialWorkspace?.checklist}
                 onCertify={() => {
                   setResolvedActions((prev) => ({ ...prev, "act-1": true }));
                   setActiveQuickModal(null);
@@ -908,6 +943,9 @@ export function RefereeDashboardMaster({
 
             {activeQuickModal === "report" && (
               <MatchReportBuilder
+                eventId={selectedMeetId}
+                initialReport={initialWorkspace?.sessionReport}
+                injectedAiText={injectedAiText}
                 onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
                 onSubmitSuccess={() =>
                   setResolvedActions((prev) => ({ ...prev, "act-2": true }))
@@ -915,9 +953,16 @@ export function RefereeDashboardMaster({
               />
             )}
 
-            {activeQuickModal === "earnings" && <RefereeEarningsLedger refereeName={userName} />}
+            {activeQuickModal === "earnings" && (
+              <RefereeEarningsLedger
+                refereeName={userName}
+                initialEntries={initialWorkspace?.honorariumEntries}
+              />
+            )}
 
-            {activeQuickModal === "calendar" && <RefereeAvailabilityCalendar />}
+            {activeQuickModal === "calendar" && (
+              <RefereeAvailabilityCalendar initialDays={initialWorkspace?.availabilityDays} />
+            )}
           </div>
         </div>
       )}
@@ -926,6 +971,12 @@ export function RefereeDashboardMaster({
       <AiReportAssistantModal
         isOpen={isAiAssistantOpen}
         onClose={() => setIsAiAssistantOpen(false)}
+        onApplyText={(formattedText) => {
+          setInjectedAiText(formattedText);
+          if (activeQuickModal !== "report" && activeTab !== "report") {
+            setActiveQuickModal("report");
+          }
+        }}
       />
 
       {/* ── MOBILE-FIRST BOTTOM NAVIGATION ── */}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // useOfflineRefereeSync
@@ -13,8 +14,23 @@ export interface QueuedDecision {
   resultId: string;
   decision: "WHITE" | "RED";
   refereePosition: "LEFT" | "CENTER" | "RIGHT";
+  liftField?:
+    | "squat1"
+    | "squat2"
+    | "squat3"
+    | "bench1"
+    | "bench2"
+    | "bench3"
+    | "deadlift1"
+    | "deadlift2"
+    | "deadlift3";
+  declaredWeight?: number;
+  ref1?: "WHITE" | "RED";
+  headRef?: "WHITE" | "RED";
+  ref3?: "WHITE" | "RED";
   infractions?: string[];
-  timestamp: number;
+  timestamp: string | number;
+  idempotencyKey?: string;
 }
 
 interface UseOfflineRefereeSyncReturn {
@@ -35,12 +51,22 @@ export function useOfflineRefereeSync(
   // Sync actual browser online state after hydration mount
   useEffect(() => {
     if (typeof navigator !== "undefined") {
-      setIsOnline(navigator.onLine);
+      queueMicrotask(() => setIsOnline(navigator.onLine));
     }
   }, []);
   const [lastSyncAt, setLastSyncAt] = useState<Date | null>(null);
   const [syncStatus, setSyncStatus] = useState<"idle" | "syncing" | "synced" | "error">("idle");
   const swRef = useRef<ServiceWorker | null>(null);
+
+  const sendSWMessage = useCallback((message: object) => {
+    if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage(message);
+    }
+  }, []);
+
+  const refreshQueueCount = useCallback(() => {
+    sendSWMessage({ type: "GET_QUEUE_COUNT" });
+  }, [sendSWMessage]);
 
   // ── Register SW & listen for messages ──
   useEffect(() => {
@@ -53,13 +79,10 @@ export function useOfflineRefereeSync(
 
     const registerSW = async () => {
       try {
-        const registration = await navigator.serviceWorker.register("/sw.js", {
-          scope: "/",
-        });
-        console.log("[PWA] Service Worker registered:", registration.scope);
+        const registration = await navigator.serviceWorker.ready;
         swRef.current = registration.active || registration.installing;
       } catch (err) {
-        console.warn("[PWA] Service Worker registration failed:", err);
+        console.warn("[PWA] Service Worker listener setup skipped:", err);
       }
     };
 
@@ -83,7 +106,7 @@ export function useOfflineRefereeSync(
 
     navigator.serviceWorker.addEventListener("message", handleSWMessage);
     return () => navigator.serviceWorker.removeEventListener("message", handleSWMessage);
-  }, []);
+  }, [refreshQueueCount]);
 
   // ── Network status monitoring ──
   useEffect(() => {
@@ -94,7 +117,9 @@ export function useOfflineRefereeSync(
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.ready.then((reg) => {
           if ("sync" in reg) {
-            (reg as any).sync.register("wpi-offline-queue").catch(console.warn);
+            (reg as unknown as { sync: { register: (tag: string) => Promise<void> } }).sync
+              .register("wpi-offline-queue")
+              .catch(console.warn);
           } else {
             // Fallback: force sync via message
             sendSWMessage({ type: "FORCE_SYNC" });
@@ -114,16 +139,6 @@ export function useOfflineRefereeSync(
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
-  }, []);
-
-  const sendSWMessage = useCallback((message: object) => {
-    if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.controller.postMessage(message);
-    }
-  }, []);
-
-  const refreshQueueCount = useCallback(() => {
-    sendSWMessage({ type: "GET_QUEUE_COUNT" });
   }, [sendSWMessage]);
 
   // Periodically refresh queue count
@@ -193,11 +208,7 @@ export function OfflineSyncStatusBar({
   lastSyncAt,
   onForceSync,
 }: OfflineSyncStatusBarProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useHydrated();
 
   if (!mounted) return null;
   if (isOnline && queueCount === 0 && syncStatus === "idle") return null;

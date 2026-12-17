@@ -1,22 +1,18 @@
 import { requireUserRole } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
+import { readSiteContent, writeSiteContent } from "@/lib/site-content";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import fs from "fs/promises";
-import path from "path";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const SERVICES_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-services.json");
-
 export async function GET() {
   try {
-    const data = await fs.readFile(SERVICES_FILE_PATH, "utf-8");
-    const parsed = JSON.parse(data);
+    const parsed = await readSiteContent("services", { hero: {}, services: [], cta: {} });
     return NextResponse.json(parsed, {
-      headers: { "Cache-Control": "no-store, max-age=0, must-revalidate" }
+      headers: { "Cache-Control": "no-store, max-age=0, must-revalidate" },
     });
   } catch {
     return NextResponse.json({ hero: {}, services: [], cta: {} });
@@ -41,8 +37,7 @@ export async function POST(req: Request) {
     }
     const payload = parsed.data;
 
-    await fs.mkdir(path.dirname(SERVICES_FILE_PATH), { recursive: true });
-    await fs.writeFile(SERVICES_FILE_PATH, JSON.stringify(payload, null, 2), "utf-8");
+    await writeSiteContent("services", payload);
 
     await prisma.auditLog.create({
       data: {
@@ -54,20 +49,24 @@ export async function POST(req: Request) {
       },
     });
 
+    revalidateTag("services", "max");
     revalidatePath("/services");
     revalidatePath("/admin/services");
     revalidatePath("/admin");
     revalidatePath("/");
 
-    return NextResponse.json({
-      success: true,
-      message: "Services data successfully updated and revalidated.",
-      data: payload,
-    }, {
-      headers: { "Cache-Control": "no-store, max-age=0, must-revalidate" }
-    });
-  } catch (error: any) {
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Services data successfully updated and revalidated.",
+        data: payload,
+      },
+      {
+        headers: { "Cache-Control": "no-store, max-age=0, must-revalidate" },
+      }
+    );
+  } catch (error: unknown) {
     console.error("Error saving services:", error);
-    return NextResponse.json({ error: error.message || "Failed to save services" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to save services data." }, { status: 500 });
   }
 }

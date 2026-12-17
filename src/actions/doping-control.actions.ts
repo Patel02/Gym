@@ -34,6 +34,18 @@ export async function generateDopingTestDrawAction(params: DrawGenerationParams)
   drawTimestamp?: string;
 }> {
   try {
+    const session = await auth();
+    const role = session?.user?.role;
+    if (
+      !session?.user?.id ||
+      (role !== "ADMIN" && role !== "SUPER_ADMIN" && role !== "REFEREE" && role !== "MEET_DIRECTOR")
+    ) {
+      return {
+        success: false,
+        error: "Unauthorized. Doping Control draws require Admin or Official credentials.",
+      };
+    }
+
     const event = await db.event.findUnique({
       where: { id: params.eventId },
       include: {
@@ -195,6 +207,18 @@ export async function submitChainOfCustodyAction(params: SubmitChainOfCustodyPar
   block?: DopingLedgerBlock;
 }> {
   try {
+    const session = await auth();
+    const role = session?.user?.role;
+    if (
+      !session?.user?.id ||
+      (role !== "ADMIN" && role !== "SUPER_ADMIN" && role !== "REFEREE" && role !== "MEET_DIRECTOR")
+    ) {
+      return {
+        success: false,
+        error: "Unauthorized. Official DCO or Admin login required to seal Chain of Custody records.",
+      };
+    }
+
     if (params.sampleVolumeMl < 90) {
       return {
         success: false,
@@ -263,12 +287,9 @@ export async function submitChainOfCustodyAction(params: SubmitChainOfCustodyPar
 
     // Log to AuditLog for permanent federation tamper-proof compliance
     try {
-      const session = await auth();
-      const adminId = session?.user?.id || "dco-officer-session";
-
       await db.auditLog.create({
         data: {
-          adminId,
+          adminId: session.user.id,
           action: "DCO_CHAIN_OF_CUSTODY_BLOCK_SEALED",
           entityType: "DopingLedgerBlock",
           entityId: params.testCode,
@@ -324,7 +345,7 @@ export async function getDopingBlockchainLedgerAction(): Promise<{
     const baseChain = getInitialLedgerChain();
 
     // Query any newly sealed blocks from AuditLog table
-    let additionalBlocks: DopingLedgerBlock[] = [];
+    const additionalBlocks: DopingLedgerBlock[] = [];
     try {
       const dbAuditLogs = await db.auditLog.findMany({
         where: {

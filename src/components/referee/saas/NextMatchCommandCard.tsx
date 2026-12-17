@@ -48,6 +48,14 @@ const LIFECYCLE_STEPS: LifecycleStep[] = [
 ];
 
 interface NextMatchCommandCardProps {
+  assignment?: {
+    title: string;
+    location: string;
+    platformName: string;
+    role: string;
+    flightGroup: string;
+    shiftDateIso: string;
+  } | null;
   onOpenChecklist?: () => void;
   onOpenReport?: () => void;
   onOpenEarnings?: () => void;
@@ -58,6 +66,7 @@ interface NextMatchCommandCardProps {
 }
 
 export function NextMatchCommandCard({
+  assignment,
   onOpenChecklist,
   onOpenReport,
   onOpenEarnings,
@@ -78,19 +87,31 @@ export function NextMatchCommandCard({
     setInternalResolvedIds((prev) => ({ ...prev, [actionId]: !prev[actionId] }));
   };
 
-  // Match details
+  // Match details (uses DB assignment when assigned, with default display fallback)
+  const shiftDateFormatted = assignment?.shiftDateIso
+    ? new Date(assignment.shiftDateIso).toLocaleDateString("en-IN", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "Today, October 5, 2026";
+  const venueQuery = encodeURIComponent(
+    assignment?.location || "Sardar Vallabhbhai Patel Indoor Stadium Ahmedabad"
+  );
+
   const matchInfo = {
-    title: "Gujarat State Powerlifting Championship 2026",
-    sessionName: "Men's Open & Masters 83kg / 93kg — Flight A & B",
-    platform: "Platform 1 (Main Stage)",
-    role: "Chief Technical Referee & Jury Member",
-    date: "Today, October 5, 2026",
+    title: assignment?.title || "Gujarat State Powerlifting Championship 2026",
+    sessionName: `${assignment?.flightGroup || "Flight A & B"} • Sanctioned Session`,
+    platform: assignment?.platformName || "Platform 1 (Main Stage)",
+    role: assignment?.role || "Chief Technical Referee & Jury Member",
+    date: shiftDateFormatted,
     time: "14:00 – 18:30 IST",
-    countdown: "Starts in 42 minutes",
-    venue: "Sardar Vallabhbhai Patel Indoor Stadium, Navrangpura, Ahmedabad",
+    countdown: assignment ? "Assigned Shift Ready" : "Starts in 42 minutes",
+    venue: assignment?.location || "Sardar Vallabhbhai Patel Indoor Stadium, Navrangpura, Ahmedabad",
     travelDistance: "14 km away",
     estimatedTravelTime: "28 min drive",
-    mapsUrl: "https://maps.google.com/?q=Sardar+Vallabhbhai+Patel+Indoor+Stadium+Ahmedabad",
+    mapsUrl: `https://maps.google.com/?q=${venueQuery}`,
   };
 
   const actionItems = [

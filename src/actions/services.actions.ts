@@ -2,9 +2,8 @@
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
-import fs from "fs/promises";
-import path from "path";
+import { writeSiteContent } from "@/lib/site-content";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 export interface ServiceItem {
   id: string;
@@ -32,18 +31,12 @@ export interface ServicesData {
   };
 }
 
-const SERVICES_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-services.json");
-
 export async function saveServicesDataAction(data: ServicesData) {
   const session = await auth();
+  const role = session?.user?.role;
+  const adminId = session?.user?.id;
 
-  let adminId = session?.user?.id;
-  if (!adminId) {
-    const adminUser = await prisma.user.findFirst({ where: { role: "ADMIN" } });
-    adminId = adminUser?.id;
-  }
-
-  if (session?.user?.role !== "ADMIN" && !adminId) {
+  if (!adminId || (role !== "ADMIN" && role !== "SUPER_ADMIN")) {
     return { success: false, error: "Unauthorized. Admin credentials required." };
   }
 
@@ -52,25 +45,23 @@ export async function saveServicesDataAction(data: ServicesData) {
   }
 
   try {
-    await fs.mkdir(path.dirname(SERVICES_FILE_PATH), { recursive: true });
-    await fs.writeFile(SERVICES_FILE_PATH, JSON.stringify(data, null, 2), "utf-8");
+    await writeSiteContent("services", data);
 
-    if (adminId) {
-      try {
-        await prisma.auditLog.create({
-          data: {
-            adminId,
-            action: "MANAGE_SERVICES",
-            entityType: "SERVICES",
-            entityId: "federation-services",
-            details: JSON.stringify({ count: data.services.length, timestamp: new Date().toISOString() }),
-          },
-        });
-      } catch (logErr) {
-        console.warn("Audit log creation skipped:", logErr);
-      }
+    try {
+      await prisma.auditLog.create({
+        data: {
+          adminId,
+          action: "MANAGE_SERVICES",
+          entityType: "SERVICES",
+          entityId: "federation-services",
+          details: JSON.stringify({ count: data.services.length, timestamp: new Date().toISOString() }),
+        },
+      });
+    } catch (logErr) {
+      console.warn("Audit log creation skipped:", logErr);
     }
 
+    revalidateTag("services", "max");
     revalidatePath("/services");
     revalidatePath("/admin/services");
     revalidatePath("/admin");

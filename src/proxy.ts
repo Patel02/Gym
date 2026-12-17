@@ -65,11 +65,13 @@ export default auth(async (request) => {
     return NextResponse.next();
   }
 
-  // Admin route guard — accessible to ADMIN and SUPER_ADMIN
+  // Admin route guard — accessible to ADMIN, SUPER_ADMIN, and MEET_DIRECTOR
   const isAdminRoute = adminRoutes.some((route) => pathname.startsWith(route));
   if (isAdminRoute) {
     if (!isLoggedIn) return NextResponse.redirect(new URL("/login", nextUrl));
-    if (role !== "ADMIN" && role !== "SUPER_ADMIN") return NextResponse.redirect(new URL("/dashboard", nextUrl));
+    if (role !== "ADMIN" && role !== "SUPER_ADMIN" && role !== "MEET_DIRECTOR") {
+      return NextResponse.redirect(new URL("/dashboard", nextUrl));
+    }
     return NextResponse.next();
   }
 

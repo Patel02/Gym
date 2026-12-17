@@ -1,24 +1,15 @@
 import { auth } from "@/auth";
 import EventsManager, { FederationEventsData } from "@/components/admin/EventsManager";
 import { PageNavigation } from "@/components/ui/PageNavigation";
+import { readSiteContent } from "@/lib/site-content";
+import { unstable_cache } from "next/cache";
 import { redirect } from "next/navigation";
-import fs from "fs/promises";
-import path from "path";
 
 export const revalidate = 30;
 
-const EVENTS_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-events.json");
-
-import { unstable_cache } from "next/cache";
-
 const getCachedEventsData = unstable_cache(
   async (): Promise<FederationEventsData> => {
-    try {
-      const data = await fs.readFile(EVENTS_FILE_PATH, "utf-8");
-      return JSON.parse(data);
-    } catch (err) {
-      return { events: [], announcements: [] };
-    }
+    return readSiteContent<FederationEventsData>("events", { events: [], announcements: [] });
   },
   ["federation-events-data-cache"],
   { revalidate: 30, tags: ["events"] }

@@ -2,12 +2,9 @@
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { readSiteContent, writeSiteContent } from "@/lib/site-content";
 import { revalidatePath, revalidateTag } from "next/cache";
-import fs from "fs/promises";
-import path from "path";
 import type { MeetItem, AnnouncementItem } from "@/components/admin/EventsManager";
-
-const EVENTS_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-events.json");
 
 export async function saveFederationEventsAction(
   events: MeetItem[],
@@ -60,16 +57,11 @@ export async function saveFederationEventsAction(
 
 
   try {
-    // If announcements wasn't passed, read existing ones from file
+    // If announcements wasn't passed, read existing ones from site content / DB
     let existingAnnouncements: AnnouncementItem[] = announcements || [];
     if (!announcements) {
-      try {
-        const currentData = await fs.readFile(EVENTS_FILE_PATH, "utf-8");
-        const parsed = JSON.parse(currentData);
-        existingAnnouncements = parsed.announcements || [];
-      } catch {
-        existingAnnouncements = [];
-      }
+      const currentData = await readSiteContent<{ announcements?: AnnouncementItem[] }>("events", {});
+      existingAnnouncements = currentData.announcements || [];
     }
 
     // Tag events with tenant details
@@ -84,8 +76,7 @@ export async function saveFederationEventsAction(
       announcements: existingAnnouncements,
     };
 
-    await fs.mkdir(path.dirname(EVENTS_FILE_PATH), { recursive: true });
-    await fs.writeFile(EVENTS_FILE_PATH, JSON.stringify(payload, null, 2), "utf-8");
+    await writeSiteContent("events", payload);
 
     // Synchronize directly with PostgreSQL prisma.event table
     try {

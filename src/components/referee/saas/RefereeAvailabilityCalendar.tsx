@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { saveRefereeAvailabilityAction } from "@/actions/referee-saas.actions";
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -21,31 +22,39 @@ interface DayData {
   notes?: string;
 }
 
-export function RefereeAvailabilityCalendar() {
+interface RefereeAvailabilityCalendarProps {
+  initialDays?: Record<number, AvailabilityStatus> | null;
+}
+
+export function RefereeAvailabilityCalendar({ initialDays }: RefereeAvailabilityCalendarProps) {
   const currentMonth = "October 2026";
   const [selectedDay, setSelectedDay] = useState<number>(5);
 
-  // Initial demo schedule for current month
-  const [days, setDays] = useState<Record<number, AvailabilityStatus>>({
-    1: "AVAILABLE",
-    2: "AVAILABLE",
-    3: "AVAILABLE",
-    4: "AVAILABLE",
-    5: "AVAILABLE", // Today (Active State Meet)
-    6: "AVAILABLE",
-    7: "UNAVAILABLE",
-    8: "UNAVAILABLE",
-    10: "PARTIAL",
-    11: "AVAILABLE",
-    12: "AVAILABLE",
-    17: "AVAILABLE",
-    18: "AVAILABLE",
-    24: "AVAILABLE",
-    25: "PARTIAL",
-    31: "AVAILABLE",
-  });
+  const [days, setDays] = useState<Record<number, AvailabilityStatus>>(
+    initialDays && Object.keys(initialDays).length > 0
+      ? initialDays
+      : {
+          1: "AVAILABLE",
+          2: "AVAILABLE",
+          3: "AVAILABLE",
+          4: "AVAILABLE",
+          5: "AVAILABLE",
+          6: "AVAILABLE",
+          7: "UNAVAILABLE",
+          8: "UNAVAILABLE",
+          10: "PARTIAL",
+          11: "AVAILABLE",
+          12: "AVAILABLE",
+          17: "AVAILABLE",
+          18: "AVAILABLE",
+          24: "AVAILABLE",
+          25: "PARTIAL",
+          31: "AVAILABLE",
+        }
+  );
 
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const toggleDayStatus = (dayNum: number) => {
     setDays((prev) => {
@@ -66,9 +75,14 @@ export function RefereeAvailabilityCalendar() {
     setSavedSuccess(false);
   };
 
-  const handleSave = () => {
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
+  const handleSave = async () => {
+    setIsSaving(true);
+    const res = await saveRefereeAvailabilityAction({ monthKey: currentMonth, days });
+    setIsSaving(false);
+    if (res.success) {
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 3000);
+    }
   };
 
   const availableCount = Object.values(days).filter((s) => s === "AVAILABLE").length;
@@ -269,11 +283,12 @@ export function RefereeAvailabilityCalendar() {
             )}
             <button
               type="button"
+              disabled={isSaving}
               onClick={handleSave}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gym-primary to-red-600 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-lg hover:scale-[1.02] active:scale-95 transition-all"
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gym-primary to-red-600 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-lg hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
-              <span>Save &amp; Broadcast Availability</span>
+              <span>{isSaving ? "Saving Roster..." : "Save & Broadcast Availability"}</span>
             </button>
           </div>
         </div>

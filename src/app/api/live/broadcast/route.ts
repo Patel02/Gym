@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import { requireUserRole } from "@/lib/authz";
 import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import { liveStreamHub } from "@/lib/live-stream-hub";
@@ -7,6 +8,14 @@ import { z } from "zod";
 export const dynamic = "force-dynamic";
 
 const BROADCAST_SECRET = process.env.BROADCAST_FEED_SECRET;
+
+function verifyBroadcastSecret(token: string, expected: string): boolean {
+  if (!token || !expected) return false;
+  const tokenBuf = Buffer.from(token);
+  const expectedBuf = Buffer.from(expected);
+  if (tokenBuf.length !== expectedBuf.length) return false;
+  return crypto.timingSafeEqual(tokenBuf, expectedBuf);
+}
 
 // XSS Sanitizer for stream text
 function sanitizeText(str?: string): string {
@@ -62,11 +71,11 @@ export async function POST(req: NextRequest) {
       req.headers.get("x-broadcast-key") || req.headers.get("x-api-key") || "";
     const token = authHeader.replace(/^Bearer\s+/i, "") || apiKeyHeader;
 
-    const user = await requireUserRole("ADMIN", "REFEREE", "SUPER_ADMIN");
+    const user = await requireUserRole("ADMIN", "REFEREE", "SUPER_ADMIN", "MEET_DIRECTOR");
     const isSessionAuthorized = Boolean(user);
 
     const isApiKeyAuthorized = Boolean(
-      BROADCAST_SECRET && token && token === BROADCAST_SECRET,
+      BROADCAST_SECRET && token && verifyBroadcastSecret(token, BROADCAST_SECRET),
     );
 
     if (!isSessionAuthorized && !isApiKeyAuthorized) {

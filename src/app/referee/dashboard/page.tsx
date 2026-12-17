@@ -9,6 +9,7 @@ import {
   type LiveScoringMeetDto,
   type LiveScoringResultDto,
 } from "@/actions/scoring.actions";
+import { getRefereeWorkspaceDataAction } from "@/actions/referee-saas.actions";
 import { RefereeDashboardMaster } from "@/components/referee/RefereeDashboardMaster";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -288,14 +289,21 @@ export default async function RefereeDashboardPage() {
   if (!session?.user) {
     redirect("/referee/login");
   }
-  if (session.user.role !== "REFEREE" && session.user.role !== "ADMIN") {
+  if (
+    session.user.role !== "REFEREE" &&
+    session.user.role !== "ADMIN" &&
+    session.user.role !== "SUPER_ADMIN"
+  ) {
     redirect("/dashboard");
   }
 
   const userName = session.user.name || "Official Technical Official";
   const userRole = session.user.role || "REFEREE";
 
-  const { initialMeets, initialResults } = await loadRefereeDashboardData();
+  const [{ initialMeets, initialResults }, workspaceRes] = await Promise.all([
+    loadRefereeDashboardData(),
+    getRefereeWorkspaceDataAction(),
+  ]);
 
   return (
     <div className="min-h-screen bg-[#080201] text-white pt-32 sm:pt-36 lg:pt-40 pb-16 px-4 sm:px-6 lg:px-8">
@@ -316,6 +324,7 @@ export default async function RefereeDashboardPage() {
         <RefereeDashboardMaster
           initialMeets={initialMeets}
           initialResults={initialResults}
+          initialWorkspace={workspaceRes.success ? workspaceRes.workspace : null}
           userName={userName}
           userRole={userRole}
         />

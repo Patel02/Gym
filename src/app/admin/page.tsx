@@ -684,7 +684,7 @@ export default async function AdminDashboardPage() {
                   recentLogs.map((log) => (
                     <tr key={log.id} className="hover:bg-white/[0.03] transition-colors">
                       <td className="px-6 py-4 text-xs font-mono text-gray-400">
-                        {log.timestamp.toLocaleString()}
+                        {new Date(log.timestamp).toLocaleString("en-IN")}
                       </td>
                       <td className="px-6 py-4 font-bold text-white">
                         {log.admin.name ?? log.admin.email ?? "Admin"}

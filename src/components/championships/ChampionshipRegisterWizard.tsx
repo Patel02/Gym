@@ -126,6 +126,7 @@ export function ChampionshipRegisterWizard({
 
   // Step 4: Mock Payment
   const [paymentMethod, setPaymentMethod] = useState<string>("UPI_QR");
+  const [paymentUtr, setPaymentUtr] = useState<string>("");
   const [isSuccessComplete, setIsSuccessComplete] = useState<boolean>(false);
 
   const availableWeightClasses = gender === "MALE" ? MEN_WEIGHT_CLASSES : WOMEN_WEIGHT_CLASSES;
@@ -151,6 +152,7 @@ export function ChampionshipRegisterWizard({
         antiDopingAccepted,
         medicalClearanceAccepted,
         paymentMethod,
+        paymentUtr: paymentUtr.trim() || undefined,
       };
 
       const res = await registerAthleteForMeetAction(payload);
@@ -180,12 +182,22 @@ export function ChampionshipRegisterWizard({
               <CheckCircle2 className="h-6 w-6" />
             </div>
             <div>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/30 mb-1">
+              <span
+                className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest px-2.5 py-0.5 rounded-full border mb-1 ${
+                  activeTicket.status === "APPROVED"
+                    ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/30"
+                    : "text-amber-300 bg-amber-500/10 border-amber-500/30"
+                }`}
+              >
                 <ShieldCheck className="h-3 w-3" />
-                Officially Registered Lifter
+                {activeTicket.status === "APPROVED"
+                  ? "Officially Registered Lifter"
+                  : "Payment Verification Pending"}
               </span>
               <h2 className="font-heading text-2xl sm:text-3xl font-bold uppercase text-white">
-                You Are Confirmed For This Championship
+                {activeTicket.status === "APPROVED"
+                  ? "You Are Confirmed For This Championship"
+                  : "Registration Submitted — Awaiting Payment Approval"}
               </h2>
             </div>
           </div>
@@ -567,7 +579,7 @@ export function ChampionshipRegisterWizard({
                 />
                 <div className="flex justify-between text-[9px] text-gray-500 mt-1">
                   <span>Pin 5 (Low)</span>
-                  <span>Pin 12 (Avg 5'8")</span>
+                  <span>Pin 12 (Avg 5&apos;8&quot;)</span>
                   <span>Pin 22 (Tall)</span>
                 </div>
               </div>
@@ -834,6 +846,24 @@ export function ChampionshipRegisterWizard({
                 })}
               </div>
             </div>
+
+            {meet.entryFeeNumeric > 0 && (
+              <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 space-y-2">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                  UPI UTR / Payment Reference (Optional — required for manual admin approval)
+                </label>
+                <input
+                  type="text"
+                  value={paymentUtr}
+                  onChange={(e) => setPaymentUtr(e.target.value)}
+                  placeholder="Enter 12-digit UPI UTR or payment reference ID (leave blank if paying via online gateway)"
+                  className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:border-gym-primary focus:outline-none"
+                />
+                <p className="text-[11px] text-gray-400">
+                  Paid entries stay in <strong className="text-amber-300">PENDING PAYMENT</strong> status until confirmed by our payment gateway webhook or federation admin.
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Final Submit Button */}
@@ -855,7 +885,7 @@ export function ChampionshipRegisterWizard({
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-600 px-8 py-3.5 text-xs font-bold uppercase tracking-wider text-black shadow-[0_0_30px_rgba(16,185,129,0.4)] hover:brightness-110 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
             >
               <Lock className="h-4 w-4" />
-              <span>{isSubmitting ? "Processing Entry & Generating Pass..." : "Confirm Entry & Generate Pass"}</span>
+              <span>{isSubmitting ? "Submitting Entry..." : "Submit Championship Entry"}</span>
             </button>
           </div>
 

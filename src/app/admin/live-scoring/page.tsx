@@ -245,7 +245,12 @@ export default async function LiveScoringPage() {
   const session = await auth();
   const role = session?.user?.role;
 
-  if (role !== "ADMIN" && role !== "REFEREE" && role !== "MEET_DIRECTOR") {
+  if (
+    role !== "ADMIN" &&
+    role !== "SUPER_ADMIN" &&
+    role !== "REFEREE" &&
+    role !== "MEET_DIRECTOR"
+  ) {
     redirect("/dashboard");
   }
 

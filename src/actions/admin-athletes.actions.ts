@@ -2,7 +2,7 @@
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import bcrypt from "bcryptjs";
 import { Gender, UserRole, WeightClass } from "@prisma/client";
 import { z } from "zod";
@@ -203,6 +203,7 @@ export async function createAdminAthleteAction(data: {
       }
     }
 
+    revalidateTag("admin-dashboard", "max");
     revalidatePath("/admin");
     revalidatePath("/admin/athletes");
     return { success: true, message: `Athlete ${trimmedName} successfully registered in roster.` };
@@ -325,6 +326,7 @@ export async function updateAdminAthleteAction(data: {
       }
     }
 
+    revalidateTag("admin-dashboard", "max");
     revalidatePath("/admin");
     revalidatePath("/admin/athletes");
     return { success: true, message: `Athlete ${trimmedName} updated successfully.` };
@@ -396,6 +398,7 @@ export async function deleteAdminAthleteAction(
       }
     }
 
+    revalidateTag("admin-dashboard", "max");
     revalidatePath("/admin");
     revalidatePath("/admin/athletes");
     return { success: true, message: `Athlete ${athlete.name || athlete.email} has been permanently deleted.` };

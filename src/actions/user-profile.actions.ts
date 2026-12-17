@@ -2,6 +2,7 @@
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { Gender, WeightClass } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { revalidatePath } from "next/cache";
@@ -99,8 +100,19 @@ export async function updateUserProfileDetailsAction(data: {
       return { success: false, error: "Please provide a valid full name (minimum 2 characters)." };
     }
 
-    const gender = (data.gender as any) || "MALE";
-    const weightClass = (data.weightClass as any) || "WC_83";
+    const parsedMeta = z
+      .object({
+        gender: z.nativeEnum(Gender),
+        weightClass: z.nativeEnum(WeightClass),
+      })
+      .safeParse({
+        gender: data.gender || "MALE",
+        weightClass: data.weightClass || "WC_83",
+      });
+    if (!parsedMeta.success) {
+      return { success: false, error: "Invalid gender or weight class selected." };
+    }
+    const { gender, weightClass } = parsedMeta.data;
     const cleanPhone = data.phone ? data.phone.trim() : null;
     const cleanCoachPhone = data.coachPhone ? data.coachPhone.trim() : null;
     const cleanCoachName = data.coachName ? data.coachName.trim() : null;
@@ -352,10 +364,10 @@ export async function submitAccountDeletionRequestAction(data: {
     const currentPassword = String(data.currentPassword || "");
     const reason = String(data.reason || "").trim();
 
-    if (user.role === "ADMIN") {
+    if (user.role === "ADMIN" || user.role === "SUPER_ADMIN") {
       return {
         success: false,
-        error: "Admins cannot submit member deletion requests. Please manage your admin account in the Admin Profile Danger Zone.",
+        error: "Admins and Super Admins cannot submit member deletion requests. Please manage your account in the Admin Profile section.",
       };
     }
 

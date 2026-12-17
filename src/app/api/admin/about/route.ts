@@ -1,16 +1,12 @@
 import { requireUserRole } from "@/lib/authz";
-import { revalidatePath } from "next/cache";
+import { readSiteContent, writeSiteContent } from "@/lib/site-content";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import fs from "fs/promises";
-import path from "path";
-
-const ABOUT_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-about.json");
 
 export async function GET() {
   try {
-    const data = await fs.readFile(ABOUT_FILE_PATH, "utf-8");
-    const aboutData = JSON.parse(data);
+    const aboutData = await readSiteContent<Record<string, unknown>>("about", {});
     return NextResponse.json({ about: aboutData });
   } catch (error) {
     console.error("Failed to load about data:", error instanceof Error ? error.name : "Unknown error");
@@ -31,10 +27,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid about data payload." }, { status: 400 });
     }
 
-    await fs.mkdir(path.dirname(ABOUT_FILE_PATH), { recursive: true });
-    await fs.writeFile(ABOUT_FILE_PATH, JSON.stringify(parsed.data.about, null, 2), "utf-8");
+    await writeSiteContent("about", parsed.data.about);
 
-    // Revalidate public and admin pages
+    revalidateTag("about", "max");
     revalidatePath("/about");
     revalidatePath("/admin/about");
 

@@ -29,7 +29,7 @@ export const ourFileRouter = {
     })
     .onUploadComplete(async ({ metadata, file }) => {
       const { prisma } = await import("@/lib/prisma");
-      const { revalidatePath } = await import("next/cache");
+      const { revalidatePath, revalidateTag } = await import("next/cache");
       const cleanTitle = file.name
         .replace(/\.[^/.]+$/, "")
         .replace(/[-_]/g, " ")
@@ -46,6 +46,7 @@ export const ourFileRouter = {
         },
       });
 
+      revalidateTag("circulars", "max");
       revalidatePath("/circulars");
       revalidatePath("/admin/cms");
       revalidatePath("/");

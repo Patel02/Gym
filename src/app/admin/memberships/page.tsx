@@ -11,7 +11,7 @@ export const revalidate = 30;
 
 export default async function AdminMembershipsPage() {
   const session = await auth();
-  if (session?.user?.role !== "ADMIN") {
+  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "SUPER_ADMIN") {
     redirect("/dashboard");
   }
 

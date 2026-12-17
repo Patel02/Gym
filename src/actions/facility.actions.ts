@@ -2,9 +2,8 @@
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
-import fs from "fs/promises";
-import path from "path";
+import { writeSiteContent } from "@/lib/site-content";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 export interface PlatformHighlight {
   id: string;
@@ -45,18 +44,12 @@ export interface FacilityData {
   };
 }
 
-const FACILITY_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-facility.json");
-
 export async function saveFacilityDataAction(data: FacilityData) {
   const session = await auth();
+  const role = session?.user?.role;
+  const adminId = session?.user?.id;
 
-  let adminId = session?.user?.id;
-  if (!adminId) {
-    const adminUser = await prisma.user.findFirst({ where: { role: "ADMIN" } });
-    adminId = adminUser?.id;
-  }
-
-  if (session?.user?.role !== "ADMIN" && !adminId) {
+  if (!adminId || (role !== "ADMIN" && role !== "SUPER_ADMIN")) {
     return { success: false, error: "Unauthorized. Admin credentials required." };
   }
 
@@ -65,29 +58,27 @@ export async function saveFacilityDataAction(data: FacilityData) {
   }
 
   try {
-    await fs.mkdir(path.dirname(FACILITY_FILE_PATH), { recursive: true });
-    await fs.writeFile(FACILITY_FILE_PATH, JSON.stringify(data, null, 2), "utf-8");
+    await writeSiteContent("facility", data);
 
-    if (adminId) {
-      try {
-        await prisma.auditLog.create({
-          data: {
-            adminId,
-            action: "MANAGE_FACILITY",
-            entityType: "FACILITY",
-            entityId: "federation-facility",
-            details: JSON.stringify({ 
-              passes: data.passes.length, 
-              highlights: data.highlights.length, 
-              timestamp: new Date().toISOString() 
-            }),
-          },
-        });
-      } catch (logErr) {
-        console.warn("Audit log creation skipped:", logErr);
-      }
+    try {
+      await prisma.auditLog.create({
+        data: {
+          adminId,
+          action: "MANAGE_FACILITY",
+          entityType: "FACILITY",
+          entityId: "federation-facility",
+          details: JSON.stringify({
+            passes: data.passes.length,
+            highlights: data.highlights.length,
+            timestamp: new Date().toISOString(),
+          }),
+        },
+      });
+    } catch (logErr) {
+      console.warn("Audit log creation skipped:", logErr);
     }
 
+    revalidateTag("facility", "max");
     revalidatePath("/facility");
     revalidatePath("/admin/facility");
     revalidatePath("/admin");

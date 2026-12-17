@@ -1,22 +1,18 @@
 import { requireUserRole } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
+import { readSiteContent, writeSiteContent } from "@/lib/site-content";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import fs from "fs/promises";
-import path from "path";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const FACILITY_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-facility.json");
-
 export async function GET() {
   try {
-    const data = await fs.readFile(FACILITY_FILE_PATH, "utf-8");
-    const parsed = JSON.parse(data);
+    const parsed = await readSiteContent("facility", { hero: {}, highlights: [], passes: [], cta: {} });
     return NextResponse.json(parsed, {
-      headers: { "Cache-Control": "no-store, max-age=0, must-revalidate" }
+      headers: { "Cache-Control": "no-store, max-age=0, must-revalidate" },
     });
   } catch {
     return NextResponse.json({ hero: {}, highlights: [], passes: [], cta: {} });
@@ -42,8 +38,7 @@ export async function POST(req: Request) {
     }
     const payload = parsed.data;
 
-    await fs.mkdir(path.dirname(FACILITY_FILE_PATH), { recursive: true });
-    await fs.writeFile(FACILITY_FILE_PATH, JSON.stringify(payload, null, 2), "utf-8");
+    await writeSiteContent("facility", payload);
 
     await prisma.auditLog.create({
       data: {
@@ -59,20 +54,24 @@ export async function POST(req: Request) {
       },
     });
 
+    revalidateTag("facility", "max");
     revalidatePath("/facility");
     revalidatePath("/admin/facility");
     revalidatePath("/admin");
     revalidatePath("/");
 
-    return NextResponse.json({
-      success: true,
-      message: "Facility data successfully updated and revalidated.",
-      data: payload,
-    }, {
-      headers: { "Cache-Control": "no-store, max-age=0, must-revalidate" }
-    });
-  } catch (error: any) {
-    console.error("Error saving facility data:", error);
-    return NextResponse.json({ error: error.message || "Failed to save facility data" }, { status: 500 });
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Facility data successfully updated and revalidated.",
+        data: payload,
+      },
+      {
+        headers: { "Cache-Control": "no-store, max-age=0, must-revalidate" },
+      }
+    );
+  } catch (error: unknown) {
+    console.error("Error saving facility:", error);
+    return NextResponse.json({ error: "Failed to save facility data." }, { status: 500 });
   }
 }

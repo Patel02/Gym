@@ -131,7 +131,12 @@ export async function getLiveScoringMeetsAction(): Promise<{
   try {
     const session = await auth();
     const role = session?.user?.role;
-    if (role !== "ADMIN" && role !== "REFEREE" && role !== "MEET_DIRECTOR") {
+    if (
+      role !== "ADMIN" &&
+      role !== "SUPER_ADMIN" &&
+      role !== "REFEREE" &&
+      role !== "MEET_DIRECTOR"
+    ) {
       return { success: false, error: "Unauthorized access." };
     }
 
@@ -172,7 +177,12 @@ export async function getMeetScoringResultsAction(
   try {
     const session = await auth();
     const role = session?.user?.role;
-    if (role !== "ADMIN" && role !== "REFEREE" && role !== "MEET_DIRECTOR") {
+    if (
+      role !== "ADMIN" &&
+      role !== "SUPER_ADMIN" &&
+      role !== "REFEREE" &&
+      role !== "MEET_DIRECTOR"
+    ) {
       return { success: false, error: "Unauthorized access." };
     }
 
@@ -632,7 +642,12 @@ export async function removeLifterFromMeetScoringAction(
   try {
     const session = await auth();
     const role = session?.user?.role;
-    if (role !== "ADMIN" && role !== "REFEREE") {
+    if (
+      role !== "ADMIN" &&
+      role !== "SUPER_ADMIN" &&
+      role !== "REFEREE" &&
+      role !== "MEET_DIRECTOR"
+    ) {
       return { success: false, error: "Unauthorized access." };
     }
 

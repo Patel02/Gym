@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import {
   Trophy,
   Radio,
@@ -50,6 +51,7 @@ const slides = [
 
 export default function Hero() {
   const { data: session } = useSession();
+  const { t } = useLanguage();
   const [currentSlide, setCurrentSlide] = useState(0);
 
   useEffect(() => {
@@ -208,7 +210,7 @@ export default function Hero() {
               href={session.user.role === "SUPER_ADMIN" ? "/super-admin" : session.user.role === "ADMIN" ? "/admin" : session.user.role === "REFEREE" ? "/referee/dashboard" : "/dashboard"}
               className="flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-gym-primary to-gym-red px-9 py-4 text-sm sm:text-base font-bold uppercase tracking-widest text-white shadow-[0_0_25px_rgba(230,80,27,0.5)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_40px_rgba(230,80,27,0.8)] active:scale-95"
             >
-              <span>Go To Dashboard</span>
+              <span>{t.hero.dashboardBtn}</span>
               <ChevronRight className="h-4 w-4" />
             </Link>
           ) : (
@@ -217,7 +219,7 @@ export default function Hero() {
               className="flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-gym-primary to-gym-red px-9 py-4 text-sm sm:text-base font-bold uppercase tracking-widest text-white shadow-[0_0_25px_rgba(230,80,27,0.5)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_40px_rgba(230,80,27,0.8)] active:scale-95"
             >
               <Trophy className="h-4 w-4" />
-              <span>Register As Athlete</span>
+              <span>{t.hero.registerBtn}</span>
             </Link>
           )}
 
@@ -226,7 +228,7 @@ export default function Hero() {
             className="flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/5 backdrop-blur-md px-9 py-4 text-sm sm:text-base font-bold uppercase tracking-widest text-white transition-all duration-300 hover:bg-white/10 hover:border-white/40 active:scale-95"
           >
             <Calendar className="h-4 w-4 text-gym-primary" />
-            <span>Championship Schedule</span>
+            <span>{t.hero.scheduleBtn}</span>
           </Link>
         </motion.div>
 
@@ -243,7 +245,7 @@ export default function Hero() {
               className="flex items-center justify-center gap-2 rounded-xl bg-white/[0.04] hover:bg-red-950/40 border border-transparent hover:border-red-500/40 p-2.5 transition-all text-gray-300 hover:text-white group"
             >
               <Radio className="h-4 w-4 text-red-500 animate-pulse" />
-              <span className="font-bold uppercase tracking-wider">Live Arena</span>
+              <span className="font-bold uppercase tracking-wider">{t.hero.liveArenaPill}</span>
             </Link>
 
             <Link
@@ -251,7 +253,7 @@ export default function Hero() {
               className="flex items-center justify-center gap-2 rounded-xl bg-white/[0.04] hover:bg-white/10 border border-transparent hover:border-gym-primary/40 p-2.5 transition-all text-gray-300 hover:text-white group"
             >
               <Medal className="h-4 w-4 text-gym-primary" />
-              <span className="font-bold uppercase tracking-wider">State Rankings</span>
+              <span className="font-bold uppercase tracking-wider">{t.hero.rankingsPill}</span>
             </Link>
 
             <Link
@@ -259,7 +261,7 @@ export default function Hero() {
               className="flex items-center justify-center gap-2 rounded-xl bg-white/[0.04] hover:bg-white/10 border border-transparent hover:border-amber-500/40 p-2.5 transition-all text-gray-300 hover:text-white group"
             >
               <Trophy className="h-4 w-4 text-amber-400" />
-              <span className="font-bold uppercase tracking-wider">State Records</span>
+              <span className="font-bold uppercase tracking-wider">{t.hero.recordsPill}</span>
             </Link>
 
             <Link

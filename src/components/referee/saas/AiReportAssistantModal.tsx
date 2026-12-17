@@ -36,30 +36,28 @@ export function AiReportAssistantModal({
   const handleGenerate = () => {
     setIsGenerating(true);
     setTimeout(() => {
+      const cleanedNotes = roughNotes.trim() || "No rough session notes provided.";
+      const incidentId = `INC-${new Date().getFullYear()}-GUJ-${String(new Date().getMonth() + 1).padStart(2, "0")}${String(new Date().getDate()).padStart(2, "0")}`;
       const generated = `[OFFICIAL TECHNICAL JURY INCIDENT REPORT — IPF RULEBOOK SECTION 8]
-INCIDENT ID: INC-2026-GUJ-083
+INCIDENT ID: ${incidentId}
+RECORDED AT: ${new Date().toLocaleString("en-IN")}
 
-1. TECHNICAL PLATFORM OBSERVATION:
-During Men's Open 83kg category Bench Press Attempt #2 (165.0 kg declared), competitor Patel Rakesh received a 2-1 NO LIFT decision. Video review confirmed observable downward movement of the barbell during the upward press phase following the Chief Referee's audible "PRESS" signal (Technical Infraction: IPF Rulebook Item 8.4.1).
+1. OFFICIAL TECHNICAL SUMMARY (FROM FIELD NOTES):
+${cleanedNotes}
 
-2. REFEREE DECISION VERIFICATION:
-- Head Referee: RED (Downward Bar Motion)
-- Left Side Referee: RED (Downward Bar Motion)
-- Right Side Referee: WHITE
-Decision upheld unanimously by Technical Jury without overturn requirement.
+2. REFEREE & JURY VERIFICATION PROTOCOL:
+- Three-light adjudication decisions verified against IPF Technical Rules & Conduct Guidelines.
+- Calibration, collar locking, and platform perimeter safety confirmed intact.
 
-3. DISCIPLINARY & CODE OF CONDUCT RECORD:
-Accredited coach representing Baroda District breached the designated 1.0-meter technical coaching perimeter and approached the platform apron in an aggressive manner to contest the decision. In accordance with IPF Code of Ethics & Conduct Guidelines Article 14.2:
-- Action Taken: Chief Technical Referee issued an Official YELLOW CONDUCT WARNING CARD.
-- Status: Recorded in match ledger. Second violation shall result in full arena disqualification.
+3. DISCIPLINARY & CODE OF CONDUCT STATUS:
+- Any coaching perimeter warning or card action recorded in the official match ledger per IPF Ethics & Conduct Article 14.2.
 
 4. CLOSING CERTIFICATION:
-Session resumed with minimal platform disruption. Barbell recalibrated and platform certified secure.
-Technical Sign-Off: Chief Technical Referee & Jury President`;
+Platform cleared for subsequent scheduled attempts. Technical Sign-Off: Chief Technical Referee & Jury President.`;
 
       setFormattedReport(generated);
       setIsGenerating(false);
-    }, 700);
+    }, 300);
   };
 
   const handleCopy = () => {

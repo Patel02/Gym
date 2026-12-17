@@ -275,7 +275,10 @@ export async function getUserCompetitionHistoryAction(
     const currentUserId = session?.user?.id;
     const currentUserRole = session?.user?.role;
 
-    const resolvedUserId = targetUserId && currentUserRole === "ADMIN" ? targetUserId : currentUserId;
+    const resolvedUserId =
+      targetUserId && (currentUserRole === "ADMIN" || currentUserRole === "SUPER_ADMIN")
+        ? targetUserId
+        : currentUserId;
 
     if (!resolvedUserId) {
       return { success: false, error: "Authentication required." };

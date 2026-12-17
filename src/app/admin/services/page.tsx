@@ -1,27 +1,32 @@
 import { auth } from "@/auth";
 import ServicesEditor from "@/components/admin/ServicesEditor";
 import { PageNavigation } from "@/components/ui/PageNavigation";
+import { readSiteContent } from "@/lib/site-content";
+import { unstable_cache } from "next/cache";
 import { redirect } from "next/navigation";
-import fs from "fs/promises";
-import path from "path";
 import type { ServicesData } from "@/actions/services.actions";
 
 export const revalidate = 30;
 
-const SERVICES_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-services.json");
-
-async function getServicesData(): Promise<ServicesData> {
-  try {
-    const data = await fs.readFile(SERVICES_FILE_PATH, "utf-8");
-    return JSON.parse(data);
-  } catch (err) {
-    throw new Error("Could not load services data.");
-  }
-}
+const getServicesData = unstable_cache(
+  async (): Promise<ServicesData> =>
+    readSiteContent<ServicesData>("services", {
+      hero: {
+        badge: "Federation Governance & Portfolios",
+        title: "Federation Services",
+        subtitle: "& Accreditation",
+        desc: "Supporting athletes and affiliated bodies.",
+      },
+      services: [],
+      cta: { tag: "", title: "", desc: "", waMessage: "" },
+    }),
+  ["federation-services-cache"],
+  { revalidate: 30, tags: ["services"] }
+);
 
 export default async function AdminServicesPage() {
   const session = await auth();
-  if (session?.user?.role !== "ADMIN") {
+  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "SUPER_ADMIN") {
     redirect("/dashboard");
   }
 

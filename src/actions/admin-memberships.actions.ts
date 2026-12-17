@@ -2,7 +2,7 @@
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { MembershipPlan } from "@prisma/client";
 
 export interface AdminMembershipDto {
@@ -181,6 +181,8 @@ export async function createAdminMembershipAction(data: {
       }
     }
 
+    revalidateTag("memberships", "max");
+    revalidateTag("admin-dashboard", "max");
     revalidatePath("/admin");
     revalidatePath("/admin/memberships");
     revalidatePath("/dashboard");
@@ -253,6 +255,8 @@ export async function updateAdminMembershipAction(data: {
       }
     }
 
+    revalidateTag("memberships", "max");
+    revalidateTag("admin-dashboard", "max");
     revalidatePath("/admin");
     revalidatePath("/admin/memberships");
     revalidatePath("/dashboard");
@@ -310,6 +314,8 @@ export async function deleteAdminMembershipAction(
       }
     }
 
+    revalidateTag("memberships", "max");
+    revalidateTag("admin-dashboard", "max");
     revalidatePath("/admin");
     revalidatePath("/admin/memberships");
     revalidatePath("/dashboard");

@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronDown, Globe, MapPin, Menu, MessageCircle, ShieldCheck, Sparkles, X } from 'lucide-react'
 import { LogoutButton } from '@/components/auth/LogoutButton'
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon'
+import { useLanguage, type AppLocale } from '@/components/providers/LanguageProvider'
 import { useHydrated } from '@/lib/use-hydrated'
 
 interface DropdownItem {
@@ -101,7 +102,23 @@ const navItems: NavItem[] = [
 
 export default function Navbar() {
   const { data: session } = useSession()
+  const { locale, setLocale, t } = useLanguage()
   const [isScrolled, setIsScrolled] = useState(false)
+
+  const navLabelMap: Record<string, string> = {
+    About: t.nav.about,
+    Coaching: t.nav.coaching,
+    Championships: t.nav.championships,
+    Rankings: t.nav.rankings,
+    'IPF Rules': t.nav.rules,
+    Services: t.nav.services,
+    Facility: t.nav.facility,
+  }
+  const localeOptions: { id: AppLocale; label: string }[] = [
+    { id: 'en', label: 'EN' },
+    { id: 'hi', label: 'हिं' },
+    { id: 'gu', label: 'ગુ' },
+  ]
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [activeMobileDropdown, setActiveMobileDropdown] = useState<string | null>(null)
   const [activeDesktopDropdown, setActiveDesktopDropdown] = useState<string | null>(null)
@@ -257,6 +274,23 @@ export default function Navbar() {
               <Globe className="h-3 w-3 text-gym-primary" />
               <span>ONLINE & 1-TO-1 COACHING</span>
             </span>
+            <span className="text-white/20">|</span>
+            <div className="flex items-center gap-1 rounded-full border border-white/10 bg-black/40 p-0.5" role="group" aria-label="Language switcher">
+              {localeOptions.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setLocale(opt.id)}
+                  className={`px-2 py-0.5 rounded-full text-[9px] font-bold transition-colors ${
+                    locale === opt.id
+                      ? 'bg-gym-primary text-white'
+                      : 'text-gray-400 hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -312,7 +346,7 @@ export default function Navbar() {
                   onClick={(e) => handleNavClick(e, item.href)}
                   className="flex items-center gap-0.5 xl:gap-1 text-[11px] xl:text-xs 2xl:text-[13px] font-bold uppercase tracking-wider text-gray-300 transition-colors duration-200 hover:text-white group-hover/menu:text-gym-primary whitespace-nowrap px-1.5 xl:px-2 py-1"
                 >
-                  <span>{item.name}</span>
+                  <span>{navLabelMap[item.name] ?? item.name}</span>
                   {item.dropdown && (
                     <ChevronDown className="h-3 w-3 xl:h-3.5 xl:w-3.5 text-gray-400 transition-transform duration-200 group-hover/menu:rotate-180 group-hover/menu:text-gym-primary shrink-0" />
                   )}
@@ -365,7 +399,7 @@ export default function Navbar() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
               </span>
-              <span className="tracking-widest">LIVE ARENA</span>
+              <span className="tracking-widest">{t.nav.liveArena}</span>
             </Link>
 
             {/* Auth Actions:
@@ -380,7 +414,7 @@ export default function Navbar() {
                   prefetch={true}
                   className="group relative flex items-center justify-center rounded-full bg-gradient-to-r from-gym-primary to-gym-red px-3 xl:px-4 py-1.5 text-[11px] xl:text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_15px_rgba(230,80,27,0.3)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_25px_rgba(230,80,27,0.6)] whitespace-nowrap shrink-0"
                 >
-                  Dashboard
+                  {t.nav.dashboard}
                 </Link>
                 <LogoutButton />
               </div>
@@ -391,7 +425,7 @@ export default function Navbar() {
                   prefetch={true}
                   className="group relative flex items-center justify-center rounded-full bg-gradient-to-r from-gym-primary to-gym-red px-4 xl:px-5 py-1.5 text-[11px] xl:text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_15px_rgba(230,80,27,0.3)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_25px_rgba(230,80,27,0.6)] whitespace-nowrap shrink-0"
                 >
-                  Login
+                  {t.nav.login}
                 </Link>
                 <Link
                   href="/register"
@@ -408,14 +442,14 @@ export default function Navbar() {
                   prefetch={true}
                   className="text-[11px] xl:text-xs font-bold uppercase tracking-wider text-gray-300 hover:text-white transition-colors whitespace-nowrap px-1 py-1"
                 >
-                  Login
+                  {t.nav.login}
                 </Link>
                 <Link
                   href="/register"
                   prefetch={true}
                   className="group relative flex items-center justify-center rounded-full bg-gradient-to-r from-gym-primary to-gym-red px-3.5 xl:px-4 py-1.5 text-[11px] xl:text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_15px_rgba(230,80,27,0.3)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_25px_rgba(230,80,27,0.6)] whitespace-nowrap shrink-0"
                 >
-                  Join Federation
+                  {t.nav.joinFederation}
                 </Link>
               </div>
             )}
@@ -443,6 +477,29 @@ export default function Navbar() {
             exit={{ opacity: 0, height: 0 }}
             className="w-full overflow-y-auto max-h-[85vh] border-b-2 border-gym-primary bg-[#140402]/98 backdrop-blur-2xl px-6 py-6 lg:hidden shadow-2xl flex flex-col gap-4"
           >
+            {/* Language Switcher Mobile */}
+            <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                <Globe className="h-3.5 w-3.5 text-gym-primary" /> Language
+              </span>
+              <div className="flex items-center gap-1" role="group" aria-label="Mobile language switcher">
+                {localeOptions.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setLocale(opt.id)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
+                      locale === opt.id
+                        ? 'bg-gym-primary text-white'
+                        : 'bg-black/40 text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Live Arena Mobile Feature Banner */}
             <Link
               href="/live"
@@ -472,7 +529,7 @@ export default function Navbar() {
                       onClick={(e) => handleNavClick(e, item.href)}
                       className="font-heading text-lg font-bold uppercase tracking-wider text-white hover:text-gym-primary transition-colors"
                     >
-                      {item.name}
+                      {navLabelMap[item.name] ?? item.name}
                     </Link>
                     {item.dropdown && (
                       <button
@@ -519,7 +576,7 @@ export default function Navbar() {
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="w-full text-center rounded-full bg-gradient-to-r from-gym-primary to-gym-red px-6 py-3 font-heading text-base font-bold uppercase tracking-widest text-white shadow-lg"
                 >
-                  Dashboard
+                  {t.nav.dashboard}
                 </Link>
                 <div className="mt-1 flex justify-center w-full" onClick={() => setIsMobileMenuOpen(false)}>
                   <LogoutButton variant="mobile" />
@@ -532,7 +589,7 @@ export default function Navbar() {
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="w-full text-center rounded-full bg-gradient-to-r from-gym-primary to-gym-red px-6 py-3 font-heading text-base font-bold uppercase tracking-widest text-white shadow-lg"
                 >
-                  Login
+                  {t.nav.login}
                 </Link>
                 <Link
                   href="/register"
@@ -549,7 +606,7 @@ export default function Navbar() {
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="w-full text-center rounded-full bg-gradient-to-r from-gym-primary to-gym-red px-6 py-3 font-heading text-base font-bold uppercase tracking-widest text-white shadow-lg"
                 >
-                  Join Federation
+                  {t.nav.joinFederation}
                 </Link>
                 <Link
                   href="/login"

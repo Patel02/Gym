@@ -1,6 +1,6 @@
 import { Metadata } from "next";
-import fs from "fs/promises";
-import path from "path";
+import { unstable_cache } from "next/cache";
+import { readSiteContent } from "@/lib/site-content";
 import Link from "next/link";
 import { 
   Building2, 
@@ -28,16 +28,20 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
 };
 
-const ABOUT_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-about.json");
-
-async function getAboutData(): Promise<AboutData> {
-  try {
-    const data = await fs.readFile(ABOUT_FILE_PATH, "utf-8");
-    return JSON.parse(data);
-  } catch (err) {
-    throw new Error("Failed to load about federation data");
-  }
-}
+const getAboutData = unstable_cache(
+  async (): Promise<AboutData> => {
+    return readSiteContent<AboutData>("about", {
+      mission: "",
+      vision: "",
+      pillars: [],
+      timeline: [],
+      hallOfGlory: [],
+      secretariat: [],
+    } as unknown as AboutData);
+  },
+  ["public-about-data"],
+  { revalidate: 60, tags: ["about"] }
+);
 
 import { PageNavigation } from "@/components/ui/PageNavigation";
 
@@ -301,7 +305,7 @@ export default async function AboutPage() {
             <div className="absolute left-0 top-0 h-px w-full bg-gradient-to-r from-transparent via-gym-primary to-transparent opacity-80" />
             <div className="text-xs font-bold uppercase tracking-[0.3em] text-gym-primary mb-3">Official Federation Motto</div>
             <p className="font-heading text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black uppercase text-white tracking-wide leading-tight">
-              "{about.mission.motto}"
+              &ldquo;{about.mission.motto}&rdquo;
             </p>
           </div>
 

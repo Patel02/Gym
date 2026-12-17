@@ -13,8 +13,8 @@ export const metadata = {
 export default async function AdminProfilePage() {
   const session = await auth();
 
-  // Strict Admin Role Guard
-  if (!session?.user?.id || session.user.role !== "ADMIN") {
+  // Strict Admin / Super Admin Role Guard
+  if (!session?.user?.id || (session.user.role !== "ADMIN" && session.user.role !== "SUPER_ADMIN")) {
     redirect("/dashboard");
   }
 
@@ -31,7 +31,7 @@ export default async function AdminProfilePage() {
     },
   });
 
-  if (!admin || admin.role !== "ADMIN") {
+  if (!admin || (admin.role !== "ADMIN" && admin.role !== "SUPER_ADMIN")) {
     redirect("/dashboard");
   }
 

@@ -47,7 +47,19 @@ export async function dispatchLifterQueueAlertAction(
   try {
     const session = await auth();
     const role = session?.user?.role;
-    const sentByRole = role || "SYSTEM";
+    if (
+      !session?.user?.id ||
+      (role !== "ADMIN" && role !== "SUPER_ADMIN" && role !== "REFEREE" && role !== "MEET_DIRECTOR")
+    ) {
+      return {
+        success: false,
+        method: "MANUAL_WA_ME",
+        messageText: "",
+        waUrl: "",
+        error: "Unauthorized. Official credentials required to dispatch queue alerts.",
+      };
+    }
+    const sentByRole = role;
 
     // Format standardized message
     const messageText = formatQueueAlertMessage({
@@ -189,8 +201,17 @@ export async function updateLifterContactAction(data: {
 }): Promise<{ success: boolean; message?: string; error?: string }> {
   try {
     const session = await auth();
-    if (!session?.user) {
+    if (!session?.user?.id) {
       return { success: false, error: "Authentication required." };
+    }
+    const callerRole = session.user.role;
+    const isOfficial =
+      callerRole === "ADMIN" ||
+      callerRole === "SUPER_ADMIN" ||
+      callerRole === "REFEREE" ||
+      callerRole === "MEET_DIRECTOR";
+    if (session.user.id !== data.userId && !isOfficial) {
+      return { success: false, error: "Forbidden. Cannot modify another athlete's contact details." };
     }
 
     const cleanPhone = sanitizePhoneNumber(data.phoneNumber);
@@ -278,6 +299,27 @@ export async function getWhatsappSaaSConfigAction(): Promise<{
   };
 }> {
   try {
+    const session = await auth();
+    const role = session?.user?.role;
+    if (
+      role !== "ADMIN" &&
+      role !== "SUPER_ADMIN" &&
+      role !== "REFEREE" &&
+      role !== "MEET_DIRECTOR"
+    ) {
+      return {
+        success: false,
+        config: {
+          twilioAccountSid: "",
+          twilioPhoneNumber: "",
+          isAutoDispatchEnabled: false,
+          alertCurtainMinutes: 3,
+          fallbackToManual: true,
+          hasAuthToken: false,
+        },
+      };
+    }
+
     const record = await prisma.whatsappSaaSConfig.findUnique({
       where: { id: "default" },
     }).catch(() => null);
@@ -285,7 +327,10 @@ export async function getWhatsappSaaSConfigAction(): Promise<{
     return {
       success: true,
       config: {
-        twilioAccountSid: record?.twilioAccountSid || process.env.TWILIO_ACCOUNT_SID || "",
+        twilioAccountSid:
+          role === "SUPER_ADMIN"
+            ? record?.twilioAccountSid || process.env.TWILIO_ACCOUNT_SID || ""
+            : "",
         twilioPhoneNumber: record?.twilioPhoneNumber || process.env.TWILIO_WHATSAPP_NUMBER || "whatsapp:+14155238886",
         isAutoDispatchEnabled: record?.isAutoDispatchEnabled ?? false,
         alertCurtainMinutes: record?.alertCurtainMinutes ?? 3,
@@ -295,14 +340,14 @@ export async function getWhatsappSaaSConfigAction(): Promise<{
     };
   } catch {
     return {
-      success: true,
+      success: false,
       config: {
-        twilioAccountSid: process.env.TWILIO_ACCOUNT_SID || "",
-        twilioPhoneNumber: process.env.TWILIO_WHATSAPP_NUMBER || "whatsapp:+14155238886",
+        twilioAccountSid: "",
+        twilioPhoneNumber: "",
         isAutoDispatchEnabled: false,
         alertCurtainMinutes: 3,
         fallbackToManual: true,
-        hasAuthToken: Boolean(process.env.TWILIO_AUTH_TOKEN),
+        hasAuthToken: false,
       },
     };
   }
@@ -318,8 +363,8 @@ export async function saveWhatsappSaaSConfigAction(data: {
   try {
     const session = await auth();
     const role = session?.user?.role;
-    if (role !== "ADMIN" && role !== "SUPER_ADMIN") {
-      return { success: false, error: "Only administrators can configure WhatsApp services." };
+    if (role !== "SUPER_ADMIN") {
+      return { success: false, error: "Only Platform Super Admin can update global Twilio SaaS settings." };
     }
 
     await prisma.whatsappSaaSConfig.upsert({

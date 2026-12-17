@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
 
@@ -71,47 +72,75 @@ export async function POST(req: NextRequest) {
 
   console.log(`[Razorpay Webhook] ✅ Received event: ${event} | paymentId: ${paymentId}`);
 
-  // ── 2. Idempotency check: skip if paymentRef already recorded ────────────
+  // ── 2. Idempotency check across AuditLog & registrations ─────────────────
   if (paymentId) {
-    const alreadyProcessed = await prisma.meetRegistration.findFirst({
-      where: { paymentRef: paymentId },
-    });
-    if (alreadyProcessed) {
+    const [existingAudit, alreadyProcessed] = await Promise.all([
+      prisma.auditLog.findFirst({
+        where: { entityType: "PAYMENT_WEBHOOK", entityId: `razorpay:${paymentId}` },
+        select: { id: true },
+      }),
+      prisma.meetRegistration.findFirst({
+        where: { paymentRef: paymentId },
+        select: { id: true },
+      }),
+    ]);
+    if (existingAudit || alreadyProcessed) {
       console.log(`[Razorpay Webhook] ⏭️ Idempotent skip — paymentId already processed: ${paymentId}`);
       return NextResponse.json({ success: true, skipped: true });
     }
   }
 
-  // ── 3. Identify user ─────────────────────────────────────────────────────
-  const user = email ? await prisma.user.findUnique({ where: { email } }) : null;
+  // ── 3. Identify user via signed notes.userId first, then email ───────────
+  const notesUserId = typeof notes?.userId === "string" ? notes.userId.trim() : "";
+  const user = notesUserId
+    ? await prisma.user.findUnique({ where: { id: notesUserId } })
+    : email
+      ? await prisma.user.findUnique({ where: { email } })
+      : null;
 
   if (!user && event === "payment.captured") {
-    console.warn(`[Razorpay Webhook] ⚠️ No user found for email: ${email}`);
-    // Still return 200 so Razorpay doesn't retry
+    console.warn(`[Razorpay Webhook] ⚠️ No user found for userId/email`);
     return NextResponse.json({ success: true, warning: "User not found" });
   }
 
   // ── 4. Route by event type ───────────────────────────────────────────────
-  if (event === "payment.captured") {
+  if (event === "payment.captured" && user) {
     const paymentType: string = notes?.paymentType || "membership";
     const eventId: string = notes?.eventId || "";
     const planType: string = notes?.planType || "MONTHLY";
     const amount: number = (paymentEntity?.amount || 0) / 100; // Razorpay sends paise
 
     try {
-      if (paymentType === "membership" && user) {
-        // ── MEMBERSHIP ACTIVATION ──────────────────────────────────────────
+      if (paymentType === "membership") {
+        if (amount < 1499) {
+          return NextResponse.json({ error: "Insufficient membership payment amount" }, { status: 400 });
+        }
         await activateMembership(user.id, paymentId, amount);
-        console.log(`[Razorpay Webhook] ✅ Membership activated for ${email}`);
-      } else if (paymentType === "meet_registration" && user && eventId) {
-        // ── MEET REGISTRATION APPROVAL ────────────────────────────────────
-        await approveMeetRegistration(user.id, eventId, paymentId);
-        console.log(`[Razorpay Webhook] ✅ Meet registration approved for ${email} — event: ${eventId}`);
-      } else if (paymentType === "saas_subscription" && user) {
-        // ── SAAS SUBSCRIPTION ACTIVATION ─────────────────────────────────
+      } else if (paymentType === "meet_registration" && eventId) {
+        await approveMeetRegistration(user.id, eventId, paymentId, amount);
+      } else if (paymentType === "saas_subscription") {
         await activateSaasSubscription(user.id, paymentId, planType, amount);
-        console.log(`[Razorpay Webhook] ✅ SaaS subscription activated for ${email} — plan: ${planType}`);
       }
+
+      if (paymentId) {
+        await prisma.auditLog.create({
+          data: {
+            adminId: user.id,
+            action: "RAZORPAY_PAYMENT_CAPTURED",
+            entityType: "PAYMENT_WEBHOOK",
+            entityId: `razorpay:${paymentId}`,
+            details: JSON.stringify({ paymentType, eventId, planType, amount }),
+          },
+        }).catch(() => {});
+      }
+
+      revalidateTag("memberships", "max");
+      revalidateTag("admin-dashboard", "max");
+      revalidateTag("events", "max");
+      revalidateTag("live-arena", "max");
+      revalidatePath("/dashboard");
+      revalidatePath("/admin/memberships");
+      revalidatePath("/admin");
     } catch (fulfillError: any) {
       console.error("[Razorpay Webhook] ❌ Fulfillment error:", fulfillError.message);
       return NextResponse.json({ error: "Fulfillment failed" }, { status: 500 });
@@ -173,29 +202,64 @@ async function activateMembership(userId: string, paymentId: string, amount: num
   }
 }
 
-async function approveMeetRegistration(userId: string, eventId: string, paymentId: string) {
-  // Assign a lot number (1 to N based on current registrations)
+async function approveMeetRegistration(userId: string, eventId: string, paymentId: string, amount: number) {
+  const ev = await prisma.event.findUnique({
+    where: { id: eventId },
+    select: { entryFee: true },
+  });
+  if (ev && ev.entryFee > 0 && amount < ev.entryFee) {
+    throw new Error(`Underpaid meet registration: paid ${amount}, expected ${ev.entryFee}`);
+  }
+
+  const existingReg = await prisma.meetRegistration.findUnique({
+    where: { userId_eventId: { userId, eventId } },
+  });
+
+  let parsedMeta: Record<string, any> = {};
+  try {
+    if (existingReg?.paymentRef?.startsWith("{")) {
+      parsedMeta = JSON.parse(existingReg.paymentRef);
+    }
+  } catch {}
+
   const existingApprovedCount = await prisma.meetRegistration.count({
     where: { eventId, status: "APPROVED" },
   });
-  const lotNumber = existingApprovedCount + 1;
+  const lotNumber = existingReg?.lotNumber ?? existingApprovedCount + 1;
 
-  await prisma.meetRegistration.upsert({
-    where: { userId_eventId: { userId, eventId } },
-    update: {
-      status: "APPROVED",
-      paymentRef: paymentId,
-      lotNumber,
-    },
-    create: {
-      userId,
-      eventId,
-      status: "APPROVED",
-      division: "OPEN",
-      equipment: "RAW",
-      paymentRef: paymentId,
-      lotNumber,
-    },
+  await prisma.$transaction(async (tx) => {
+    await tx.meetRegistration.upsert({
+      where: { userId_eventId: { userId, eventId } },
+      update: {
+        status: "APPROVED",
+        paymentRef: JSON.stringify({ ...parsedMeta, paymentTxnId: paymentId, amountPaid: amount, lotNumber }),
+        lotNumber,
+      },
+      create: {
+        userId,
+        eventId,
+        status: "APPROVED",
+        division: "OPEN",
+        equipment: "RAW",
+        paymentRef: JSON.stringify({ paymentTxnId: paymentId, amountPaid: amount, lotNumber }),
+        lotNumber,
+      },
+    });
+
+    await tx.result.upsert({
+      where: { userId_eventId: { userId, eventId } },
+      update: {},
+      create: {
+        userId,
+        eventId,
+        version: 1,
+        squat1: typeof parsedMeta.squatOpener === "number" ? parsedMeta.squatOpener : null,
+        bench1: typeof parsedMeta.benchOpener === "number" ? parsedMeta.benchOpener : null,
+        deadlift1: typeof parsedMeta.deadliftOpener === "number" ? parsedMeta.deadliftOpener : null,
+        total: 0,
+        ipfGlPoints: 0,
+      },
+    });
   });
 }
 
@@ -205,6 +269,10 @@ async function activateSaasSubscription(
   planType: string,
   amount: number
 ) {
+  const minRequired = planType === "YEARLY" ? 26999 : planType === "SIX_MONTH" ? 14999 : 2999;
+  if (amount < minRequired) {
+    throw new Error(`Underpaid SaaS subscription for ${planType}: paid ${amount}, expected ${minRequired}`);
+  }
   const now = new Date();
   let endDate: Date;
 

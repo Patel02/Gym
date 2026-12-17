@@ -51,19 +51,25 @@ export async function uploadCredentialToStorage(
     }
   }
 
-  // 2. Resilient Local Disk Storage Fallback
-  const fallbackDir = path.join(process.cwd(), "public", "uploads", "credentials");
-  await fs.mkdir(fallbackDir, { recursive: true });
-
+  // 2. Resilient Local Disk Storage Fallback (with inline data URI fallback on read-only Vercel FS)
   const safeFileName = `${Date.now()}-${fileName.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
-  const filePath = path.join(fallbackDir, safeFileName);
-  await fs.writeFile(filePath, buffer);
-
-  const localUrl = `/uploads/credentials/${safeFileName}`;
-  return {
-    url: localUrl,
-    provider: "local_fallback",
-    fileName: safeFileName,
-    sizeBytes,
-  };
+  try {
+    const fallbackDir = path.join(process.cwd(), "public", "uploads", "credentials");
+    await fs.mkdir(fallbackDir, { recursive: true });
+    const filePath = path.join(fallbackDir, safeFileName);
+    await fs.writeFile(filePath, buffer);
+    return {
+      url: `/uploads/credentials/${safeFileName}`,
+      provider: "local_fallback",
+      fileName: safeFileName,
+      sizeBytes,
+    };
+  } catch {
+    return {
+      url: `data:${contentType};base64,${buffer.toString("base64")}`,
+      provider: "local_fallback",
+      fileName: safeFileName,
+      sizeBytes,
+    };
+  }
 }

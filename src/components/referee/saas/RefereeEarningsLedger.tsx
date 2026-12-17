@@ -113,12 +113,16 @@ const SAMPLE_ENTRIES: HonorariumEntry[] = [
 
 interface RefereeEarningsLedgerProps {
   refereeName?: string;
+  initialEntries?: HonorariumEntry[];
 }
 
 export function RefereeEarningsLedger({
   refereeName = "Chief Technical Referee",
+  initialEntries,
 }: RefereeEarningsLedgerProps) {
-  const [entries] = useState<HonorariumEntry[]>(SAMPLE_ENTRIES);
+  const [entries] = useState<HonorariumEntry[]>(
+    initialEntries && initialEntries.length > 0 ? initialEntries : SAMPLE_ENTRIES
+  );
   const [selectedVoucher, setSelectedVoucher] = useState<HonorariumEntry | null>(null);
   const [isAnnualStatementOpen, setIsAnnualStatementOpen] = useState(false);
   const isClient = useIsClient();

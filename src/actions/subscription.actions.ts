@@ -384,8 +384,8 @@ export async function checkEventCreationEligibilityAction(): Promise<{
 export async function superAdminListAllSubscriptionsAction() {
   const session = await auth();
 
-  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "SUPER_ADMIN") {
-    return { success: false, error: "Unauthorized. Admin credentials required." };
+  if (session?.user?.role !== "SUPER_ADMIN") {
+    return { success: false, error: "Unauthorized. Super Admin credentials required." };
   }
 
   try {
@@ -494,8 +494,8 @@ export async function superAdminApproveReactivationAction({
 }) {
   const session = await auth();
 
-  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "SUPER_ADMIN") {
-    return { success: false, error: "Unauthorized. Admin credentials required." };
+  if (session?.user?.role !== "SUPER_ADMIN") {
+    return { success: false, error: "Unauthorized. Super Admin credentials required." };
   }
 
   try {
@@ -584,7 +584,7 @@ export async function superAdminRejectReactivationAction({
 }) {
   const session = await auth();
 
-  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "SUPER_ADMIN") {
+  if (session?.user?.role !== "SUPER_ADMIN") {
     return { success: false, error: "Unauthorized." };
   }
 
@@ -619,7 +619,7 @@ export async function superAdminGrantExtraCreditsAction({
 }) {
   const session = await auth();
 
-  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "SUPER_ADMIN") {
+  if (session?.user?.role !== "SUPER_ADMIN") {
     return { success: false, error: "Unauthorized." };
   }
 
@@ -677,7 +677,7 @@ export async function superAdminSimulateExpiryAction({
 }) {
   const session = await auth();
 
-  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "SUPER_ADMIN") {
+  if (session?.user?.role !== "SUPER_ADMIN") {
     return { success: false, error: "Unauthorized." };
   }
 

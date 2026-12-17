@@ -1,9 +1,8 @@
 import dynamic from 'next/dynamic'
 import { unstable_cache } from 'next/cache'
-import fs from 'fs/promises'
-import path from 'path'
 import Hero from '@/components/home/Hero'
 import { prisma } from '@/lib/prisma'
+import { readSiteContent } from '@/lib/site-content'
 import { getHomeLiveChampionshipDataAction } from '@/actions/scoring.actions'
 
 const LiveMeetCountdownTicker = dynamic(() =>
@@ -25,9 +24,6 @@ const Events = dynamic(() => import('@/components/ui/Events'))
 // ISR cache home page for 60 seconds - renders instantly on WPI logo click
 export const revalidate = 60;
 
-const STATS_FILE_PATH = path.join(process.cwd(), 'src', 'data', 'federation-stats.json')
-const EVENTS_FILE_PATH = path.join(process.cwd(), 'src', 'data', 'federation-events.json')
-
 const DEFAULT_STATS = [
   { id: 'years', value: '50', suffix: '+', label: 'Years of Heritage' },
   { id: 'athletes', value: '10,000', suffix: '+', label: 'Registered Athletes' },
@@ -35,14 +31,17 @@ const DEFAULT_STATS = [
   { id: 'states', value: '37', suffix: '+', label: 'Affiliated State Units' }
 ]
 
-async function getStats() {
-  try {
-    const data = await fs.readFile(STATS_FILE_PATH, 'utf-8')
-    return JSON.parse(data)
-  } catch {
-    return DEFAULT_STATS
-  }
-}
+const getStats = unstable_cache(
+  async () => readSiteContent('stats', DEFAULT_STATS),
+  ['home-site-stats'],
+  { revalidate: 60, tags: ['stats'] }
+);
+
+const fetchCachedSiteEvents = unstable_cache(
+  async () => readSiteContent<{ events?: any[]; announcements?: any[] }>('events', { events: [], announcements: [] }),
+  ['home-site-events'],
+  { revalidate: 60, tags: ['events'] }
+);
 
 const fetchCachedCirculars = unstable_cache(
   async () => {
@@ -90,10 +89,9 @@ async function getEventsData() {
   }> = [];
 
   try {
-    const data = await fs.readFile(EVENTS_FILE_PATH, 'utf-8')
-    const parsed = JSON.parse(data)
+    const parsed = await fetchCachedSiteEvents();
     events = parsed.events || [];
-    announcements = parsed.announcements || [];
+    announcements = [...(parsed.announcements || [])];
   } catch {}
 
   // Merge database circulars from CMS if present

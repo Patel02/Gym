@@ -1,23 +1,19 @@
 import { requireUserRole } from "@/lib/authz";
-import { revalidatePath } from "next/cache";
+import { readSiteContent, writeSiteContent } from "@/lib/site-content";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import fs from "fs/promises";
-import path from "path";
-
-const STATS_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-stats.json");
 
 const DEFAULT_STATS = [
   { id: "years", value: "50", suffix: "+", label: "Years of Heritage" },
   { id: "athletes", value: "10,000", suffix: "+", label: "Registered Athletes" },
   { id: "medals", value: "900", suffix: "+", label: "International Medals" },
-  { id: "states", value: "37", suffix: "+", label: "Affiliated State Units" }
+  { id: "states", value: "37", suffix: "+", label: "Affiliated State Units" },
 ];
 
 export async function GET() {
   try {
-    const data = await fs.readFile(STATS_FILE_PATH, "utf-8");
-    const stats = JSON.parse(data);
+    const stats = await readSiteContent("stats", DEFAULT_STATS);
     return NextResponse.json({ stats });
   } catch {
     return NextResponse.json({ stats: DEFAULT_STATS });
@@ -40,10 +36,9 @@ export async function POST(req: Request) {
     }
     const { stats } = parsed.data;
 
-    await fs.mkdir(path.dirname(STATS_FILE_PATH), { recursive: true });
-    await fs.writeFile(STATS_FILE_PATH, JSON.stringify(stats, null, 2), "utf-8");
+    await writeSiteContent("stats", stats);
 
-    // Revalidate public and admin pages
+    revalidateTag("stats", "max");
     revalidatePath("/");
     revalidatePath("/admin/stats");
 

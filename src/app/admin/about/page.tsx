@@ -1,31 +1,22 @@
 import { auth } from "@/auth";
 import AboutEditor, { AboutData } from "@/components/admin/AboutEditor";
 import { PageNavigation } from "@/components/ui/PageNavigation";
+import { readSiteContent } from "@/lib/site-content";
+import { unstable_cache } from "next/cache";
 import { redirect } from "next/navigation";
-import fs from "fs/promises";
-import path from "path";
 
 export const revalidate = 30;
 
-const ABOUT_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-about.json");
-
-import { unstable_cache } from "next/cache";
-
 const getCachedAboutData = unstable_cache(
   async (): Promise<AboutData> => {
-    try {
-      const data = await fs.readFile(ABOUT_FILE_PATH, "utf-8");
-      return JSON.parse(data);
-    } catch (err) {
-      return {
-        mission: "",
-        vision: "",
-        pillars: [],
-        timeline: [],
-        hallOfGlory: [],
-        secretariat: [],
-      } as unknown as AboutData;
-    }
+    return readSiteContent<AboutData>("about", {
+      mission: "",
+      vision: "",
+      pillars: [],
+      timeline: [],
+      hallOfGlory: [],
+      secretariat: [],
+    } as unknown as AboutData);
   },
   ["federation-about-data-cache"],
   { revalidate: 30, tags: ["about"] }

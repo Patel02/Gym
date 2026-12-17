@@ -2,13 +2,11 @@ import { auth } from "@/auth";
 import { StatsEditor } from "@/components/admin/StatsEditor";
 import { TrendingUp } from "lucide-react";
 import { PageNavigation } from "@/components/ui/PageNavigation";
+import { readSiteContent } from "@/lib/site-content";
+import { unstable_cache } from "next/cache";
 import { redirect } from "next/navigation";
-import fs from "fs/promises";
-import path from "path";
 
 export const revalidate = 30;
-
-const STATS_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-stats.json");
 
 const DEFAULT_STATS = [
   { id: "years", value: "50", suffix: "+", label: "Years of Heritage" },
@@ -17,17 +15,8 @@ const DEFAULT_STATS = [
   { id: "states", value: "37", suffix: "+", label: "Affiliated State Units" }
 ];
 
-import { unstable_cache } from "next/cache";
-
 const getCachedStats = unstable_cache(
-  async () => {
-    try {
-      const data = await fs.readFile(STATS_FILE_PATH, "utf-8");
-      return JSON.parse(data);
-    } catch {
-      return DEFAULT_STATS;
-    }
-  },
+  async () => readSiteContent("stats", DEFAULT_STATS),
   ["federation-stats-cache"],
   { revalidate: 30, tags: ["stats"] }
 );

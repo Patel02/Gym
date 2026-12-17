@@ -44,19 +44,7 @@ export async function getSuperAdminDashboardDataAction() {
   try {
     const superAdmin = await ensureSuperAdmin();
 
-    let totalMeets = 0;
-    try {
-      const fs = await import("fs/promises");
-      const path = await import("path");
-      const fileData = await fs.readFile(
-        path.join(process.cwd(), "src", "data", "federation-events.json"),
-        "utf-8"
-      );
-      const parsed = JSON.parse(fileData);
-      totalMeets = parsed.events?.length || 0;
-    } catch {
-      totalMeets = 0;
-    }
+    const totalMeets = await prisma.event.count().catch(() => 0);
 
     const [
       totalAdmins,
@@ -256,12 +244,23 @@ export async function updateAdminPermissionsAction(data: {
 
     const newPhone = data.phone !== undefined ? (data.phone.trim() || null) : undefined;
 
+    const validPermissions = new Set<PermissionType>([
+      "MANAGE_MEETS",
+      "MANAGE_MEMBERS",
+      "MANAGE_RECORDS",
+      "LIVE_SCORING",
+      "CMS_PUBLISH",
+    ]);
+    const sanitizedPermissions = (Array.isArray(data.permissions) ? data.permissions : []).filter(
+      (p): p is PermissionType => validPermissions.has(p)
+    );
+
     const updated = await prisma.user.update({
       where: { id: data.adminId },
       data: {
         name: data.name?.trim() || targetUser.name,
         ...(newPhone !== undefined && { phone: newPhone }),
-        permissions: data.permissions as any,
+        permissions: sanitizedPermissions,
         role: updatedRole,
       },
     });
@@ -285,6 +284,7 @@ export async function updateAdminPermissionsAction(data: {
     });
 
     revalidatePath("/super-admin");
+    revalidatePath("/admin");
     return { success: true, message: "Admin profile and permissions updated successfully." };
   } catch (err: any) {
     return { success: false, error: err.message || "Error updating permissions." };

@@ -1,27 +1,35 @@
 import { auth } from "@/auth";
 import FacilityEditor from "@/components/admin/FacilityEditor";
 import { PageNavigation } from "@/components/ui/PageNavigation";
+import { readSiteContent } from "@/lib/site-content";
+import { unstable_cache } from "next/cache";
 import { redirect } from "next/navigation";
-import fs from "fs/promises";
-import path from "path";
 import type { FacilityData } from "@/actions/facility.actions";
 
 export const revalidate = 30;
 
-const FACILITY_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-facility.json");
-
-async function getFacilityData(): Promise<FacilityData> {
-  try {
-    const data = await fs.readFile(FACILITY_FILE_PATH, "utf-8");
-    return JSON.parse(data);
-  } catch (err) {
-    throw new Error("Could not load facility data.");
-  }
-}
+const getFacilityData = unstable_cache(
+  async (): Promise<FacilityData> =>
+    readSiteContent<FacilityData>("facility", {
+      hero: {
+        badge: "High-Performance Platform Lab",
+        title: "National Training",
+        subtitle: "Facility & Platforms",
+        desc: "Official IPF competition platforms.",
+        location: "Gujarat & National Centers",
+        hours: "6:00 AM - 10:00 PM",
+      },
+      highlights: [],
+      passes: [],
+      cta: { tag: "", title: "", desc: "", waMessage: "" },
+    }),
+  ["federation-facility-cache"],
+  { revalidate: 30, tags: ["facility"] }
+);
 
 export default async function AdminFacilityPage() {
   const session = await auth();
-  if (session?.user?.role !== "ADMIN") {
+  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "SUPER_ADMIN") {
     redirect("/dashboard");
   }
 

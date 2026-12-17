@@ -5,6 +5,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/ui/Footer";
 import FloatingWhatsApp from "@/components/shared/FloatingWhatsApp";
 import { AuthSessionProvider } from "@/components/providers/AuthSessionProvider";
+import { LanguageProvider } from "@/components/providers/LanguageProvider";
 import { getSiteUrl } from "@/lib/site";
 import "@/styles/globals.css";
 
@@ -107,10 +108,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
         />
         <AuthSessionProvider>
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <Footer />
-          <FloatingWhatsApp />
+          <LanguageProvider>
+            <Navbar />
+            <main className="flex-1">{children}</main>
+            <Footer />
+            <FloatingWhatsApp />
+          </LanguageProvider>
         </AuthSessionProvider>
 
         {/* ── Service Worker Registration (afterInteractive = non-blocking) ── */}
