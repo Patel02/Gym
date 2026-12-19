@@ -7,14 +7,16 @@ export type Equipment = "RAW" | "EQUIPPED" | "CLASSIC_RAW" | "raw" | "equipped";
  * Official IPF Goodlift (GL) Formula Coefficients (3-Lift Powerlifting)
  * Parameters ratified by the International Powerlifting Federation
  */
-const IPF_GL_COEFFICIENTS = {
+// Source: IPF GL Coefficients (March 2020), 3-lift powerlifting.
+// Classic = raw, Equipped = single-ply. Checked against the IPF table.
+export const IPF_GL_COEFFICIENTS = {
   MALE: {
     RAW: { A: 1199.72839, B: 1025.18162, C: 0.00921 },
-    EQUIPPED: { A: 1236.25115, B: 1443.43529, C: 0.0164 },
+    EQUIPPED: { A: 1236.25115, B: 1449.21864, C: 0.01644 },
   },
   FEMALE: {
-    RAW: { A: 610.32796, B: 539.02058, C: 0.01526 },
-    EQUIPPED: { A: 758.63878, B: 749.19828, C: 0.0193 },
+    RAW: { A: 610.32796, B: 1045.59282, C: 0.03048 },
+    EQUIPPED: { A: 758.63878, B: 949.31382, C: 0.02435 },
   },
 } as const;
 
@@ -251,4 +253,38 @@ export function calculateBarbellPlates(
     isExact,
     platesPerSide,
   };
+}
+/**
+ * Official IPF GL points for a judged result. IPF rule: a lifter needs a good
+ * lift in all three disciplines to have a total, so a "bomb-out" scores 0.
+ * Use this everywhere results are scored so every screen agrees.
+ */
+export function officialGlPoints(input: {
+  bestSquat: number;
+  bestBench: number;
+  bestDeadlift: number;
+  total: number;
+  bodyweight: number | null | undefined;
+  gender: string | null | undefined;
+  equipment?: string | null;
+}): number {
+  if (!(input.bestSquat > 0 && input.bestBench > 0 && input.bestDeadlift > 0)) return 0;
+  if (!input.bodyweight || input.bodyweight <= 0) return 0;
+  return calculateIpfGlPoints(
+    input.bodyweight,
+    input.total,
+    input.gender === "FEMALE" ? "FEMALE" : "MALE",
+    input.equipment === "EQUIPPED" ? "EQUIPPED" : "RAW",
+  );
+}
+
+/**
+ * IPF "bomb-out": all three attempts in a discipline judged and none good.
+ * Such a lifter has no total, whatever they lift in the other disciplines.
+ */
+export function isBombedOut(attempts: Record<string, number | null | undefined>): boolean {
+  return (["squat", "bench", "deadlift"] as const).some((d) => {
+    const tries = [attempts[`${d}1`], attempts[`${d}2`], attempts[`${d}3`]];
+    return tries.every((t) => t !== null && t !== undefined) && tries.every((t) => (t as number) <= 0);
+  });
 }

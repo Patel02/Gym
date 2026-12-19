@@ -5,45 +5,13 @@ import { Award, CheckCircle2, ChevronRight, FileText, Globe2, Landmark, Medal, S
 import Link from "next/link";
 import Image from "next/image";
 
-const honors = [
-  {
-    icon: Award,
-    title: "7 Arjuna Awardees",
-    desc: "Highest sports honor from Govt. of India conferred upon 7 elite federation lifters.",
-  },
-  {
-    icon: Medal,
-    title: "1 Dronacharya Award",
-    desc: "Govt. of India's premier national coaching award for international excellence.",
-  },
-  {
-    icon: Trophy,
-    title: "900+ International Medals",
-    desc: "Won by Indian lifters in Asian, Commonwealth, and IPF World Championships.",
-  },
-  {
-    icon: Zap,
-    title: "Unbeaten World Record",
-    desc: "Sri E.S. Bhaskaran lifted 260 KG Deadlift in the 52 KG class — an unbroken historic benchmark.",
-  },
-];
-
+// What the association runs (national-federation honours and statistics are
+// not shown here: this site speaks only for the Gujarat association).
 const championships = [
-  "Sub Junior Nationals",
-  "Junior Nationals",
-  "Senior Nationals",
-  "Master Nationals",
-  "Benchpress Nationals",
-  "Deadlift Nationals",
-  "Federation Cup",
-  "Zonal Championships (N, S, E, W)",
-];
-
-const governanceUnits = [
-  { count: "37", label: "Affiliated State Associations" },
-  { count: "06", label: "Central Govt. Office Board Units" },
-  { count: "10,000+", label: "Registered Men & Women Athletes" },
-  { count: "23", label: "International Meets Hosted in India" },
+  "District Championships",
+  "Gujarat State Championship",
+  "Referee Clinics",
+  "Coaching Clinics",
 ];
 
 export default function WelcomeFederation() {
@@ -177,57 +145,11 @@ export default function WelcomeFederation() {
 
               </div>
 
-              {/* ── Honors & Achievements Grid (Arjuna, Dronacharya, Medals) ── */}
-              <div id="welcome-awards" className="flex flex-col gap-6 pt-4">
-                <div className="flex items-center gap-3">
-                  <span className="h-0.5 w-8 bg-gym-primary" />
-                  <span className="text-xs font-bold uppercase tracking-[0.3em] text-gray-400">
-                    National & International Honors
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                  {honors.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <div
-                        key={item.title}
-                        className="group relative p-6 rounded-2xl bg-white/[0.02] border border-white/10 transition-all duration-300 hover:border-gym-primary/50 hover:bg-white/[0.04] hover:-translate-y-1 shadow-lg"
-                      >
-                        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-gym-primary/10 border border-gym-primary/30 text-gym-primary transition-colors group-hover:bg-gym-primary group-hover:text-white">
-                          <Icon className="h-6 w-6" />
-                        </div>
-                        <h4 className="font-heading text-xl font-bold uppercase text-white mb-2 tracking-wide">
-                          {item.title}
-                        </h4>
-                        <p className="text-xs leading-relaxed text-gray-400">
-                          {item.desc}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* ── Key Statistics Row ── */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 pt-4 border-t border-white/10">
-                {governanceUnits.map((stat) => (
-                  <div key={stat.label} className="flex flex-col items-center text-center">
-                    <div className="font-heading text-4xl sm:text-5xl font-black text-gym-primary drop-shadow">
-                      {stat.count}
-                    </div>
-                    <div className="text-xs font-bold uppercase tracking-wider text-gray-400 mt-1">
-                      {stat.label}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
               {/* ── Annual Championships Calendar List & Action CTAs ── */}
               <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pt-6 border-t border-white/10">
                 <div className="flex flex-col gap-2">
                   <span className="text-xs font-bold uppercase tracking-widest text-gym-primary">
-                    Annual National Championships
+                    What we run
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {championships.map((champ) => (
@@ -254,7 +176,7 @@ export default function WelcomeFederation() {
                     href="/records"
                     className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3 text-xs font-bold uppercase tracking-widest text-white transition-all duration-300 hover:bg-white/10 hover:border-white/40"
                   >
-                    <span>National Records</span>
+                    <span>State Records</span>
                     <ChevronRight className="h-4 w-4" />
                   </Link>
                 </div>

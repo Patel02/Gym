@@ -1,5 +1,7 @@
 "use client";
 
+import { parseMeetStartDate } from "@/lib/meet-dates";
+import { useHydrated } from "@/lib/use-hydrated";
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -22,6 +24,7 @@ export interface TickerMeet {
   id: string;
   title: string;
   dates: string;
+  startDate?: string;
   city?: string;
   venue?: string;
   status: string;
@@ -34,51 +37,22 @@ interface LiveMeetCountdownTickerProps {
 }
 
 export function LiveMeetCountdownTicker({ initialEvents = [] }: LiveMeetCountdownTickerProps) {
-  // Parse upcoming events or fallback to next official championship
-  const upcomingMeets: TickerMeet[] = useMemo(() => {
-    if (initialEvents && initialEvents.length > 0) {
-      return initialEvents;
-    }
-    return [
-      {
-        id: "meet-gujarat-state-2026",
-        title: "Gujarat State Powerlifting Championship & National Trials 2026",
-        dates: "15-18 Oct 2026",
-        city: "Ahmedabad, Gujarat",
-        venue: "Sardar Patel Indoor Sports Complex",
-        status: "REGISTRATION OPEN",
-        entryFee: "₹1,500",
-        sanction: "WPI & IPF Affiliated",
-      },
-      {
-        id: "meet-west-zone-2026",
-        title: "All India West Zone Raw & Equipped Bench Press Trophy 2026",
-        dates: "08-11 Nov 2026",
-        city: "Surat, Gujarat",
-        venue: "Veer Narmad Indoor Arena",
-        status: "UPCOMING",
-        entryFee: "₹1,800",
-        sanction: "National Sanction #2026-WZ-04",
-      },
-    ];
+  // Only real, upcoming meets with a known date. No placeholders.
+  const upcomingMeets = useMemo(() => {
+    return (initialEvents || [])
+      .map((m) => ({ meet: m, start: parseMeetStartDate(m.startDate, m.dates) }))
+      .filter((x): x is { meet: TickerMeet; start: Date } => x.start !== null && x.meet.status !== "COMPLETED")
+      .sort((a, b) => a.start.getTime() - b.start.getTime());
   }, [initialEvents]);
 
   const [selectedMeetIndex, setSelectedMeetIndex] = useState(0);
-  const activeMeet = upcomingMeets[selectedMeetIndex] || upcomingMeets[0];
-
-  // Target date for countdown (defaulting to next championship date)
-  const targetDate = useMemo(() => {
-    // Try to extract date from activeMeet.dates string
-    const dateStr = activeMeet?.dates || "15 Oct 2026";
-    // Check if dates contains a year like 2026
-    const match = dateStr.match(/(\d{1,2})[-–]?\d{0,2}\s+([A-Za-z]+)\s+(\d{4})/);
-    if (match) {
-      const parsed = new Date(`${match[2]} ${match[1]}, ${match[3]} 09:00:00 GMT+0530`);
-      if (!isNaN(parsed.getTime()) && parsed > new Date()) return parsed;
-    }
-    // Default to future date (e.g. 21 days from now)
-    return new Date(Date.now() + 21 * 24 * 60 * 60 * 1000 + 7 * 60 * 60 * 1000);
-  }, [activeMeet]);
+  const entry = upcomingMeets[selectedMeetIndex] || upcomingMeets[0];
+  const activeMeet = entry?.meet;
+  // Countdown to 09:00 IST on the start date.
+  const targetDate = useMemo(
+    () => (entry ? new Date(entry.start.getTime() + 3.5 * 60 * 60 * 1000) : null),
+    [entry],
+  );
 
   const [timeLeft, setTimeLeft] = useState<{
     days: number;
@@ -87,10 +61,10 @@ export function LiveMeetCountdownTicker({ initialEvents = [] }: LiveMeetCountdow
     seconds: number;
   }>({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
-  const [isClient, setIsClient] = useState(false);
+  const isClient = useHydrated();
 
   useEffect(() => {
-    setIsClient(true);
+    if (!targetDate) return;
     const updateCountdown = () => {
       const now = new Date().getTime();
       const diff = targetDate.getTime() - now;
@@ -108,10 +82,15 @@ export function LiveMeetCountdownTicker({ initialEvents = [] }: LiveMeetCountdow
       setTimeLeft({ days, hours, minutes, seconds });
     };
 
-    updateCountdown();
+    const first = setTimeout(updateCountdown, 0);
     const interval = setInterval(updateCountdown, 1000);
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(first);
+      clearInterval(interval);
+    };
   }, [targetDate]);
+
+  if (!activeMeet) return null;
 
   const isLiveNow =
     activeMeet?.status?.toUpperCase().includes("LIVE") ||
@@ -135,20 +114,23 @@ export function LiveMeetCountdownTicker({ initialEvents = [] }: LiveMeetCountdow
               ) : (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/40 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-400">
                   <Flame className="h-3.5 w-3.5 fill-current text-amber-400" />
-                  Official Gujarat State Championship
+                  {activeMeet.status}
                 </span>
               )}
 
-              <span className="inline-flex items-center gap-1 text-xs text-gray-400">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                {activeMeet.sanction || "WPI & IPF Affiliated"}
-              </span>
+              {/* Only show a sanction the admin actually entered for this meet. */}
+              {activeMeet.sanction && (
+                <span className="inline-flex items-center gap-1 text-xs text-gray-400">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                  {activeMeet.sanction}
+                </span>
+              )}
 
               {upcomingMeets.length > 1 && (
                 <div className="flex items-center gap-1 bg-white/5 border border-white/10 rounded-lg p-0.5 text-[10px]">
                   {upcomingMeets.map((m, idx) => (
                     <button
-                      key={m.id}
+                      key={m.meet.id}
                       onClick={() => setSelectedMeetIndex(idx)}
                       className={`px-2 py-0.5 rounded font-bold transition-all ${
                         selectedMeetIndex === idx

@@ -1,33 +1,13 @@
 "use client";
 
+import { parseMeetStartDate } from "@/lib/meet-dates";
 import { motion } from "framer-motion";
 import { AlertTriangle, Calendar, ChevronRight, Download, FileText, MapPin, Clock } from "lucide-react";
 import Link from "next/link";
 
-const announcements = [
-  { id: 1, date: "SEP 12, 2026", title: "WADA Anti-Doping Guidelines Updated for 2026-27", type: "alert" },
-  { id: 2, date: "AUG 28, 2026", title: "Technical Rulebook Updates: Paused Bench Press Standards", type: "rule" },
-  { id: 3, date: "AUG 15, 2026", title: "National Referee Certification Clinic - Registrations Open", type: "info" },
-];
-
-const upcomingEvents = [
-  {
-    id: 1,
-    title: "National Raw Powerlifting Championship 2026",
-    date: "OCT 15 - 18, 2026",
-    location: "Ahmedabad, Gujarat",
-    status: "Registrations Open",
-    daysLeft: 33,
-  },
-  {
-    id: 2,
-    title: "WPC India Pro Qualifier & Deadlift Only Event",
-    date: "NOV 05 - 06, 2026",
-    location: "Mumbai, Maharashtra",
-    status: "Upcoming",
-    daysLeft: 54,
-  },
-];
+// No invented placeholder meets or circulars: an empty list shows an empty state.
+const announcements: UiAnnouncementItem[] = [];
+const upcomingEvents: UiEventItem[] = [];
 
 export interface UiEventItem {
   id: string | number;
@@ -46,6 +26,12 @@ export interface UiAnnouncementItem {
   fileUrl?: string;
 }
 
+// Hide meets whose start date passed more than a day ago.
+function isNotPast(e: { startDate?: string; dates?: string }): boolean {
+  const start = parseMeetStartDate(e.startDate, e.dates);
+  return !start || start.getTime() >= Date.now() - 86_400_000;
+}
+
 interface EventsProps {
   initialEvents?: any[];
   initialAnnouncements?: any[];
@@ -56,14 +42,16 @@ export default function Events({ initialEvents, initialAnnouncements }: EventsPr
   const displayEvents: UiEventItem[] = (initialEvents && initialEvents.length > 0)
     ? initialEvents
         .filter((e) => e.status !== "COMPLETED" && e.isFeaturedOnHome !== false)
+        // Hide meets whose start date has passed by more than a day.
+        .filter(isNotPast)
         .slice(0, 3)
         .map((e) => ({
           id: e.id,
           title: e.title,
-          date: e.dates || "OCT 15, 2026",
+          date: e.dates || "Date to be announced",
           location: e.venue ? `${e.venue}, ${e.city}` : (e.location || e.city || "National Venue"),
           status: e.status === "REGISTRATION OPEN" ? "Registrations Open" : (e.status || "Upcoming"),
-          daysLeft: e.daysLeft ?? 30
+          daysLeft: e.daysLeft ?? 0
         }))
     : upcomingEvents;
 
@@ -125,6 +113,9 @@ export default function Events({ initialEvents, initialAnnouncements }: EventsPr
             </h3>
 
             <div className="flex flex-col gap-4">
+              {displayAnnouncements.length === 0 && (
+                <p className="text-sm text-gray-400">No circulars published yet.</p>
+              )}
               {displayAnnouncements.map((item) => (
                 <div
                   key={item.id}
@@ -174,6 +165,11 @@ export default function Events({ initialEvents, initialAnnouncements }: EventsPr
             </h3>
 
             <div className="flex flex-col gap-6">
+              {displayEvents.length === 0 && (
+                <p className="border border-white/10 bg-[#0c0c0c] p-6 text-sm text-gray-400">
+                  No upcoming meets have been announced yet. Check back soon.
+                </p>
+              )}
               {displayEvents.map((event) => (
                 <div
                   key={event.id}

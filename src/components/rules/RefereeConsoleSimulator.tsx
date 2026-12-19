@@ -62,8 +62,12 @@ export default function RefereeConsoleSimulator({
     return 10.0;
   };
 
-  // Reset console whenever the scenario changes or mode changes
-  useEffect(() => {
+  // Reset the console whenever the scenario or timer mode changes
+  // (adjusting state during render, as React recommends for prop changes).
+  const resetKey = `${scenario.id}|${timerMode}`;
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (resetKey !== prevResetKey) {
+    setPrevResetKey(resetKey);
     setTimeLeft(getMaxTime(timerMode));
     setTimerActive(timerMode !== "untimed");
     setUserDecision(null);
@@ -71,7 +75,7 @@ export default function RefereeConsoleSimulator({
     setSelectedCard("NONE");
     setSubmitted(false);
     setIsCorrect(false);
-  }, [scenario.id, timerMode]);
+  }
 
   // Sync sound toggle with synthesizer
   const toggleSound = () => {
@@ -81,6 +85,19 @@ export default function RefereeConsoleSimulator({
   };
 
   // Decision Countdown Timer
+  const handleTimeout = () => {
+    refereeAudio.playTimeoutHorn();
+    setUserDecision("TIMEOUT");
+    setSubmitted(true);
+    setIsCorrect(false);
+    onDecisionSubmit({
+      caseId: scenario.id,
+      userDecision: "TIMEOUT",
+      userCard: "NONE",
+      isCorrect: false,
+    });
+  };
+
   useEffect(() => {
     if (!timerActive || submitted || timerMode === "untimed") return;
 
@@ -105,18 +122,6 @@ export default function RefereeConsoleSimulator({
   }, [timerActive, submitted, timerMode]);
 
   // Handle Timeout (Referees who hesitate get timed out)
-  const handleTimeout = () => {
-    refereeAudio.playTimeoutHorn();
-    setUserDecision("TIMEOUT");
-    setSubmitted(true);
-    setIsCorrect(false);
-    onDecisionSubmit({
-      caseId: scenario.id,
-      userDecision: "TIMEOUT",
-      userCard: "NONE",
-      isCorrect: false,
-    });
-  };
 
   // User presses ⚪ White Light (Good Lift)
   const handleWhiteLightClick = () => {
@@ -410,7 +415,7 @@ export default function RefereeConsoleSimulator({
                 {scenario.ruleCitation.ruleTitle}
               </h4>
               <p className="text-xs text-gray-300 font-mono italic bg-black/40 p-3 rounded-lg border border-white/5 mb-3">
-                "{scenario.ruleCitation.verbatimRule}"
+                &quot;{scenario.ruleCitation.verbatimRule}&quot;
               </p>
               <p className="text-xs text-gray-300 font-medium leading-relaxed">
                 <span className="text-white font-bold">Technical Analysis: </span>

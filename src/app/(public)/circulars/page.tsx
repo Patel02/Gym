@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { readSiteContent } from "@/lib/site-content";
 import { prisma } from "@/lib/prisma";
 import { 
   FileText, 
@@ -12,22 +13,18 @@ import {
   ArrowRight
 } from "lucide-react";
 import Link from "next/link";
-import fs from "fs/promises";
-import path from "path";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import { PageNavigation } from "@/components/ui/PageNavigation";
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Official Circulars & Platform Documents | Indian Powerlifting Federation",
+  title: "Official Circulars & Platform Documents | WPI Association of Gujarat",
   description: "Download official IPF meet entry circulars, anti-doping guidelines, technical rulebooks, and federation notices.",
   alternates: { canonical: "/circulars" },
 };
 
 const WHATSAPP_PHONE = "917043951377";
-const EVENTS_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-events.json");
-
 interface CircularDoc {
   id: string;
   title: string;
@@ -59,8 +56,8 @@ async function getPublishedCirculars(): Promise<CircularDoc[]> {
 
   // 2. Fetch from federation-events.json announcements
   try {
-    const raw = await fs.readFile(EVENTS_FILE_PATH, "utf-8");
-    const parsed = JSON.parse(raw);
+    // Read through the CMS store (database first) so admin edits show everywhere.
+    const parsed = await readSiteContent<any>("events", { events: [], announcements: [] });
     const announcements = parsed.announcements || [];
     for (const a of announcements) {
       if (!docs.some(d => d.title.toLowerCase() === a.title.toLowerCase())) {

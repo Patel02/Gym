@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/lib/use-hydrated";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -47,44 +48,23 @@ export default function AdamsWhereaboutsDossierModal({
   onClose,
   data,
 }: AdamsWhereaboutsDossierModalProps) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
-  const [verifyUrl, setVerifyUrl] = useState<string>("");
+  // Plain link only: personal details must never be put into a URL or QR code.
+  const verifyUrl = data ? `${getSiteUrl()}/verify/${data.adamsReceiptNumber}` : "";
+
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!data) return;
-
-    const origin =
-      typeof window !== "undefined" && window.location.origin
-        ? window.location.origin
-        : getSiteUrl();
-
-    const params = new URLSearchParams({
-      athlete: data.athleteName,
-      fedId: data.athleteFederationId,
-      quarter: data.quarter,
-      slot: data.dailySlotTime,
-      residence: data.residentialAddress,
-      gym: data.trainingGymAddress,
-      phone: data.emergencyContactPhone,
-    });
-
-    const url = `${origin}/verify/${data.adamsReceiptNumber}?${params.toString()}`;
-    setVerifyUrl(url);
-
-    generateQrDataUrl(url, {
+    if (!verifyUrl) return;
+    generateQrDataUrl(verifyUrl, {
       width: 260,
       margin: 1,
       color: { dark: "#0f172a", light: "#ffffff" },
     })
       .then((dataUrl) => setQrDataUrl(dataUrl))
-      .catch((err) => console.warn("Failed to generate QR in Whereabouts modal:", err));
-  }, [data]);
+      .catch((err) => console.warn("Failed to generate QR:", err));
+  }, [verifyUrl]);
 
   if (!isOpen || !mounted || !data) return null;
 
@@ -434,7 +414,7 @@ export default function AdamsWhereaboutsDossierModal({
                     </span>
                   </div>
                   <div className="text-[7.5px] text-slate-500 mt-1 leading-tight">
-                    "I certify that the information in this whereabouts filing is complete and accurate, and I undertake to file updates via ADAMS if any plans change."
+                    &quot;I certify that the information in this whereabouts filing is complete and accurate, and I undertake to file updates via ADAMS if any plans change.&quot;
                   </div>
                 </div>
 
@@ -491,7 +471,7 @@ export default function AdamsWhereaboutsDossierModal({
                     {data.adamsReceiptNumber}
                   </div>
                   <div className="text-[8px] text-slate-400 mt-0.5">
-                    Indian Powerlifting Federation
+                    WPI Association of Gujarat
                   </div>
                   <div className="text-[7.5px] text-emerald-400 font-mono">
                     Official Registered Testing Pool Dossier

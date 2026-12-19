@@ -604,7 +604,7 @@ export function WarmupCalculatorApp({
         <div className="flex items-center justify-between border-b-2 border-black pb-3 mb-4">
           <div>
             <h1 className="text-xl font-bold uppercase tracking-wider text-black font-serif">
-              Indian Powerlifting Federation
+              WPI Association of Gujarat
             </h1>
             <div className="text-[10px] font-bold uppercase tracking-widest text-zinc-700">
               Official Coach &amp; Lifter Warm-Up Room Sheet • {discipline}
@@ -713,7 +713,7 @@ export function WarmupCalculatorApp({
 
         {/* Footer */}
         <div className="mt-6 pt-3 border-t border-zinc-300 flex items-center justify-between text-[8px] text-zinc-500">
-          <span>Official Technical Clipboard Sheet • Indian Powerlifting Federation</span>
+          <span>Official Technical Clipboard Sheet • WPI Association of Gujarat</span>
           <span>Coach Signature: _______________________</span>
         </div>
       </div>

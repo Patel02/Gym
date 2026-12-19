@@ -1,5 +1,6 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { Gender, WeightClass } from "@prisma/client";
@@ -19,7 +20,7 @@ async function getAuthenticatedUser() {
     throw new Error("Unauthorized: Please log in to your account.");
   }
 
-  const db = prisma as any;
+  const db = prisma;
   const user = await db.user.findUnique({
     where: { id: session.user.id },
     include: {
@@ -78,8 +79,8 @@ export async function getUserProfileData() {
           : null,
       },
     };
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to retrieve athlete profile." };
+  } catch (error: unknown) {
+    return { success: false, error: errorMessage(error) || "Failed to retrieve athlete profile." };
   }
 }
 
@@ -106,13 +107,35 @@ export async function updateUserProfileDetailsAction(data: {
         weightClass: z.nativeEnum(WeightClass),
       })
       .safeParse({
-        gender: data.gender || "MALE",
-        weightClass: data.weightClass || "WC_83",
+        // Missing fields keep the saved value instead of resetting to a default.
+        gender: data.gender || user.profile?.gender || "MALE",
+        weightClass: data.weightClass || user.profile?.weightClass || "WC_83",
       });
     if (!parsedMeta.success) {
       return { success: false, error: "Invalid gender or weight class selected." };
     }
     const { gender, weightClass } = parsedMeta.data;
+
+    // Gender and class decide placings. While a lifter is entered in a meet
+    // that is not finished, only officials can change them (at weigh-in).
+    const classChanged =
+      Boolean(user.profile) && (gender !== user.profile.gender || weightClass !== user.profile.weightClass);
+    if (classChanged) {
+      const activeEntry = await prisma.meetRegistration.findFirst({
+        where: {
+          userId: user.id,
+          status: { in: ["APPROVED", "PENDING_PAYMENT", "WAITLISTED"] },
+          event: { status: { not: "COMPLETED" } },
+        },
+        select: { event: { select: { title: true } } },
+      });
+      if (activeEntry) {
+        return {
+          success: false,
+          error: `You are entered in ${activeEntry.event.title}. Gender and weight class can only be changed by officials at weigh-in until that meet is completed.`,
+        };
+      }
+    }
     const cleanPhone = data.phone ? data.phone.trim() : null;
     const cleanCoachPhone = data.coachPhone ? data.coachPhone.trim() : null;
     const cleanCoachName = data.coachName ? data.coachName.trim() : null;
@@ -152,9 +175,9 @@ export async function updateUserProfileDetailsAction(data: {
       success: true,
       message: "Athlete profile updated successfully!",
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[User Profile Update Error]:", error);
-    return { success: false, error: error.message || "Failed to update profile." };
+    return { success: false, error: errorMessage(error) || "Failed to update profile." };
   }
 }
 
@@ -189,9 +212,9 @@ export async function deleteUserPhotoAction() {
       success: true,
       message: "Profile photo removed successfully! Default emblem restored.",
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[User Photo Delete Error]:", error);
-    return { success: false, error: error.message || "Failed to delete profile photo." };
+    return { success: false, error: errorMessage(error) || "Failed to delete profile photo." };
   }
 }
 
@@ -375,23 +398,33 @@ export async function submitAccountDeletionRequestAction(data: {
       return { success: false, error: "Current password is required to authorize deletion request." };
     }
 
+    const throttle = await consumeRateLimit({
+      scope: "user-deletion-request",
+      identifier: user.id,
+      limit: 5,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!throttle.allowed) {
+      return { success: false, error: "Too many attempts. Please try again later." };
+    }
+
     if (!user.password || !(await bcrypt.compare(currentPassword, user.password))) {
       return { success: false, error: "Incorrect password. Authorization failed." };
     }
 
     // Upsert DeletionRequest in Database
-    const db = prisma as any;
+    const db = prisma;
     await db.deletionRequest.upsert({
       where: { userId: user.id },
       update: {
         status: "PENDING",
-        reason: reason || "Athlete requested account removal.",
+        reason: reason.slice(0, 500) || "Athlete requested account removal.",
         updatedAt: new Date(),
       },
       create: {
         userId: user.id,
         status: "PENDING",
-        reason: reason || "Athlete requested account removal.",
+        reason: reason.slice(0, 500) || "Athlete requested account removal.",
       },
     });
 
@@ -404,9 +437,9 @@ export async function submitAccountDeletionRequestAction(data: {
       success: true,
       message: "Account deletion request submitted successfully! An Administrator will review and finalize your request.",
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[Submit Deletion Request Error]:", error);
-    return { success: false, error: error.message || "Failed to submit deletion request." };
+    return { success: false, error: errorMessage(error) || "Failed to submit deletion request." };
   }
 }
 
@@ -420,7 +453,7 @@ export async function cancelAccountDeletionRequestAction() {
       return { success: false, error: "No active deletion request found." };
     }
 
-    const db = prisma as any;
+    const db = prisma;
     await db.deletionRequest.delete({
       where: { userId: user.id },
     });
@@ -434,8 +467,8 @@ export async function cancelAccountDeletionRequestAction() {
       success: true,
       message: "Account deletion request cancelled. Your athlete account remains active!",
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[Cancel Deletion Request Error]:", error);
-    return { success: false, error: error.message || "Failed to cancel deletion request." };
+    return { success: false, error: errorMessage(error) || "Failed to cancel deletion request." };
   }
 }

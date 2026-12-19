@@ -1,5 +1,7 @@
 "use client";
 
+import { errorMessage as getErrorMessage } from "@/lib/utils";
+import { formatMeetDates, parseMeetStartDate, withComputedDaysLeft } from "@/lib/meet-dates";
 import { useState } from "react";
 import { 
   Trophy, 
@@ -32,13 +34,15 @@ export interface MeetItem {
   title: string;
   category: string;
   dates: string;
+  startDate?: string; // yyyy-mm-dd, source of truth for countdowns
+  endDate?: string; // yyyy-mm-dd
   city: string;
   venue: string;
   status: "REGISTRATION OPEN" | "UPCOMING" | "SELECTION TRIALS" | "COMPLETED";
   statusColor: string;
   prizePool: string;
   divisions: string[];
-  daysLeft: number;
+  daysLeft: number; // computed from startDate on read, never typed in
   entryFee?: string;
   circularUrl?: string;
   isFeaturedOnHome?: boolean;
@@ -133,13 +137,13 @@ export default function EventsManager({
 
   // Announcements Modal
   const [isAnnouncementModalOpen, setIsAnnouncementModalOpen] = useState(false);
-  const [announcementForm, setAnnouncementForm] = useState<AnnouncementItem>({
+  const [announcementForm, setAnnouncementForm] = useState<AnnouncementItem>(() => ({
     id: Date.now(),
     date: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }).toUpperCase(),
     title: "",
     type: "info",
     fileUrl: "/circulars"
-  });
+  }));
   const [announcementFile, setAnnouncementFile] = useState<File | null>(null);
   const [isUploadingCircular, setIsUploadingCircular] = useState(false);
 
@@ -201,9 +205,9 @@ export default function EventsManager({
         setSuccessToast(null);
       }, 4000);
       return true;
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Persistence error:", err);
-      setErrorMessage(err.message || "An error occurred while saving to live website.");
+      setErrorMessage(getErrorMessage(err) || "An error occurred while saving to live website.");
       return false;
     } finally {
       setIsSaving(false);
@@ -217,14 +221,16 @@ export default function EventsManager({
       id: `meet-${Date.now()}`,
       title: "",
       category: "Equipped & Classic Open",
-      dates: "July 2026",
+      dates: "",
+      startDate: "",
+      endDate: "",
       city: "",
       venue: "",
       status: "REGISTRATION OPEN",
       statusColor: "bg-emerald-500/20 text-emerald-400 border-emerald-500/40",
       prizePool: "₹5,00,000",
       divisions: ["Senior Men", "Senior Women"],
-      daysLeft: 45,
+      daysLeft: 0,
       entryFee: "₹2,500",
       circularUrl: "/circulars",
       isFeaturedOnHome: true
@@ -245,14 +251,26 @@ export default function EventsManager({
       alert("Please provide an Event Title.");
       return;
     }
+    const start = parseMeetStartDate(formState.startDate, formState.dates);
+    if (!start) {
+      alert("Please pick the meet's start date.");
+      return;
+    }
+    if (formState.endDate && formState.startDate && formState.endDate < formState.startDate) {
+      alert("End date can't be before the start date.");
+      return;
+    }
 
     const selectedOption = STATUS_OPTIONS.find((s) => s.value === formState.status);
     const updatedStatusColor = selectedOption?.colorClass || formState.statusColor;
 
-    const finalItem: MeetItem = {
+    const isoStart = formState.startDate || start.toISOString().slice(0, 10);
+    const finalItem: MeetItem = withComputedDaysLeft({
       ...formState,
+      startDate: isoStart,
+      dates: formatMeetDates(isoStart, formState.endDate) || formState.dates,
       statusColor: updatedStatusColor
-    };
+    });
 
     let nextEvents: MeetItem[];
     if (editingEventId) {
@@ -710,7 +728,11 @@ export default function EventsManager({
                         <div className="flex items-center gap-2">
                           <Clock className="h-4 w-4 text-gray-400 shrink-0" />
                           <span>
-                            Days Left: <strong className="text-white">{meet.daysLeft} days</strong>
+                            {meet.daysLeft > 0 ? (
+                              <>Days Left: <strong className="text-white">{meet.daysLeft} days</strong></>
+                            ) : (
+                              <strong className="text-white">{meet.dates || "Date not set"}</strong>
+                            )}
                           </span>
                         </div>
                       </div>
@@ -872,32 +894,30 @@ export default function EventsManager({
                 />
               </div>
 
-              {/* Dates & Countdown */}
+              {/* Dates (countdown is calculated automatically) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-1">
-                    Dates
+                    Start Date
                   </label>
                   <input
-                    type="text"
-                    value={formState.dates}
-                    onChange={(e) => setFormState({ ...formState, dates: e.target.value })}
-                    placeholder="e.g. July 18 – 22, 2026"
-                    className="w-full rounded-xl border border-white/15 bg-black/60 px-4 py-2.5 text-sm text-white focus:border-gym-primary focus:outline-none"
+                    type="date"
+                    required
+                    value={formState.startDate || ""}
+                    onChange={(e) => setFormState({ ...formState, startDate: e.target.value })}
+                    className="w-full rounded-xl border border-white/15 bg-black/60 px-4 py-2.5 text-sm text-white focus:border-gym-primary focus:outline-none [color-scheme:dark]"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-1">
-                    Days Countdown (Days Left)
+                    End Date (optional)
                   </label>
                   <input
-                    type="number"
-                    value={formState.daysLeft}
-                    onChange={(e) =>
-                      setFormState({ ...formState, daysLeft: parseInt(e.target.value) || 0 })
-                    }
-                    placeholder="e.g. 120"
-                    className="w-full rounded-xl border border-white/15 bg-black/60 px-4 py-2.5 text-sm text-white focus:border-gym-primary focus:outline-none"
+                    type="date"
+                    min={formState.startDate || undefined}
+                    value={formState.endDate || ""}
+                    onChange={(e) => setFormState({ ...formState, endDate: e.target.value })}
+                    className="w-full rounded-xl border border-white/15 bg-black/60 px-4 py-2.5 text-sm text-white focus:border-gym-primary focus:outline-none [color-scheme:dark]"
                   />
                 </div>
               </div>
@@ -1029,7 +1049,7 @@ export default function EventsManager({
                     }
                     className="h-5 w-5 rounded accent-gym-primary cursor-pointer"
                   />
-                  <span>Feature this meet in the Homepage "Upcoming Meets" card</span>
+                  <span>Feature this meet in the Homepage &quot;Upcoming Meets&quot; card</span>
                 </label>
               </div>
             </div>

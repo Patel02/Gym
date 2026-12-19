@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import { formatClock } from "@/lib/utils";
+import React, { useState, useEffect } from "react";
 import { meetTimerAudio } from "@/lib/meet-timer-audio";
 import {
   Play,
@@ -36,27 +37,31 @@ export function PlatformTimerDesk({
 }: PlatformTimerDeskProps) {
   const [totalDuration, setTotalDuration] = useState<number>(60); // 60s or 90s
   const [timeLeft, setTimeLeft] = useState<number>(60);
-  const [isRunning, setIsRunning] = useState<boolean>(false);
-  const [isSubmissionClockRunning, setIsSubmissionClockRunning] = useState<boolean>(false);
+  const [isRunningState, setIsRunning] = useState<boolean>(false);
+  const [isSubmissionClockRunningState, setIsSubmissionClockRunning] = useState<boolean>(false);
   const [submissionTimeLeft, setSubmissionTimeLeft] = useState<number>(60);
   const [isMuted, setIsMuted] = useState<boolean>(false);
 
-  // Sync mute state with audio engine
-  meetTimerAudio.isMuted = isMuted;
-
-  // React to external clock reset trigger (e.g. Loader weight mismatch IPF 8.4)
-  const initialMount = useRef(true);
+  // Sync mute state with the shared audio engine (an external system).
   useEffect(() => {
-    if (initialMount.current) {
-      initialMount.current = false;
-      return;
-    }
+    meetTimerAudio.isMuted = isMuted;
+  }, [isMuted]);
+
+  // A clock that reaches zero is stopped (derived, so no extra render pass).
+  const isRunning = isRunningState && timeLeft > 0;
+  const isSubmissionClockRunning = isSubmissionClockRunningState && submissionTimeLeft > 0;
+
+  // React to an external clock reset trigger (e.g. loader weight mismatch, IPF 8.4):
+  // adjust state while rendering when the signal changes.
+  const [prevResetSignal, setPrevResetSignal] = useState(externalResetSignal);
+  if (externalResetSignal !== prevResetSignal) {
+    setPrevResetSignal(externalResetSignal);
     if (externalResetSignal !== undefined) {
       setIsRunning(false);
       setTotalDuration(60);
       setTimeLeft(60);
     }
-  }, [externalResetSignal]);
+  }
 
   // Platform Attempt Timer loop
   useEffect(() => {
@@ -79,8 +84,6 @@ export function PlatformTimerDesk({
           return Math.max(0, next);
         });
       }, 1000);
-    } else if (timeLeft === 0 && isRunning) {
-      setIsRunning(false);
     }
     return () => {
       if (interval) clearInterval(interval);
@@ -94,8 +97,6 @@ export function PlatformTimerDesk({
       interval = setInterval(() => {
         setSubmissionTimeLeft((prev) => Math.max(0, prev - 1));
       }, 1000);
-    } else if (submissionTimeLeft === 0) {
-      setIsSubmissionClockRunning(false);
     }
     return () => {
       if (interval) clearInterval(interval);
@@ -218,7 +219,7 @@ export function PlatformTimerDesk({
                     : "text-white"
                 }`}
               >
-                00:{timeLeft < 10 ? `0${timeLeft}` : timeLeft}
+                {formatClock(timeLeft)}
               </span>
               <span className="text-[9px] font-bold uppercase tracking-widest text-zinc-500 mt-0.5">
                 {isExpired ? "TIME EXPIRED" : isRunning ? "RUNNING" : "PAUSED"}
@@ -259,7 +260,7 @@ export function PlatformTimerDesk({
             className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-600 hover:brightness-110 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg shadow-emerald-950 transition-all cursor-pointer"
           >
             <Bell className="h-4 w-4 fill-white" />
-            <span>Signal: "BAR IS LOADED!" (Start 60s Clock)</span>
+            <span>Signal: &quot;BAR IS LOADED!&quot; (Start 60s Clock)</span>
           </button>
 
           {/* Clock controls: Pause / Resume / Reset */}
@@ -307,7 +308,7 @@ export function PlatformTimerDesk({
                 Next Attempt Declaration Window (IPF Rule 8.2)
               </span>
               <span className="text-xs font-black text-amber-400 font-mono">
-                Coach Window: 00:{submissionTimeLeft < 10 ? `0${submissionTimeLeft}` : submissionTimeLeft}
+                Coach Window: {formatClock(submissionTimeLeft)}
               </span>
             </div>
 

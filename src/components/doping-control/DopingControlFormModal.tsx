@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/lib/use-hydrated";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -59,45 +60,23 @@ export default function DopingControlFormModal({
   onClose,
   record,
 }: DopingControlFormModalProps) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
-  const [verifyUrl, setVerifyUrl] = useState<string>("");
+  // Plain link only: personal details must never be put into a URL or QR code.
+  const verifyUrl = record ? `${getSiteUrl()}/verify/${record.testCode}` : "";
+
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!record) return;
-
-    const origin =
-      typeof window !== "undefined" && window.location.origin
-        ? window.location.origin
-        : getSiteUrl();
-
-    const params = new URLSearchParams({
-      athlete: record.athleteName,
-      testCode: record.testCode,
-      aBarcode: record.aSampleBarcode,
-      bBarcode: record.bSampleBarcode,
-      volume: `${record.sampleVolumeMl} mL`,
-      sg: record.specificGravity.toFixed(3),
-      dco: record.dcoOfficerName,
-      meet: record.meetTitle,
-    });
-
-    const url = `${origin}/verify/${record.testCode}?${params.toString()}`;
-    setVerifyUrl(url);
-
-    generateQrDataUrl(url, {
+    if (!verifyUrl) return;
+    generateQrDataUrl(verifyUrl, {
       width: 260,
       margin: 1,
       color: { dark: "#0f172a", light: "#ffffff" },
     })
       .then((dataUrl) => setQrDataUrl(dataUrl))
-      .catch((err) => console.warn("Failed to generate QR in DCF modal:", err));
-  }, [record]);
+      .catch((err) => console.warn("Failed to generate QR:", err));
+  }, [verifyUrl]);
 
   if (!isOpen || !mounted || !record) return null;
 
@@ -561,7 +540,7 @@ export default function DopingControlFormModal({
                     </span>
                   </div>
                   <div className="text-[7.5px] text-slate-500 mt-1 leading-tight">
-                    "I confirm that sample sealing was conducted under my direct observation and the barcodes match."
+                    &quot;I confirm that sample sealing was conducted under my direct observation and the barcodes match.&quot;
                   </div>
                 </div>
 
@@ -576,7 +555,7 @@ export default function DopingControlFormModal({
                     </span>
                   </div>
                   <div className="text-[7.5px] text-slate-500 mt-1 leading-tight">
-                    "Continuous visual contact maintained from notification order until DCS entry."
+                    &quot;Continuous visual contact maintained from notification order until DCS entry.&quot;
                   </div>
                 </div>
 
@@ -634,7 +613,7 @@ export default function DopingControlFormModal({
                     {record.testCode}
                   </div>
                   <div className="text-[8px] text-slate-400 mt-0.5">
-                    Indian Powerlifting Federation
+                    WPI Association of Gujarat
                   </div>
                   <div className="text-[7.5px] text-emerald-400 font-mono font-bold">
                     ⛓️ Immutable Block Sealed &amp; Verified

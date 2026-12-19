@@ -1,5 +1,6 @@
 "use client";
 
+import { formatClock, errorMessage } from "@/lib/utils";
 import {
   autoEnrollActiveLiftersAction,
   enrollLifterToMeetAction,
@@ -71,7 +72,9 @@ export function MatchDayPlatformConsole({
   // Platform Discipline and Attempt selection
   const [discipline, setDiscipline] = useState<"squat" | "bench" | "deadlift">("squat");
   const [attemptNumber, setAttemptNumber] = useState<1 | 2 | 3>(1);
-  const [declaredWeight, setDeclaredWeight] = useState<number>(200);
+  // Typed-in overrides per lifter + attempt; otherwise the weight is derived
+  // from the lifter's declarations (see suggestedWeight below).
+  const [declaredOverrides, setDeclaredOverrides] = useState<Record<string, number>>({});
 
   // IPF 3-Light Referee Board State
   const [ref1, setRef1] = useState<"WHITE" | "RED">("WHITE");
@@ -237,11 +240,11 @@ export function MatchDayPlatformConsole({
           description: res.error || "Could not save phone numbers.",
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setNotification({
         type: "error",
         title: "Error",
-        description: err.message || "Failed to save contact.",
+        description: errorMessage(err) || "Failed to save contact.",
       });
     } finally {
       setIsSavingContact(false);
@@ -251,11 +254,14 @@ export function MatchDayPlatformConsole({
   const handleDispatchAdminAlert = async (
     result: LiveScoringResultDto,
     queuePosition: QueuePosition,
-    targetPhoneOverride?: string
+    targetPhoneOverride?: string,
+    options?: { automatic?: boolean }
   ) => {
     const targetPhone =
       targetPhoneOverride || result.phoneNumber || (result.user as any)?.phone;
     if (!targetPhone) {
+      // Automatic alerts must never block scoring with a form; skip quietly.
+      if (options?.automatic) return;
       handleOpenContactModal(result, queuePosition);
       return;
     }
@@ -264,7 +270,7 @@ export function MatchDayPlatformConsole({
     try {
       const res = await dispatchLifterQueueAlertAction({
         meetId: selectedMeetId,
-        meetTitle: currentMeet?.title || "Gujarat State Powerlifting Championship",
+        meetTitle: currentMeet?.title || "Powerlifting meet",
         lifterId: result.id,
         lifterName: result.user.name || result.user.email || "Lifter",
         phoneNumber: targetPhoneOverride
@@ -310,39 +316,37 @@ export function MatchDayPlatformConsole({
           description: res.error || "Could not trigger WhatsApp alert.",
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setNotification({
         type: "error",
         title: "Dispatch Error",
-        description: err.message || "Failed to trigger alert.",
+        description: errorMessage(err) || "Failed to trigger alert.",
       });
     } finally {
       setAlertingLifterId(null);
     }
   };
 
-  // Keep activeLifterId synced
-  useEffect(() => {
-    if (results.length > 0 && !results.some((r) => r.id === activeLifterId)) {
-      setActiveLifterId(results[0].id);
+  // Declared weight for the selected attempt: a value the official typed in,
+  // else the judged weight, else previous attempt (+2.5 kg after a good lift,
+  // same weight after a miss), else the lifter's declared opener.
+  const attemptKey = `${activeLifter?.id ?? ""}:${discipline}${attemptNumber}`;
+  const suggestedWeight = (() => {
+    if (!activeLifter) return 0;
+    const existingVal = activeLifter[`${discipline}${attemptNumber}` as LiftField];
+    if (existingVal !== null && existingVal !== undefined) return Math.abs(existingVal);
+    if (attemptNumber > 1) {
+      const prev = activeLifter[`${discipline}${attemptNumber - 1}` as LiftField];
+      if (prev !== null && prev !== undefined) return prev > 0 ? prev + 2.5 : Math.abs(prev);
     }
-  }, [results, activeLifterId]);
-
-  // Sync declared weight when active lifter or discipline/attempt changes
-  useEffect(() => {
-    if (!activeLifter) return;
-    const currentField = `${discipline}${attemptNumber}` as LiftField;
-    const existingVal = activeLifter[currentField];
-
-    if (existingVal !== null && existingVal !== undefined) {
-      setDeclaredWeight(Math.abs(existingVal));
-    } else {
-      // Default plausible values
-      if (discipline === "squat") setDeclaredWeight(200);
-      else if (discipline === "bench") setDeclaredWeight(140);
-      else setDeclaredWeight(240);
-    }
-  }, [activeLifter, discipline, attemptNumber]);
+    return activeLifter.openers?.[discipline] ?? 0;
+  })();
+  const declaredWeight = declaredOverrides[attemptKey] ?? suggestedWeight;
+  const setDeclaredWeight = (next: number | ((current: number) => number)) =>
+    setDeclaredOverrides((prev) => ({
+      ...prev,
+      [attemptKey]: typeof next === "function" ? next(prev[attemptKey] ?? suggestedWeight) : next,
+    }));
 
   // Calculate Referee Consensus
   const whiteCount = [ref1, headRef, ref3].filter((l) => l === "WHITE").length;
@@ -381,11 +385,11 @@ export function MatchDayPlatformConsole({
           description: "Live stage scores and attempts refreshed from database.",
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setNotification({
         type: "error",
         title: "Sync Failed",
-        description: err.message || "Failed to refresh scores.",
+        description: errorMessage(err) || "Failed to refresh scores.",
       });
     } finally {
       setIsRefreshing(false);
@@ -419,11 +423,11 @@ export function MatchDayPlatformConsole({
             description: res.error || "Could not auto-enroll lifters.",
           });
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         setNotification({
           type: "error",
           title: "Enrollment Error",
-          description: err.message || "An unexpected error occurred.",
+          description: errorMessage(err) || "An unexpected error occurred.",
         });
       }
     });
@@ -477,11 +481,11 @@ export function MatchDayPlatformConsole({
           description: res.error || "Could not enroll athlete.",
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setNotification({
         type: "error",
         title: "Enroll Error",
-        description: err.message || "Error enrolling athlete.",
+        description: errorMessage(err) || "Error enrolling athlete.",
       });
     }
   };
@@ -508,11 +512,11 @@ export function MatchDayPlatformConsole({
           description: res.error || "Failed to remove lifter.",
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setNotification({
         type: "error",
         title: "Error",
-        description: err.message || "Failed to remove lifter.",
+        description: errorMessage(err) || "Failed to remove lifter.",
       });
     }
   };
@@ -570,15 +574,13 @@ export function MatchDayPlatformConsole({
           setRef3("WHITE");
 
           if (attemptNumber < 3) {
+            // The declared weight for the next attempt is derived from this one.
             setAttemptNumber((prev) => (prev + 1) as 2 | 3);
-            if (isGood) {
-              setDeclaredWeight((prev) => prev + 5);
-            }
           }
 
           // Trigger Auto WhatsApp alert for next lifter in queue
           if (autoAlertOnDecision && onDeckQueue[1]) {
-            handleDispatchAdminAlert(onDeckQueue[1], "IN_HOLE");
+            handleDispatchAdminAlert(onDeckQueue[1], "IN_HOLE", undefined, { automatic: true });
           }
         } else {
           setNotification({
@@ -587,11 +589,11 @@ export function MatchDayPlatformConsole({
             description: res.error || "Could not record attempt decision.",
           });
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         setNotification({
           type: "error",
           title: "Submission Error",
-          description: err.message || "Failed to commit decision.",
+          description: errorMessage(err) || "Failed to commit decision.",
         });
       }
     });
@@ -643,11 +645,11 @@ export function MatchDayPlatformConsole({
           description: res.error || "Could not update score.",
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setNotification({
         type: "error",
         title: "Error",
-        description: err.message || "Database update failed.",
+        description: errorMessage(err) || "Database update failed.",
       });
     } finally {
       setIsCellUpdating(false);
@@ -1320,7 +1322,7 @@ export function MatchDayPlatformConsole({
                         : "text-white"
                     }`}
                   >
-                    00:{timerSeconds < 10 ? `0${timerSeconds}` : timerSeconds}
+                    {formatClock(timerSeconds)}
                   </div>
                 </div>
 

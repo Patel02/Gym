@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage } from "@/lib/utils";
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -199,8 +200,8 @@ export default function AdminProfileEditor({ initialData }: AdminProfileEditorPr
         subtitle: "Your Supreme Administrator avatar is now live across the platform.",
       });
       router.refresh();
-    } catch (err: any) {
-      setBannerNotice({ type: "error", text: err.message || "Failed to upload photo." });
+    } catch (err: unknown) {
+      setBannerNotice({ type: "error", text: errorMessage(err) || "Failed to upload photo." });
     } finally {
       setIsUploadingPhoto(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -229,8 +230,8 @@ export default function AdminProfileEditor({ initialData }: AdminProfileEditorPr
         subtitle: "Profile photo deleted. Default Federation emblem restored.",
       });
       router.refresh();
-    } catch (err: any) {
-      setBannerNotice({ type: "error", text: err.message || "Failed to remove photo." });
+    } catch (err: unknown) {
+      setBannerNotice({ type: "error", text: errorMessage(err) || "Failed to remove photo." });
     } finally {
       setIsDeletingPhoto(false);
     }
@@ -254,8 +255,8 @@ export default function AdminProfileEditor({ initialData }: AdminProfileEditorPr
         subtitle: "Administrative credentials and display parameters updated.",
       });
       router.refresh();
-    } catch (err: any) {
-      setBannerNotice({ type: "error", text: err.message || "Failed to save profile changes." });
+    } catch (err: unknown) {
+      setBannerNotice({ type: "error", text: errorMessage(err) || "Failed to save profile changes." });
     } finally {
       setIsUpdatingProfile(false);
     }
@@ -299,8 +300,8 @@ export default function AdminProfileEditor({ initialData }: AdminProfileEditorPr
       setOtpCode("");
 
       setIsOtpModalOpen(true);
-    } catch (err: any) {
-      setBannerNotice({ type: "error", text: err.message || "Could not dispatch verification OTP." });
+    } catch (err: unknown) {
+      setBannerNotice({ type: "error", text: errorMessage(err) || "Could not dispatch verification OTP." });
     } finally {
       setIsSendingOtp(false);
     }
@@ -320,8 +321,8 @@ export default function AdminProfileEditor({ initialData }: AdminProfileEditorPr
 
       setResendCooldown(60);
       setOtpExpirySeconds(600);
-    } catch (err: any) {
-      setBannerNotice({ type: "error", text: err.message || "Failed to resend OTP." });
+    } catch (err: unknown) {
+      setBannerNotice({ type: "error", text: errorMessage(err) || "Failed to resend OTP." });
     } finally {
       setIsSendingOtp(false);
     }
@@ -362,8 +363,8 @@ export default function AdminProfileEditor({ initialData }: AdminProfileEditorPr
         subtitle: "Your credentials have been securely re-hashed and verified with dual-factor OTP.",
       });
       router.refresh();
-    } catch (err: any) {
-      setBannerNotice({ type: "error", text: err.message || "Password update verification failed." });
+    } catch (err: unknown) {
+      setBannerNotice({ type: "error", text: errorMessage(err) || "Password update verification failed." });
     } finally {
       setIsVerifyingOtp(false);
     }
@@ -401,8 +402,8 @@ export default function AdminProfileEditor({ initialData }: AdminProfileEditorPr
 
       alert("Admin account has been permanently removed. Redirecting to home page...");
       await signOut({ callbackUrl: "/" });
-    } catch (err: any) {
-      setBannerNotice({ type: "error", text: err.message || "Failed to delete account." });
+    } catch (err: unknown) {
+      setBannerNotice({ type: "error", text: errorMessage(err) || "Failed to delete account." });
     } finally {
       setIsDeletingAccount(false);
     }

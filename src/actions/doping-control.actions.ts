@@ -1,5 +1,6 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
@@ -32,7 +33,7 @@ import {
   verifyLedgerChain 
 } from "@/lib/doping-chain-ledger";
 
-const db = prisma as any;
+const db = prisma;
 
 export interface DrawGenerationParams {
   eventId: string;
@@ -180,9 +181,9 @@ export async function generateDopingTestDrawAction(params: DrawGenerationParams)
       totalRegisteredPool: pool.length,
       drawTimestamp: new Date().toISOString(),
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error in generateDopingTestDrawAction:", error);
-    return { success: false, error: error.message || "Failed to generate doping test draw." };
+    return { success: false, error: errorMessage(error) || "Failed to generate doping test draw." };
   }
 }
 
@@ -337,9 +338,9 @@ export async function submitChainOfCustodyAction(params: SubmitChainOfCustodyPar
       record: newRecord,
       block: newBlock,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error in submitChainOfCustodyAction:", error);
-    return { success: false, error: error.message || "Failed to submit chain of custody." };
+    return { success: false, error: errorMessage(error) || "Failed to submit chain of custody." };
   }
 }
 
@@ -364,7 +365,7 @@ export async function getDopingBlockchainLedgerAction(): Promise<{
         where: {
           action: "DCO_CHAIN_OF_CUSTODY_BLOCK_SEALED",
         },
-        orderBy: { createdAt: "asc" },
+        orderBy: { timestamp: "asc" },
       });
 
       // Parse and chain if applicable
@@ -416,7 +417,7 @@ export async function getDopingBlockchainLedgerAction(): Promise<{
       totalBlocks: fullChain.length,
       lastBlockHash: fullChain[fullChain.length - 1]?.blockHash || "N/A",
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Error in getDopingBlockchainLedgerAction:", err);
     return {
       success: false,
@@ -424,7 +425,7 @@ export async function getDopingBlockchainLedgerAction(): Promise<{
       isChainValid: true,
       totalBlocks: 3,
       lastBlockHash: "N/A",
-      error: err.message,
+      error: errorMessage(err),
     };
   }
 }
@@ -476,8 +477,8 @@ export async function submitWhereaboutsFilingAction(params: WhereaboutsFilingPar
       adamsReceiptNumber: receiptNum,
       filingTimestamp: timestamp,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error in submitWhereaboutsFilingAction:", error);
-    return { success: false, error: error.message || "Failed to submit whereabouts filing." };
+    return { success: false, error: errorMessage(error) || "Failed to submit whereabouts filing." };
   }
 }

@@ -1,94 +1,85 @@
 import { auth } from "@/auth";
+import { isMeetOfficial } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { MeetStatus } from "@prisma/client";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageNavigation } from "@/components/ui/PageNavigation";
 
 import { AutomatedWeighInManager, WeighInAthleteItem } from "@/components/admin/AutomatedWeighInManager";
 
-export const revalidate = 30;
+// The weigh-in desk shows live data: never serve a cached list.
+export const dynamic = "force-dynamic";
 
-import { unstable_cache } from "next/cache";
+// Nearest meet that hasn't finished (start date within the last 3 days or later).
+function defaultWeighInMeet<T extends { date: Date }>(meets: T[]): T | undefined {
+  const cutoff = Date.now() - 3 * 86_400_000;
+  return meets.find((m) => new Date(m.date).getTime() >= cutoff) || meets[meets.length - 1];
+}
 
-const getCachedWeighInData = unstable_cache(
-  async () => {
-    const registrations = await (prisma as any).meetRegistration.findMany({
-      where: { status: MeetStatus.APPROVED },
-      take: 100,
-      include: {
-        user: {
-          include: {
-            profile: {
-              include: { club: true },
-            },
-          },
-        },
-        event: true,
-      },
-      orderBy: [
-        { event: { date: "asc" } },
-        { lotNumber: "asc" },
-        { user: { name: "asc" } },
-      ],
-    }).catch(() => []);
+type WeighInPageProps = {
+  searchParams?: Promise<{ meet?: string }>;
+};
 
-    const userIds = registrations.map((r: any) => r.userId);
-    const results = userIds.length > 0 ? await (prisma as any).result.findMany({
-      where: {
-        userId: { in: userIds },
-      },
-      take: 100,
-    }).catch(() => []) : [];
+function parseMeta(paymentRef: string | null): Record<string, any> {
+  if (!paymentRef || !paymentRef.startsWith("{")) return {};
+  try {
+    return JSON.parse(paymentRef);
+  } catch {
+    return {};
+  }
+}
 
-    const activeEvent = registrations.length > 0 ? registrations[0].event : null;
-    const eventId = activeEvent?.id || "mock-event-1";
-    const eventTitle = activeEvent?.title || "Gujarat State Powerlifting Championship 2026";
-
-    return { registrations, results, eventId, eventTitle };
-  },
-  ["admin-weigh-in-data-cache"],
-  { revalidate: 30, tags: ["weigh-in", "results"] }
-);
-
-export default async function WeighInPage() {
+export default async function WeighInPage({ searchParams }: WeighInPageProps) {
   const session = await auth();
 
-  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "REFEREE" && session?.user?.role !== "SUPER_ADMIN") {
+  if (!isMeetOfficial(session?.user?.role)) {
     redirect("/dashboard");
   }
 
-  const { registrations, results, eventId, eventTitle } = await getCachedWeighInData();
+  const sp = searchParams ? await searchParams : {};
 
-  const athletes: WeighInAthleteItem[] = registrations.map((r: any) => {
-    const res = results.find(
-      (resItem: any) => resItem.userId === r.userId && resItem.eventId === r.eventId
-    );
+  // Meets that have approved lifters, nearest date first.
+  const meets = await prisma.event
+    .findMany({
+      where: { registrations: { some: { status: MeetStatus.APPROVED } } },
+      select: { id: true, title: true, date: true },
+      orderBy: { date: "asc" },
+    })
+    .catch(() => []);
 
-    let meta: any = {};
-    try {
-      if (r.paymentRef && typeof r.paymentRef === "string" && r.paymentRef.startsWith("{")) {
-        meta = JSON.parse(r.paymentRef);
-      }
-    } catch {
-      meta = {};
-    }
+  const activeMeet = meets.find((m) => m.id === sp.meet) || defaultWeighInMeet(meets);
 
+  const registrations = activeMeet
+    ? await prisma.meetRegistration
+        .findMany({
+          where: { status: MeetStatus.APPROVED, eventId: activeMeet.id },
+          include: { user: { include: { profile: { include: { club: true } } } } },
+          orderBy: [{ lotNumber: "asc" }, { user: { name: "asc" } }],
+        })
+        .catch(() => [])
+    : [];
+
+  const athletes: WeighInAthleteItem[] = registrations.map((r) => {
+    const meta = parseMeta(r.paymentRef);
+    const weighedIn = Boolean(meta.weighedInAt);
     return {
       id: r.id,
       userId: r.userId,
       name: r.user?.name || "Athlete",
       gender: (r.user?.profile?.gender as "MALE" | "FEMALE") || "MALE",
-      clubName: r.user?.profile?.club?.name || "Independent / Affiliated Gym",
-      registeredWeightClass: r.user?.profile?.weightClass || "WC_83",
+      clubName: r.user?.profile?.club?.name || "Independent",
+      registeredWeightClass: r.user?.profile?.weightClass || "",
       division: r.division || "OPEN",
-      bodyweight: r.bodyweight,
+      // The registration only holds an estimate until the scale reading is recorded.
+      bodyweight: weighedIn ? r.bodyweight : null,
       lotNumber: r.lotNumber,
-      openingSquat: res?.squat1,
-      openingBench: res?.bench1,
-      openingDeadlift: res?.deadlift1,
+      openingSquat: meta.squatOpener ?? null,
+      openingBench: meta.benchOpener ?? null,
+      openingDeadlift: meta.deadliftOpener ?? null,
       photoUrl: r.user?.image || null,
       biometricVerified: !!meta.biometricVerified,
-      biometricConfidence: typeof meta.biometricConfidence === "number" ? meta.biometricConfidence : null,
+      biometricConfidence: null,
       isProxyFlagged: !!meta.isProxyFlagged,
       proxyReason: meta.proxyReason || null,
     };
@@ -98,11 +89,37 @@ export default async function WeighInPage() {
     <div className="min-h-screen bg-gym-black px-4 pb-20 pt-32 sm:pt-36 lg:pt-40 sm:px-8 lg:px-12">
       <div className="mx-auto max-w-7xl">
         <PageNavigation href="/admin" label="Back to Command Center" badge="Weigh-In Desk" />
-        <AutomatedWeighInManager
-          eventId={eventId}
-          eventTitle={eventTitle}
-          initialAthletes={athletes}
-        />
+
+        {meets.length > 1 && (
+          <nav aria-label="Choose meet" className="mb-6 flex flex-wrap gap-2">
+            {meets.map((m) => (
+              <Link
+                key={m.id}
+                href={`/admin/weigh-in?meet=${encodeURIComponent(m.id)}`}
+                className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
+                  m.id === activeMeet?.id
+                    ? "border-gym-primary bg-gym-primary/15 text-white"
+                    : "border-white/10 text-gray-400 hover:text-white"
+                }`}
+              >
+                {m.title} · {new Date(m.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+              </Link>
+            ))}
+          </nav>
+        )}
+
+        {activeMeet ? (
+          <AutomatedWeighInManager
+            key={activeMeet.id}
+            eventId={activeMeet.id}
+            eventTitle={activeMeet.title}
+            initialAthletes={athletes}
+          />
+        ) : (
+          <p className="rounded-2xl border border-white/10 bg-black/40 p-8 text-center text-sm text-gray-400">
+            No meet has approved entries yet. Weigh-in opens once entries are approved.
+          </p>
+        )}
       </div>
     </div>
   );

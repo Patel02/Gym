@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminAthletesPage() {
   const session = await auth();
-  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "SUPER_ADMIN") {
+  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "SUPER_ADMIN" && session?.user?.role !== "MEET_DIRECTOR") {
     redirect("/login?callbackUrl=/admin/athletes");
   }
 

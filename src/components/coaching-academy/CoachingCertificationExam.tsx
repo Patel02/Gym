@@ -20,7 +20,7 @@ import { submitCoachCertificationExamAction, ExamResultResponse } from "@/action
 import CoachLicensePassModal from "./CoachLicensePassModal";
 
 export default function CoachingCertificationExam() {
-  const [candidateName, setCandidateName] = useState("Vikram Sharma");
+  const [candidateName, setCandidateName] = useState("");
   const [level, setLevel] = useState<"LEVEL_1" | "LEVEL_2">("LEVEL_2");
   const [answers, setAnswers] = useState<Record<string, "A" | "B" | "C" | "D">>({});
   const [submitting, setSubmitting] = useState(false);
@@ -338,7 +338,7 @@ export default function CoachingCertificationExam() {
         <CoachLicensePassModal
           isOpen={isPreviewModalOpen}
           onClose={() => setIsPreviewModalOpen(false)}
-          candidateName={candidateName.trim() || "Vikram Sharma"}
+          candidateName={candidateName.trim() || "Candidate"}
           licenseCode="IPF-COACH-2026-6117"
           level={level}
           levelTitle={

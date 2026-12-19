@@ -28,6 +28,45 @@ export async function approveRecord(data: RecordApprovalData) {
     return { success: false, error: "Invalid national record data." };
   }
 
+  // A record must come from a real, judged lift at that meet, by a lifter in
+  // that category. Totals need a good lift in all three disciplines (IPF).
+  const [lifted, registration] = await Promise.all([
+    prisma.result.findUnique({
+      where: { userId_eventId: { userId: data.athleteId, eventId: data.meetId } },
+      include: { user: { include: { profile: true } }, event: { select: { date: true } } },
+    }),
+    prisma.meetRegistration.findUnique({
+      where: { userId_eventId: { userId: data.athleteId, eventId: data.meetId } },
+      select: { division: true, equipment: true },
+    }),
+  ]);
+  if (!lifted || !registration) {
+    return { success: false, error: "This athlete has no result at that meet." };
+  }
+  const best = {
+    SQUAT: lifted.bestSquat ?? 0,
+    BENCH: lifted.bestBench ?? 0,
+    DEADLIFT: lifted.bestDeadlift ?? 0,
+    TOTAL:
+      (lifted.bestSquat ?? 0) > 0 && (lifted.bestBench ?? 0) > 0 && (lifted.bestDeadlift ?? 0) > 0
+        ? lifted.total ?? 0
+        : 0,
+  }[data.liftType];
+  if (best <= 0 || Math.abs(best - data.weight) > 0.001) {
+    return {
+      success: false,
+      error: `The judged ${data.liftType.toLowerCase()} at this meet is ${best || "no valid"} kg, not ${data.weight} kg.`,
+    };
+  }
+  if (
+    lifted.user.profile?.gender !== data.gender ||
+    lifted.user.profile?.weightClass !== data.weightClass ||
+    registration.division !== data.division ||
+    registration.equipment !== data.equipment
+  ) {
+    return { success: false, error: "Gender, weight class, division or equipment doesn't match the lifter's entry." };
+  }
+
   try {
     const result = await prisma.$transaction(async (transaction) => {
       const current = await transaction.nationalRecord.findUnique({
@@ -61,9 +100,9 @@ export async function approveRecord(data: RecordApprovalData) {
           weight: data.weight,
           athleteId: data.athleteId,
           meetId: data.meetId,
-          dateSet: new Date(),
+          dateSet: lifted.event?.date ?? new Date(),
         },
-        create: { ...data, dateSet: new Date() },
+        create: { ...data, dateSet: lifted.event?.date ?? new Date() },
       });
 
       await transaction.auditLog.create({

@@ -193,7 +193,7 @@ export default function TenantBrandingsManager({
           <p className="mt-1 text-xs text-zinc-400 max-w-md mx-auto">
             {searchQuery
               ? `No brandings match the search filter "${searchQuery}".`
-              : "No tenant administrators have configured custom white-label identities yet. The platform currently renders default Indian Powerlifting Federation / WPI Gujarat credentials."}
+              : "No tenant administrators have configured custom white-label identities yet. The platform currently renders default WPI Association of Gujarat / WPI Gujarat credentials."}
           </p>
         </div>
       ) : (

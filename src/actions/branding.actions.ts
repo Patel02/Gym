@@ -1,5 +1,6 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
@@ -96,13 +97,13 @@ export async function getTenantBrandingAction(targetUserId?: string): Promise<{
       },
       isCustomized: true,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Failed to load tenant branding:", err);
     return {
       success: false,
       branding: DEFAULT_BRANDING,
       isCustomized: false,
-      error: err.message,
+      error: errorMessage(err),
     };
   }
 }
@@ -197,9 +198,9 @@ export async function updateTenantBrandingAction(data: {
       message: "White-label branding saved and applied successfully!",
       branding: updated,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Update tenant branding error:", err);
-    return { success: false, error: err.message || "Failed to save branding." };
+    return { success: false, error: errorMessage(err) || "Failed to save branding." };
   }
 }
 
@@ -227,8 +228,8 @@ export async function superAdminListAllTenantBrandingsAction() {
     });
 
     return { success: true, brandings };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to list tenant brandings." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to list tenant brandings." };
   }
 }
 
@@ -272,8 +273,8 @@ export async function superAdminToggleBrandingApprovalAction(
       message: `White-label branding for ${updated.organizationName} is now ${isApproved ? "Approved & Live" : "Suspended"}.`,
       branding: updated,
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to update branding approval." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to update branding approval." };
   }
 }
 

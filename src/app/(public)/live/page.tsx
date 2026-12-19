@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Live Match Day Arena | Indian Powerlifting Federation",
+  title: "Live Match Day Arena | WPI Association of Gujarat",
   description:
     "Official IPF Match Day Live Broadcast Arena. Real-time platform attempts, barbell plate visualizer, 1-minute countdown clock, IPF 3-light referee jury decisions, and official competition scoreboard.",
   alternates: { canonical: "/live" },
@@ -36,7 +36,7 @@ export default async function PublicLiveArenaPage({ searchParams }: LivePageProp
           whiteCount: 3,
         },
         results: [],
-        spectatorCount: 420,
+        spectatorCount: null,
         lastUpdatedIso: new Date().toISOString(),
       };
 

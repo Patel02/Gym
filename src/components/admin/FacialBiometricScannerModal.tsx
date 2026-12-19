@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage as getErrorMessage } from "@/lib/utils";
 import React, { useState, useRef, useEffect, useTransition } from "react";
 import {
   Camera,
@@ -204,8 +205,8 @@ export default function FacialBiometricScannerModal({
         } else {
           setErrorMessage(res.error || "Could not record the identity check.");
         }
-      } catch (err: any) {
-        setErrorMessage(err?.message || "Could not record the identity check.");
+      } catch (err: unknown) {
+        setErrorMessage(getErrorMessage(err) || "Could not record the identity check.");
       }
     });
   };

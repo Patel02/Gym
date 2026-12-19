@@ -1,5 +1,7 @@
 "use client";
 
+import { ORG } from "@/lib/org";
+import { useHydrated } from "@/lib/use-hydrated";
 import type { CompetitionCertificatePayload } from "@/actions/certificate.actions";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import {
@@ -33,13 +35,10 @@ export function CompetitionCertificateModal({
   isOpen,
   onClose,
 }: CompetitionCertificateModalProps) {
-  const [mounted, setMounted] = useState<boolean>(false);
+  const mounted = useHydrated();
   const [copied, setCopied] = useState<boolean>(false);
   const certRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   if (!isOpen || !mounted) return null;
 
@@ -56,7 +55,7 @@ export function CompetitionCertificateModal({
   };
 
   const whatsappMessage = encodeURIComponent(
-    `🏆 *OFFICIAL IPF COMPETITION CERTIFICATE RATIFIED*\n\n` +
+    `🏆 *COMPETITION CERTIFICATE*\n\n` +
       `Athlete: *${certificate.athleteName}*\n` +
       `Championship: *${certificate.meetTitle}*\n` +
       `Category: *${certificate.weightClass} KG (${certificate.division} ${certificate.equipment})*\n` +
@@ -198,10 +197,10 @@ export function CompetitionCertificateModal({
                   </div>
                   <div className="text-left">
                     <div className="font-heading text-xs font-bold uppercase tracking-wider text-[#1a0f07]">
-                      {certificate.federationName || "Indian Powerlifting Federation"}
+                      {certificate.federationName || "WPI Association of Gujarat"}
                     </div>
                     <div className="text-[9px] font-bold uppercase tracking-widest text-[#b8860b]">
-                      {certificate.tagline || "Estd. 1975 • Affiliated Member"}
+                      {certificate.tagline || ORG.affiliation}
                     </div>
                   </div>
                 </div>
@@ -352,7 +351,7 @@ export function CompetitionCertificateModal({
               <div className="flex items-center gap-8">
                 <div className="text-center">
                   <div className="font-serif italic text-xs text-zinc-800 font-bold border-b border-zinc-400 pb-0.5 px-4">
-                    {certificate.presidentName || "Akash & Tanvi"}
+                    {certificate.presidentName || ORG.presidentName || "Authorised Signatory"}
                   </div>
                   <div className="text-[8px] font-black uppercase tracking-wider text-zinc-500 mt-1">
                     President
@@ -370,7 +369,7 @@ export function CompetitionCertificateModal({
                     General Secretary
                   </div>
                   <div className="text-[7px] font-medium text-zinc-400">
-                    {certificate.federationName || "Indian Powerlifting Federation"}
+                    {certificate.federationName || "WPI Association of Gujarat"}
                   </div>
                 </div>
               </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage } from "@/lib/utils";
 import React, { useState } from "react";
 import { type LiveScoringResultDto, certifyAthleteWeighInAction } from "@/actions/scoring.actions";
 import {
@@ -80,8 +81,8 @@ export function PreMeetWeighInDesk({ athlete, onUpdateBodyweight }: PreMeetWeigh
       setIsCertified(true);
       setCertifiedNotice(`Official weigh-in certified at ${bwNum.toFixed(2)} KG! Equipment passed IPF inspection.`);
       setTimeout(() => setCertifiedNotice(null), 4000);
-    } catch (err: any) {
-      alert(err.message || "Failed to certify weigh in");
+    } catch (err: unknown) {
+      alert(errorMessage(err) || "Failed to certify weigh in");
     } finally {
       setIsSaving(false);
     }

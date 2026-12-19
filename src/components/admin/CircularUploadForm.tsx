@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage as getErrorMessage } from "@/lib/utils";
 import { useState, useRef } from "react";
 import { 
   FileText, 
@@ -161,9 +162,9 @@ export function CircularUploadForm() {
 
       // Refresh page data so list below updates immediately
       router.refresh();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Publishing error:", err);
-      setErrorMessage(err.message || "Failed to publish document. Please try again.");
+      setErrorMessage(getErrorMessage(err) || "Failed to publish document. Please try again.");
     } finally {
       setIsPublishing(false);
     }

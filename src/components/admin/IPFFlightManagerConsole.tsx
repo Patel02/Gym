@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage } from "@/lib/utils";
 import React, { useState, useTransition, useEffect } from "react";
 import {
   Layers,
@@ -44,6 +45,9 @@ import {
   type FlightLifter,
 } from "@/actions/flight-manager.actions";
 
+// Demo roster tools create fake lifters: hidden unless explicitly enabled.
+const DEMO_TOOLS_ENABLED = process.env.NEXT_PUBLIC_ENABLE_DEMO_TOOLS === "true";
+
 interface ManageableEvent {
   id: string;
   title: string;
@@ -72,7 +76,7 @@ export default function IPFFlightManagerConsole({
   );
 
   const [flightData, setFlightData] = useState<FlightManagerData | null>(initialFlightData || null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(Boolean(initialSelectedEventId || initialEvents[0]?.id));
   const [isPending, startTransition] = useTransition();
 
   // Search & Filter
@@ -104,7 +108,6 @@ export default function IPFFlightManagerConsole({
     if (!selectedEventId) return;
 
     let isMounted = true;
-    setIsLoading(true);
 
     getFlightManagerDataAction(selectedEventId)
       .then((res) => {
@@ -146,8 +149,8 @@ export default function IPFFlightManagerConsole({
         } else {
           showNotification("error", res.error || "Failed to generate flights.");
         }
-      } catch (err: any) {
-        showNotification("error", err?.message || "Error running flight engine.");
+      } catch (err: unknown) {
+        showNotification("error", errorMessage(err) || "Error running flight engine.");
       }
     });
   };
@@ -175,8 +178,8 @@ export default function IPFFlightManagerConsole({
         } else {
           showNotification("error", res.error || "Failed to update lot.");
         }
-      } catch (err: any) {
-        showNotification("error", err?.message || "Error updating lot.");
+      } catch (err: unknown) {
+        showNotification("error", errorMessage(err) || "Error updating lot.");
       }
     });
   };
@@ -195,8 +198,8 @@ export default function IPFFlightManagerConsole({
       } else {
         showNotification("error", res.error || "Failed to generate alerts for flight.");
       }
-    } catch (err: any) {
-      showNotification("error", err?.message || "Error preparing alerts.");
+    } catch (err: unknown) {
+      showNotification("error", errorMessage(err) || "Error preparing alerts.");
     } finally {
       setIsLoading(false);
     }
@@ -225,8 +228,8 @@ export default function IPFFlightManagerConsole({
         } else {
           showNotification("error", res.error || "Failed to lock registrations.");
         }
-      } catch (err: any) {
-        showNotification("error", err?.message || "Error locking registrations.");
+      } catch (err: unknown) {
+        showNotification("error", errorMessage(err) || "Error locking registrations.");
       }
     });
   };
@@ -245,8 +248,8 @@ export default function IPFFlightManagerConsole({
         } else {
           showNotification("error", res.error || "Failed to seed demo lifters.");
         }
-      } catch (err: any) {
-        showNotification("error", err?.message || "Error seeding demo roster.");
+      } catch (err: unknown) {
+        showNotification("error", errorMessage(err) || "Error seeding demo roster.");
       }
     });
   };
@@ -265,8 +268,8 @@ export default function IPFFlightManagerConsole({
         } else {
           showNotification("error", res.error || "Failed to clear demo roster.");
         }
-      } catch (err: any) {
-        showNotification("error", err?.message || "Error clearing demo roster.");
+      } catch (err: unknown) {
+        showNotification("error", errorMessage(err) || "Error clearing demo roster.");
       }
     });
   };
@@ -320,7 +323,12 @@ export default function IPFFlightManagerConsole({
               <Calendar className="w-4 h-4 text-purple-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <select
                 value={selectedEventId}
-                onChange={(e) => setSelectedEventId(e.target.value)}
+                onChange={(e) => {
+                  // Only show the loader when the meet really changes, or it never clears.
+                  if (e.target.value === selectedEventId) return;
+                  setIsLoading(true);
+                  setSelectedEventId(e.target.value);
+                }}
                 className="w-full sm:w-72 bg-black/80 border border-white/15 rounded-2xl pl-10 pr-8 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-purple-500 appearance-none shadow-inner cursor-pointer"
               >
                 {events.map((ev) => (
@@ -454,6 +462,7 @@ export default function IPFFlightManagerConsole({
               <span>{flightData?.eventStatus === "REGISTRATION CLOSED" ? "Flights Locked" : "Lock & Finalize Flights"}</span>
             </button>
 
+            {DEMO_TOOLS_ENABLED && (
             <button
               onClick={handleSeedDemoRoster}
               disabled={isPending || isLoading}
@@ -463,6 +472,7 @@ export default function IPFFlightManagerConsole({
               <Users className="w-3.5 h-3.5 text-purple-400" />
               <span>Demo Roster (26 Lifters)</span>
             </button>
+            )}
 
             {(flightData?.flights || []).some((f) => f.lifters.some((l) => l.email?.includes("demo.lifter"))) && (
               <button

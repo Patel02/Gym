@@ -33,7 +33,7 @@ export default function OpenGraphImage() {
             color: "#e6501b",
           }}
         >
-          <span>WPI ASSOCIATION OF GUJARAT &bull; ESTD. 1975</span>
+          <span>WPI ASSOCIATION OF GUJARAT</span>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>

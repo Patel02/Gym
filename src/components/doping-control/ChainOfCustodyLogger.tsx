@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage } from "@/lib/utils";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { 
@@ -129,10 +130,10 @@ export default function ChainOfCustodyLogger() {
           message: res.error || "Failed to seal sample.",
         });
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       setNotification({
         type: "error",
-        message: e.message || "An unexpected error occurred.",
+        message: errorMessage(e) || "An unexpected error occurred.",
       });
     } finally {
       setIsSubmitting(false);

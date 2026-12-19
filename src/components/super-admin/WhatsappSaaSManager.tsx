@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage } from "@/lib/utils";
 import React, { useState, useEffect, useTransition } from "react";
 import {
   MessageSquare,
@@ -83,6 +84,37 @@ export default function WhatsappSaaSManager() {
   };
 
   // Load SaaS config, logs & user directory on mount
+  const fetchLogs = async () => {
+    setIsLoadingLogs(true);
+    try {
+      const logsRes = await getWhatsappAlertLogsAction();
+      if (logsRes.success && logsRes.logs) {
+        setLogs(logsRes.logs);
+      }
+    } catch (err) {
+      console.error("Failed to load logs:", err);
+    } finally {
+      setIsLoadingLogs(false);
+    }
+  };
+
+  const fetchDirectoryUsers = async (query = "") => {
+    setIsLoadingDirectory(true);
+    try {
+      const res = await searchAllSystemUsersForPhoneAction(query);
+      if (res.success && res.users) {
+        setDirectoryUsers(res.users);
+      } else if (!res.success && res.error) {
+        showNotification("error", res.error);
+      }
+    } catch (err: unknown) {
+      console.error("Failed to load user directory:", err);
+      showNotification("error", errorMessage(err) || "Failed to load directory");
+    } finally {
+      setIsLoadingDirectory(false);
+    }
+  };
+
   useEffect(() => {
     async function loadData() {
       try {
@@ -108,36 +140,6 @@ export default function WhatsappSaaSManager() {
     loadData();
   }, []);
 
-  const fetchLogs = async () => {
-    setIsLoadingLogs(true);
-    try {
-      const logsRes = await getWhatsappAlertLogsAction();
-      if (logsRes.success && logsRes.logs) {
-        setLogs(logsRes.logs);
-      }
-    } catch (err) {
-      console.error("Failed to load logs:", err);
-    } finally {
-      setIsLoadingLogs(false);
-    }
-  };
-
-  const fetchDirectoryUsers = async (query = "") => {
-    setIsLoadingDirectory(true);
-    try {
-      const res = await searchAllSystemUsersForPhoneAction(query);
-      if (res.success && res.users) {
-        setDirectoryUsers(res.users);
-      } else if (!res.success && res.error) {
-        showNotification("error", res.error);
-      }
-    } catch (err: any) {
-      console.error("Failed to load user directory:", err);
-      showNotification("error", err?.message || "Failed to load directory");
-    } finally {
-      setIsLoadingDirectory(false);
-    }
-  };
 
   const openOverrideModal = (user: any) => {
     setEditingDirectoryUser(user);
@@ -164,8 +166,8 @@ export default function WhatsappSaaSManager() {
         } else {
           showNotification("error", res.error || "Failed to update user phone.");
         }
-      } catch (err: any) {
-        showNotification("error", err.message || "Error updating phone number.");
+      } catch (err: unknown) {
+        showNotification("error", errorMessage(err) || "Error updating phone number.");
       }
     });
   };

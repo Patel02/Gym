@@ -1,5 +1,6 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
@@ -196,9 +197,9 @@ export async function getFlightManagerDataAction(eventId: string): Promise<{
         generatedAt: sortResult.generatedAt,
       },
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Flight manager error:", err);
-    return { success: false, error: err.message || "Failed to load flight data." };
+    return { success: false, error: errorMessage(err) || "Failed to load flight data." };
   }
 }
 
@@ -251,9 +252,9 @@ export async function listManageableEventsAction(): Promise<{
     });
 
     return { success: true, events: formatted };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Failed to list events:", err);
-    return { success: false, error: err.message || "Failed to list events." };
+    return { success: false, error: errorMessage(err) || "Failed to list events." };
   }
 }
 
@@ -277,6 +278,9 @@ export async function generateIPFFlightsAction(
 
     const event = await prisma.event.findUnique({ where: { id: eventId } });
     if (!event) return { success: false, error: "Event not found." };
+    if (event.status === "COMPLETED") {
+      return { success: false, error: "This meet is completed. Lots and flights are locked." };
+    }
 
     const registrations = await prisma.meetRegistration.findMany({
       where: { eventId, status: "APPROVED" },
@@ -357,9 +361,9 @@ export async function generateIPFFlightsAction(
       totalAssigned: sortResult.totalAthletes,
       totalFlights: sortResult.totalFlights,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Generate IPF flights failed:", err);
-    return { success: false, error: err.message || "Failed to generate IPF flights." };
+    return { success: false, error: errorMessage(err) || "Failed to generate IPF flights." };
   }
 }
 
@@ -440,9 +444,9 @@ export async function broadcastFlightWhatsAppAlertsAction(
       message: `Generated alerts for ${alerts.length} lifters in ${flightLabel}.`,
       alerts,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Broadcast error:", err);
-    return { success: false, error: err.message || "Failed to generate flight alerts." };
+    return { success: false, error: errorMessage(err) || "Failed to generate flight alerts." };
   }
 }
 
@@ -522,9 +526,9 @@ export async function setManualLotNumberAction(
     revalidatePath("/dashboard");
 
     return { success: true, message: `Lot #${lotNumber} manually assigned.` };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Manual lot set failed:", err);
-    return { success: false, error: err.message || "Failed to set lot number." };
+    return { success: false, error: errorMessage(err) || "Failed to set lot number." };
   }
 }
 
@@ -561,9 +565,9 @@ export async function lockRegistrationAndSortFlightsAction(eventId: string): Pro
       success: true,
       message: `Registration deadline closed and ${res.totalFlights} IPF Flights officially locked!`,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Lock registrations failed:", err);
-    return { success: false, error: err.message || "Failed to lock registrations." };
+    return { success: false, error: errorMessage(err) || "Failed to lock registrations." };
   }
 }
 
@@ -579,6 +583,9 @@ export async function seedDemoIPFRosterAction(eventId: string): Promise<{
 }> {
   try {
     await ensureFlightAccess();
+    if (process.env.NEXT_PUBLIC_ENABLE_DEMO_TOOLS !== "true") {
+      return { success: false, error: "Demo tools are disabled on this site." };
+    }
 
     const event = await prisma.event.findUnique({ where: { id: eventId } });
     if (!event) return { success: false, error: "Event not found." };
@@ -692,9 +699,9 @@ export async function seedDemoIPFRosterAction(eventId: string): Promise<{
       message: `🎉 Successfully seeded ${createdCount} IPF lifters and partitioned into flights A, B, and C!`,
       count: createdCount,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Seed demo roster failed:", err);
-    return { success: false, error: err.message || "Failed to seed demo roster." };
+    return { success: false, error: errorMessage(err) || "Failed to seed demo roster." };
   }
 }
 
@@ -737,8 +744,8 @@ export async function clearDemoRosterAction(eventId: string): Promise<{
       success: true,
       message: "Demo lifters removed from this championship.",
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to clear demo roster." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to clear demo roster." };
   }
 }
 
@@ -866,9 +873,9 @@ export async function getLiftingOrderAction(
     });
 
     return { success: true, order: entries };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Lifting order error:", err);
-    return { success: false, error: err.message || "Failed to generate lifting order." };
+    return { success: false, error: errorMessage(err) || "Failed to generate lifting order." };
   }
 }
 

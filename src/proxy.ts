@@ -6,6 +6,7 @@ const { auth } = NextAuth(authConfig);
 
 const superAdminRoutes = ["/super-admin"];
 const adminRoutes = ["/admin"];
+const refereeAdminRoutes = ["/admin/flights", "/admin/weigh-in", "/admin/live-scoring"];
 const protectedRoutes = ["/dashboard"];
 const refereeRoutes = ["/referee/dashboard"];
 
@@ -69,6 +70,9 @@ export default auth(async (request) => {
   const isAdminRoute = adminRoutes.some((route) => pathname.startsWith(route));
   if (isAdminRoute) {
     if (!isLoggedIn) return NextResponse.redirect(new URL("/login", nextUrl));
+    // Referees work the meet-day desks; every other admin page stays admin-only.
+    const refereeAllowed = refereeAdminRoutes.some((route) => pathname.startsWith(route));
+    if (role === "REFEREE" && refereeAllowed) return NextResponse.next();
     if (role !== "ADMIN" && role !== "SUPER_ADMIN" && role !== "MEET_DIRECTOR") {
       return NextResponse.redirect(new URL("/dashboard", nextUrl));
     }

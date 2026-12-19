@@ -1304,7 +1304,7 @@ function CreateAdminModal({
             <input
               type="text"
               required
-              placeholder="Minimum 6 characters"
+              placeholder="Minimum 12 characters"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full bg-[#1e293b] border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500"
@@ -1574,8 +1574,8 @@ function ResetPasswordModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPassword || newPassword.length < 6) {
-      showToast("error", "Password must be at least 6 characters.");
+    if (!newPassword || newPassword.length < 12) {
+      showToast("error", "Password must be at least 12 characters.");
       return;
     }
 
@@ -1836,7 +1836,7 @@ function SuperAdminSecuritySettings({
                     type={showNewPass ? "text" : "password"}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Min 6 characters"
+                    placeholder="Min 12 characters"
                     className="w-full bg-[#131b2c] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500 pr-10"
                   />
                   <button

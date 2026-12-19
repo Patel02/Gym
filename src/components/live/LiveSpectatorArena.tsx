@@ -1,5 +1,6 @@
 "use client";
 
+import { formatClock } from "@/lib/utils";
 import {
   getPublicLiveArenaDataAction,
   type PublicLiveArenaData,
@@ -327,10 +328,12 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
                   : "⏳ Connecting…"}
               </div>
 
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/40 px-3 py-1 text-xs font-bold text-gray-300">
-                <Eye className="h-3.5 w-3.5 text-gym-primary" />
-                <span>{data.spectatorCount} Spectators Watching</span>
-              </div>
+              {typeof data.spectatorCount === "number" && data.spectatorCount > 0 && (
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/40 px-3 py-1 text-xs font-bold text-gray-300">
+                  <Eye className="h-3.5 w-3.5 text-gym-primary" />
+                  <span>{data.spectatorCount} watching</span>
+                </div>
+              )}
             </div>
 
             <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-white sm:text-4xl">
@@ -460,7 +463,7 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
                     Category / Division
                   </div>
                   <div className="font-heading text-base font-bold text-gym-primary">
-                    {activeLifter.weightClass} • {activeLifter.gender}
+                    {activeLifter.weightClass.replace("WC_", "").replace("_PLUS", "+")} KG • {activeLifter.gender}
                   </div>
                   <div className="text-xs text-gray-400">
                     Weigh-In BW: <span className="font-bold text-white">{activeLifter.bodyweight} KG</span>
@@ -580,7 +583,7 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
                         : "text-white"
                     }`}
                   >
-                    00:{timerSeconds < 10 ? `0${timerSeconds}` : timerSeconds}
+                    {formatClock(timerSeconds)}
                   </div>
                 </div>
 
@@ -849,23 +852,22 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
                       {/* Rank with Winner Medal Badges */}
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1.5">
-                          {index === 0 ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-yellow-500/30 to-amber-500/40 border border-yellow-400 text-yellow-300 font-heading font-bold text-[11px] shadow-[0_0_10px_rgba(234,179,8,0.3)]">
-                              <Trophy className="h-3 w-3 text-yellow-400 fill-yellow-400" />
-                              <span>#1 GOLD</span>
+                          {/* Overall position (by GL points), plus the IPF medal within the lifter's own class. */}
+                          <span className="font-mono font-bold text-gray-500 text-xs">#{r.rank ?? index + 1}</span>
+                          {r.classPlace === 1 && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-yellow-400 bg-yellow-500/20 text-yellow-300 font-bold text-[10px]">
+                              <Trophy className="h-3 w-3 text-yellow-400" /> GOLD
                             </span>
-                          ) : index === 1 ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-slate-300/20 to-zinc-400/30 border border-slate-300 text-slate-100 font-heading font-bold text-[11px]">
-                              <Medal className="h-3 w-3 text-slate-200 fill-slate-200" />
-                              <span>#2 SILVER</span>
+                          )}
+                          {r.classPlace === 2 && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-slate-300 bg-slate-300/15 text-slate-100 font-bold text-[10px]">
+                              <Medal className="h-3 w-3 text-slate-200" /> SILVER
                             </span>
-                          ) : index === 2 ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-700/20 to-orange-800/30 border border-amber-600 text-amber-400 font-heading font-bold text-[11px]">
-                              <Medal className="h-3 w-3 text-amber-500 fill-amber-500" />
-                              <span>#3 BRONZE</span>
+                          )}
+                          {r.classPlace === 3 && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-amber-600 bg-amber-700/20 text-amber-400 font-bold text-[10px]">
+                              <Medal className="h-3 w-3 text-amber-500" /> BRONZE
                             </span>
-                          ) : (
-                            <span className="font-mono font-bold text-gray-500 text-xs">#{index + 1}</span>
                           )}
                         </div>
                       </td>
@@ -875,19 +877,9 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
                         <div>
                           <div className="font-bold text-white flex flex-wrap items-center gap-2">
                             <span>{r.user.name || "Lifter"}</span>
-                            {index === 0 && (
+                            {r.rank === 1 && (r.ipfGlPoints ?? 0) > 0 && (
                               <span className="rounded-full bg-yellow-500/20 border border-yellow-500/40 px-2 py-0.5 text-[9px] font-semibold uppercase text-yellow-400">
-                                🥇 Gold Leader
-                              </span>
-                            )}
-                            {index === 1 && (
-                              <span className="rounded-full bg-slate-400/20 border border-slate-400/40 px-2 py-0.5 text-[9px] font-semibold uppercase text-slate-200">
-                                🥈 Silver Runner-Up
-                              </span>
-                            )}
-                            {index === 2 && (
-                              <span className="rounded-full bg-amber-700/20 border border-amber-600/40 px-2 py-0.5 text-[9px] font-semibold uppercase text-amber-400">
-                                🥉 Bronze 3rd Place
+                                Best Lifter (GL)
                               </span>
                             )}
                             {isOnStage && (
@@ -897,7 +889,7 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
                             )}
                           </div>
                           <div className="text-[10px] text-gray-400">
-                            {r.user.profile?.weightClass?.replace("WC_", "") || "83"} KG • BW: {r.bodyweight || 82.5} KG
+                            {r.user.profile?.weightClass?.replace("WC_", "").replace("_PLUS", "+") || "—"} KG • BW: {r.bodyweight ? `${r.bodyweight} KG` : "not weighed"}
                           </div>
                         </div>
                       </td>
@@ -971,7 +963,7 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
                     {selectedLifterModal.user.name || "Lifter"}
                   </h4>
                   <p className="text-xs text-gray-400">
-                    {selectedLifterModal.user.profile?.weightClass?.replace("WC_", "") || "83"} KG • Weigh-In BW:{" "}
+                    {selectedLifterModal.user.profile?.weightClass?.replace("WC_", "").replace("_PLUS", "+") || "—"} KG • Weigh-In BW:{" "}
                     {selectedLifterModal.bodyweight} KG
                   </p>
                 </div>

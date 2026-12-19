@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/lib/use-hydrated";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { 
@@ -42,39 +43,24 @@ export default function CoachLicensePassModal({
   ratificationDate,
   initialQrDataUrl,
 }: CoachLicensePassModalProps) {
-  const [mounted, setMounted] = useState<boolean>(false);
+  const mounted = useHydrated();
   const [copied, setCopied] = useState<boolean>(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>(initialQrDataUrl || "");
-  const [verificationUrl, setVerificationUrl] = useState<string>(
-    `${getSiteUrl()}/verify/${licenseCode}`
-  );
+  // Plain link: the verify page reads the licence from the database only.
+  const verificationUrl = `${getSiteUrl()}/verify/${licenseCode}`;
 
   useEffect(() => {
-    setMounted(true);
-    const origin =
-      typeof window !== "undefined" && window.location.origin
-        ? window.location.origin
-        : getSiteUrl();
-    const params = new URLSearchParams({
-      candidate: candidateName,
-      level,
-      score: `${scorePercentage}%`,
-    });
-    const fullUrl = `${origin}/verify/${licenseCode}?${params.toString()}`;
-    setVerificationUrl(fullUrl);
-
-    if (!initialQrDataUrl) {
-      generateQrDataUrl(fullUrl, {
-        width: 320,
-        margin: 1,
-        color: { dark: "#000000", light: "#ffffff" },
+    if (initialQrDataUrl) return;
+    generateQrDataUrl(verificationUrl, {
+      width: 320,
+      margin: 1,
+      color: { dark: "#000000", light: "#ffffff" },
+    })
+      .then((url) => {
+        if (url) setQrDataUrl(url);
       })
-        .then((url) => {
-          if (url) setQrDataUrl(url);
-        })
-        .catch((err) => console.warn("Failed to generate QR in modal:", err));
-    }
-  }, [licenseCode, initialQrDataUrl]);
+      .catch((err) => console.warn("Failed to generate QR in modal:", err));
+  }, [verificationUrl, initialQrDataUrl]);
 
   const handlePrint = () => {
     if (typeof window !== "undefined") {

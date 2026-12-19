@@ -1,5 +1,6 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
@@ -28,8 +29,8 @@ async function getAuthenticatedAdmin() {
 export async function getPendingDeletionRequestsAction() {
   try {
     await getAuthenticatedAdmin();
-    // Using (prisma as any) ensures full compatibility across TypeScript language servers
-    const db = prisma as any;
+    // Using prisma ensures full compatibility across TypeScript language servers
+    const db = prisma;
     const requests = await db.deletionRequest.findMany({
       where: { status: "PENDING" },
       include: {
@@ -81,9 +82,9 @@ export async function getPendingDeletionRequestsAction() {
     }));
 
     return { success: true, data: formatted };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[Get Deletion Requests Error]:", error);
-    return { success: false, error: error.message || "Failed to fetch deletion requests." };
+    return { success: false, error: errorMessage(error) || "Failed to fetch deletion requests." };
   }
 }
 
@@ -96,6 +97,12 @@ export async function approveDeletionRequestAction(data: {
     const admin = await getAuthenticatedAdmin();
     const { requestId, userId } = data;
 
+    // Only accounts that actually asked to be deleted can be removed here.
+    const request = await prisma.deletionRequest.findUnique({ where: { id: String(requestId || "") } });
+    if (!request || request.userId !== userId || request.status !== "PENDING") {
+      return { success: false, error: "No pending deletion request matches this account." };
+    }
+
     const targetUser = await prisma.user.findUnique({
       where: { id: userId },
     });
@@ -104,7 +111,7 @@ export async function approveDeletionRequestAction(data: {
       return { success: false, error: "User record does not exist or was already removed." };
     }
 
-    if (targetUser.role === "ADMIN") {
+    if (targetUser.role === "ADMIN" || targetUser.role === "SUPER_ADMIN" || targetUser.id === admin.id) {
       return { success: false, error: "Safety Block: Cannot delete Administrator accounts via this desk." };
     }
 
@@ -120,12 +127,14 @@ export async function approveDeletionRequestAction(data: {
     const userEmail = targetUser.email || "Unknown";
 
     // Perform atomic cascade delete
-    const db = prisma as any;
+    const db = prisma;
     await prisma.$transaction([
       db.deletionRequest.deleteMany({ where: { userId } }),
       prisma.meetRegistration.deleteMany({ where: { userId } }),
       prisma.result.deleteMany({ where: { userId } }),
       prisma.emailOtp.deleteMany({ where: { email: userEmail } }),
+      // The member's own log rows (club applications, coach licences) go with the account.
+      prisma.auditLog.deleteMany({ where: { adminId: userId } }),
       prisma.user.delete({ where: { id: userId } }),
     ]);
 
@@ -148,9 +157,9 @@ export async function approveDeletionRequestAction(data: {
       success: true,
       message: `Account for ${userName} (${userEmail}) has been permanently deleted from the Federation database.`,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[Approve Deletion Error]:", error);
-    return { success: false, error: error.message || "Failed to approve account deletion." };
+    return { success: false, error: errorMessage(error) || "Failed to approve account deletion." };
   }
 }
 
@@ -162,7 +171,7 @@ export async function rejectDeletionRequestAction(data: {
   try {
     const admin = await getAuthenticatedAdmin();
     const { requestId, note } = data;
-    const db = prisma as any;
+    const db = prisma;
 
     const request = await db.deletionRequest.findUnique({
       where: { id: requestId },
@@ -198,8 +207,8 @@ export async function rejectDeletionRequestAction(data: {
       success: true,
       message: `Deletion request rejected. Athlete account for ${request.user.name} remains fully active.`,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[Reject Deletion Error]:", error);
-    return { success: false, error: error.message || "Failed to reject deletion request." };
+    return { success: false, error: errorMessage(error) || "Failed to reject deletion request." };
   }
 }

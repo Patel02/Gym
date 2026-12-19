@@ -393,7 +393,7 @@ export default function ChampionshipsView({ initialMeets }: ChampionshipsViewPro
                 <div className="rounded-3xl border border-white/10 bg-[#120402]/80 p-6 sm:p-8 backdrop-blur-xl">
                   <h4 className="font-heading text-xl font-bold uppercase text-white mb-4 flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-gym-primary" />
-                    <span>Men's Official Weight Classes</span>
+                    <span>Men&apos;s Official Weight Classes</span>
                   </h4>
                   <div className="grid grid-cols-4 gap-3">
                     {WEIGHT_DIVISIONS.men.map((wc, i) => (
@@ -407,7 +407,7 @@ export default function ChampionshipsView({ initialMeets }: ChampionshipsViewPro
                 <div className="rounded-3xl border border-white/10 bg-[#120402]/80 p-6 sm:p-8 backdrop-blur-xl">
                   <h4 className="font-heading text-xl font-bold uppercase text-white mb-4 flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                    <span>Women's Official Weight Classes</span>
+                    <span>Women&apos;s Official Weight Classes</span>
                   </h4>
                   <div className="grid grid-cols-4 gap-3">
                     {WEIGHT_DIVISIONS.women.map((wc, i) => (

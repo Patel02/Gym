@@ -1,3 +1,4 @@
+import { errorMessage } from "@/lib/utils";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -102,8 +103,8 @@ export async function POST(req: NextRequest) {
     } else if (eventType === "invoice.payment_succeeded") {
       await handleInvoicePaid(dataObject);
     }
-  } catch (err: any) {
-    console.error(`[Stripe Webhook] ❌ Handler error for ${eventType}:`, err.message);
+  } catch (err: unknown) {
+    console.error(`[Stripe Webhook] ❌ Handler error for ${eventType}:`, errorMessage(err));
     return NextResponse.json({ error: "Internal handler error" }, { status: 500 });
   }
 

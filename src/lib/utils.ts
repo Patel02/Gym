@@ -99,3 +99,19 @@ export function kgToLbs(kg: number): number {
 export function lbsToKg(lbs: number): number {
   return Math.round(lbs / 2.20462)
 }
+
+/** mm:ss for attempt / submission clocks, e.g. 60 -> "01:00", 9 -> "00:09". */
+export function formatClock(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** Readable message from anything thrown (Error, string, or other). */
+export function errorMessage(error: unknown, fallback = ""): string {
+  if (error instanceof Error) return error.message || fallback;
+  if (typeof error === "string") return error || fallback;
+  if (error && typeof error === "object" && "message" in error && typeof error.message === "string") {
+    return error.message || fallback;
+  }
+  return fallback;
+}

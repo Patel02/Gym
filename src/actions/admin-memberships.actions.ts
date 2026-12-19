@@ -1,5 +1,6 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath, revalidateTag } from "next/cache";
@@ -13,8 +14,10 @@ export interface AdminMembershipDto {
   userRole: string;
   planType: MembershipPlan;
   amountPaid: number;
-  status: string; // "ACTIVE" | "EXPIRED" | "CANCELLED"
+  status: string; // "PENDING" | "ACTIVE" | "EXPIRED" | "CANCELLED"
   cardNumber: string;
+  /** UPI / bank reference the athlete submitted, shown while payment is pending. */
+  paymentReference: string | null;
   startDate: Date;
   endDate: Date;
 }
@@ -61,14 +64,15 @@ export async function getAdminMembershipsAction(): Promise<{
       amountPaid: m.amountPaid,
       status: m.status,
       cardNumber: m.cardNumber,
+      paymentReference: m.status === "PENDING" ? m.securityHash ?? null : null,
       startDate: m.startDate,
       endDate: m.endDate,
     }));
 
     return { success: true, memberships };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to load admin memberships:", error);
-    return { success: false, error: error.message || "Failed to load memberships list." };
+    return { success: false, error: errorMessage(error) || "Failed to load memberships list." };
   }
 }
 
@@ -95,8 +99,8 @@ export async function getAthletesListForMembershipAction(): Promise<{
     });
 
     return { success: true, athletes };
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to query athletes." };
+  } catch (error: unknown) {
+    return { success: false, error: errorMessage(error) || "Failed to query athletes." };
   }
 }
 
@@ -191,9 +195,9 @@ export async function createAdminMembershipAction(data: {
       message: `Membership card ${cardNumber} issued successfully to ${user.name || user.email}.`,
       cardNumber,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to create membership:", error);
-    return { success: false, error: error.message || "Failed to create membership pass." };
+    return { success: false, error: errorMessage(error) || "Failed to create membership pass." };
   }
 }
 
@@ -219,15 +223,28 @@ export async function updateAdminMembershipAction(data: {
       return { success: false, error: "Membership record not found." };
     }
 
+    if (!["PENDING", "ACTIVE", "EXPIRED", "CANCELLED"].includes(data.status)) {
+      return { success: false, error: "Unknown membership status." };
+    }
     const updatedEndDate = new Date(data.endDate);
+    if (Number.isNaN(updatedEndDate.getTime())) {
+      return { success: false, error: "Enter a valid end date." };
+    }
+    const amount = Number(data.amountPaid);
+    if (!Number.isFinite(amount) || amount < 0) {
+      return { success: false, error: "Amount paid must be 0 or more." };
+    }
+    // Approving a pending payment starts the pass today.
+    const approvingPending = current.status === "PENDING" && data.status === "ACTIVE";
 
     const updated = await prisma.membership.update({
       where: { id: data.id },
       data: {
         planType: data.planType,
-        amountPaid: Number(data.amountPaid) || 0,
+        amountPaid: amount,
         status: data.status,
         endDate: updatedEndDate,
+        ...(approvingPending ? { startDate: new Date() } : {}),
       },
     });
 
@@ -264,9 +281,9 @@ export async function updateAdminMembershipAction(data: {
       success: true,
       message: `Membership pass ${current.cardNumber} successfully updated.`,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to update membership:", error);
-    return { success: false, error: error.message || "Failed to update membership." };
+    return { success: false, error: errorMessage(error) || "Failed to update membership." };
   }
 }
 
@@ -323,8 +340,8 @@ export async function deleteAdminMembershipAction(
       success: true,
       message: `Membership pass ${membership.cardNumber} has been permanently revoked and deleted.`,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to delete membership:", error);
-    return { success: false, error: error.message || "Failed to revoke membership." };
+    return { success: false, error: errorMessage(error) || "Failed to revoke membership." };
   }
 }

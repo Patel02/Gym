@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/lib/use-hydrated";
 import type { AthleteIdCardPayload } from "@/actions/certificate.actions";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import {
@@ -35,11 +36,11 @@ export function AthleteIdCardModal({
   isOpen,
   onClose,
 }: AthleteIdCardModalProps) {
-  const [mounted, setMounted] = useState<boolean>(false);
+  const mounted = useHydrated();
   const [isFlipped, setIsFlipped] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
 
-  const orgName = idCard.tenantOrganizationName || "Indian Powerlifting Federation";
+  const orgName = idCard.tenantOrganizationName || "WPI Association of Gujarat";
   const tagline = idCard.tenantTagline || "National Competitor Pass";
   const logoUrl = resolveBrandingLogo(idCard.tenantLogoUrl, DEFAULT_CLUB_LOGO);
   const primaryColor = idCard.primaryColor || "#e6501b";
@@ -47,9 +48,6 @@ export function AthleteIdCardModal({
   const presidentName = idCard.presidentName || "President";
   const secretaryName = idCard.secretaryName || "General Secretary";
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   if (!isOpen || !mounted) return null;
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
@@ -8,7 +9,7 @@ import {
   type IdentityCheckResult,
 } from "@/lib/identity-check";
 
-const db = prisma as any;
+const db = prisma;
 
 async function ensureWeighInMarshalAccess() {
   const session = await auth();
@@ -101,7 +102,7 @@ export async function verifyAthleteBiometricsAction(
       isProxyFlagged: false,
     };
 
-    await db.$transaction(async (tx: any) => {
+    await db.$transaction(async (tx) => {
       await tx.meetRegistration.update({
         where: { id: registrationId },
         data: {
@@ -141,9 +142,9 @@ export async function verifyAthleteBiometricsAction(
         photoUrl: referencePhoto,
       },
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Biometric verification error:", err);
-    return { success: false, error: err.message || "Could not record the identity check." };
+    return { success: false, error: errorMessage(err) || "Could not record the identity check." };
   }
 }
 
@@ -176,7 +177,7 @@ export async function flagSuspectedProxyLifterAction(
     meta.proxyFlaggedAt = new Date().toISOString();
     meta.proxyFlaggedBy = caller.name || caller.email;
 
-    await db.$transaction(async (tx: any) => {
+    await db.$transaction(async (tx) => {
       await tx.meetRegistration.update({
         where: { id: registrationId },
         data: { paymentRef: JSON.stringify(meta) },
@@ -201,8 +202,8 @@ export async function flagSuspectedProxyLifterAction(
     revalidatePath("/admin/weigh-in");
 
     return { success: true, message: "Competitor flagged for Chief Referee inspection." };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to flag competitor." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to flag competitor." };
   }
 }
 
@@ -246,7 +247,7 @@ export async function resetAthleteBiometricStateAction(
     revalidatePath("/admin/weigh-in");
 
     return { success: true, message: "Biometric record cleared. Ready for new live scan." };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to reset biometrics." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to reset biometrics." };
   }
 }

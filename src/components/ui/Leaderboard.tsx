@@ -16,37 +16,28 @@ type Athlete = {
   total: number;
 };
 
-const leaderboardData: Record<Gender, Record<string, Athlete[]>> = {
-  MEN: {
-    "83KG": [
-      { rank: 1, name: "Aarav Sharma", squat: 260, bench: 165, deadlift: 295, total: 720 },
-      { rank: 2, name: "Vikram Singh", squat: 245, bench: 155, deadlift: 280, total: 680 },
-      { rank: 3, name: "Rahul Verma", squat: 230, bench: 140, deadlift: 260, total: 630 },
-    ],
-    "93KG": [
-      { rank: 1, name: "Kabir Desai", squat: 285, bench: 180, deadlift: 315, total: 780 },
-      { rank: 2, name: "Arjun Patel", squat: 270, bench: 170, deadlift: 300, total: 740 },
-    ],
-  },
-  WOMEN: {
-    "63KG": [
-      { rank: 1, name: "Neha Gupta", squat: 160, bench: 90, deadlift: 185, total: 435 },
-      { rank: 2, name: "Pooja Reddy", squat: 145, bench: 85, deadlift: 170, total: 400 },
-    ],
-  },
-};
+export type LeaderboardData = Record<Gender, Record<string, Athlete[]>>;
 
-export default function Leaderboard() {
-  const [gender, setGender] = useState<Gender>("MEN");
-  const [weightClass, setWeightClass] = useState("83KG");
+// Best judged totals per gender + weight class, from real results only.
+export default function Leaderboard({ data }: { data?: LeaderboardData }) {
+  const leaderboardData: LeaderboardData = data ?? { MEN: {}, WOMEN: {} };
+  const firstGender: Gender = Object.keys(leaderboardData.MEN).length > 0 ? "MEN" : "WOMEN";
+  const [gender, setGender] = useState<Gender>(firstGender);
+  const [weightClassChoice, setWeightClass] = useState<string | null>(null);
 
   const availableWeightClasses = Object.keys(leaderboardData[gender]);
+  const weightClass =
+    weightClassChoice && availableWeightClasses.includes(weightClassChoice) ? weightClassChoice : availableWeightClasses[0] ?? "";
   const currentData = leaderboardData[gender][weightClass] ?? [];
 
   const handleGenderChange = (nextGender: Gender) => {
     setGender(nextGender);
-    setWeightClass(Object.keys(leaderboardData[nextGender])[0]);
+    setWeightClass(Object.keys(leaderboardData[nextGender])[0] ?? null);
   };
+
+  if (Object.keys(leaderboardData.MEN).length === 0 && Object.keys(leaderboardData.WOMEN).length === 0) {
+    return null;
+  }
 
   return (
     <section id="leaderboard" className="relative z-10 w-full border-b border-white/5 bg-gym-black py-12 md:py-16 lg:py-20">

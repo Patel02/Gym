@@ -33,9 +33,19 @@ function LoginForm() {
       window.dispatchEvent(new Event("federation_joined"));
     }
 
-    const result = await loginUser(new FormData(event.currentTarget));
-    if (result && !result.success) {
-      setError(result.error ?? "Login failed.");
+    try {
+      // On success the server action redirects, so code below only runs on failure.
+      const result = await loginUser(new FormData(event.currentTarget));
+      if (result && !result.success) {
+        setError(result.error ?? "Login failed.");
+        setLoading(false);
+      }
+    } catch (err) {
+      // Let Next.js handle its own redirect signal; anything else is a real failure.
+      if (err && typeof err === "object" && "digest" in err && String((err as { digest?: string }).digest).startsWith("NEXT_REDIRECT")) {
+        throw err;
+      }
+      setError("Could not reach the server. Check your connection and try again.");
       setLoading(false);
     }
   };
@@ -100,6 +110,7 @@ function LoginForm() {
           </div>
         </div>
         <button
+          type="submit"
           disabled={loading}
           className="flex items-center justify-center gap-2 rounded-lg bg-gym-primary px-4 py-3 font-bold uppercase tracking-widest text-black transition-colors hover:bg-orange-600 disabled:opacity-50"
         >

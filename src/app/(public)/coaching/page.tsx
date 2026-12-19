@@ -104,7 +104,7 @@ export default function CoachingDirectoryPage() {
           </h1>
 
           <p className="mt-4 max-w-2xl text-base sm:text-lg text-gray-300 leading-relaxed font-normal">
-            "YOUR GOAL. OUR GUIDANCE. YOUR TRANSFORMATION." — Coached directly by certified specialists <strong className="text-white">Akash & Tanvi</strong>.
+            &quot;YOUR GOAL. OUR GUIDANCE. YOUR TRANSFORMATION.&quot; — Coached directly by certified specialists <strong className="text-white">Akash & Tanvi</strong>.
           </p>
 
           {/* Coach Badges */}

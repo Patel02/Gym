@@ -15,7 +15,7 @@ import { getAffiliatedClubsAction } from "@/actions/club-affiliation.actions";
 import ClubDirectoryView from "@/components/clubs/ClubDirectoryView";
 
 export const metadata: Metadata = {
-  title: "Accredited Strength Clubs & Barbell Gyms Directory • Indian Powerlifting Federation",
+  title: "Accredited Strength Clubs & Barbell Gyms Directory • WPI Association of Gujarat",
   description: "Official nationwide directory of IPF-affiliated strength training gyms, certified powerlifting clubs, and Eleiko competition platform facilities across India.",
   alternates: { canonical: "/clubs" },
 };

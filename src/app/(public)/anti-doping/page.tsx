@@ -118,7 +118,7 @@ export default function AntiDopingPage() {
             </h3>
           </div>
           <p className="text-xs sm:text-sm text-gray-300 leading-relaxed max-w-3xl">
-            Under IPF and WADA rules, <strong className="text-white">Strict Liability</strong> means an athlete is solely and completely responsible for any prohibited substance, its metabolites, or markers found in their specimen. Whether the ingestion was intentional, accidental, or from a tainted over-the-counter supplement, the anti-doping violation remains the athlete's liability.
+            Under IPF and WADA rules, <strong className="text-white">Strict Liability</strong> means an athlete is solely and completely responsible for any prohibited substance, its metabolites, or markers found in their specimen. Whether the ingestion was intentional, accidental, or from a tainted over-the-counter supplement, the anti-doping violation remains the athlete&apos;s liability.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
@@ -211,7 +211,7 @@ export default function AntiDopingPage() {
               The Clean Athlete Oath
             </h3>
             <p className="text-xs sm:text-sm text-gray-300 mb-6 italic">
-              "I solemnly pledge to compete with 100% natural dedication, honor the spirit of clean sport, uphold the IPF and NADA Anti-Doping codes, and respect my competitors through truthful strength."
+              &quot;I solemnly pledge to compete with 100% natural dedication, honor the spirit of clean sport, uphold the IPF and NADA Anti-Doping codes, and respect my competitors through truthful strength.&quot;
             </p>
 
             <button

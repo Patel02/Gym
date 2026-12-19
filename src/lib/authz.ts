@@ -15,3 +15,10 @@ export async function requireUserRole(...allowedRoles: UserRole[]) {
 
   return { id: user.id, role: user.role };
 }
+
+/** Roles that may run meet operations (enrolment, weigh-in, scoring, flights). */
+export const MEET_OFFICIAL_ROLES: readonly UserRole[] = ["ADMIN", "SUPER_ADMIN", "MEET_DIRECTOR", "REFEREE"];
+
+export function isMeetOfficial(role: string | null | undefined): boolean {
+  return Boolean(role && (MEET_OFFICIAL_ROLES as readonly string[]).includes(role));
+}

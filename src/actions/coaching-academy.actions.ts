@@ -2,12 +2,11 @@
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { randomInt } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { 
   COACHING_EXAM_QUESTIONS, 
-  SEED_CERTIFIED_COACHES, 
   ISSUED_COACH_LICENSES,
   CertifiedCoachRecord 
 } from "@/data/coaching-academy-data";
@@ -119,6 +118,11 @@ export async function submitCoachCertificationExamAction(
     };
   }
 
+  // The certificate is issued to the signed-in account's own name, never to
+  // a name typed into the form (that would let anyone certify someone else).
+  const account = await prisma.user.findUnique({ where: { id: session.user.id }, select: { name: true } });
+  params = { ...params, candidateName: account?.name?.trim() || params.candidateName };
+
   try {
     let score = 0;
     const totalQuestions = COACHING_EXAM_QUESTIONS.length;
@@ -150,8 +154,8 @@ export async function submitCoachCertificationExamAction(
       : "Club Strength & Conditioning Coach";
 
     if (passed) {
-      const randomSuffix = randomInt(1000, 10000);
-      licenseCode = `IPF-COACH-2026-${randomSuffix}`;
+      // Unique, unguessable code. Not an IPF number: issued by this association.
+      licenseCode = `WPIGJ-COACH-${new Date().getFullYear()}-${randomBytes(5).toString("hex").toUpperCase()}`;
 
       ISSUED_COACH_LICENSES.set(licenseCode, {
         name: params.candidateName,
@@ -187,14 +191,7 @@ export async function submitCoachCertificationExamAction(
 
     revalidatePath("/coaching/academy");
 
-    const searchParams = new URLSearchParams({
-      candidate: params.candidateName,
-      level: params.level,
-      score: `${percentage}%`,
-    });
-    const verificationUrl = licenseCode
-      ? `${getSiteUrl()}/verify/${licenseCode}?${searchParams.toString()}`
-      : undefined;
+    const verificationUrl = licenseCode ? `${getSiteUrl()}/verify/${licenseCode}` : undefined;
     let qrDataUrl: string | undefined = undefined;
     if (verificationUrl) {
       try {
@@ -247,32 +244,71 @@ export async function verifyCoachLicenseAction(licenseCode: string): Promise<{
   const parsed = z.string().trim().min(1).max(64).safeParse(licenseCode);
   if (!parsed.success) return { verified: false };
 
-  const found = SEED_CERTIFIED_COACHES.find(
-    (c) => c.licenseCode.toLowerCase() === parsed.data.toLowerCase()
-  );
-
-  if (found) {
-    return { verified: true, coach: found };
+  // Only licences actually issued (recorded in the audit log) verify.
+  const issuedLog = await prisma.auditLog.findFirst({
+    where: { entityType: "CoachCredential", entityId: parsed.data.toUpperCase() },
+    orderBy: { timestamp: "desc" },
+  });
+  let issued: { candidate?: string; level?: "LEVEL_1" | "LEVEL_2"; levelTitle?: string; ratificationDate?: string } | null = null;
+  try {
+    issued = issuedLog?.details ? JSON.parse(issuedLog.details) : null;
+  } catch {
+    issued = null;
   }
-
-  const issued = ISSUED_COACH_LICENSES.get(parsed.data.toUpperCase());
-  if (!issued) return { verified: false };
+  if (!issued?.candidate) return { verified: false };
 
   return {
     verified: true,
     coach: {
       id: parsed.data.toUpperCase(),
-      name: issued.name,
-      level: issued.level,
-      levelTitle: issued.levelTitle,
+      name: issued.candidate,
+      level: issued.level || "LEVEL_1",
+      levelTitle: issued.levelTitle || "",
       licenseCode: parsed.data.toUpperCase(),
-      state: "National Accreditation Pool",
-      city: "National Secretariat",
-      clubAffiliation: "A&T High-Performance Barbell Academy",
-      verifiedYear: new Date(issued.ratificationDate).getFullYear(),
+      state: "Gujarat",
+      city: "",
+      clubAffiliation: "",
+      verifiedYear: new Date(issued.ratificationDate || Date.now()).getFullYear(),
       specialization: "Powerlifting Coaching",
       coachedAthletesCount: 0,
       contactWhatsApp: "",
     },
   };
+}
+
+/** Public directory: only coach licences actually issued on this site. */
+export async function listCertifiedCoachesAction(): Promise<CertifiedCoachRecord[]> {
+  const logs = await prisma.auditLog.findMany({
+    where: { entityType: "CoachCredential", action: "COACH_LICENSE_ACCREDITED" },
+    orderBy: { timestamp: "desc" },
+    take: 500,
+  });
+  const seen = new Set<string>();
+  const coaches: CertifiedCoachRecord[] = [];
+  for (const log of logs) {
+    if (!log.entityId || seen.has(log.entityId)) continue;
+    seen.add(log.entityId);
+    let d: { candidate?: string; level?: "LEVEL_1" | "LEVEL_2"; levelTitle?: string; ratificationDate?: string } = {};
+    try {
+      d = log.details ? JSON.parse(log.details) : {};
+    } catch {
+      continue;
+    }
+    if (!d.candidate) continue;
+    coaches.push({
+      id: log.entityId,
+      name: d.candidate,
+      level: d.level || "LEVEL_1",
+      levelTitle: d.levelTitle || "",
+      licenseCode: log.entityId,
+      state: "Gujarat",
+      city: "",
+      clubAffiliation: "",
+      verifiedYear: new Date(d.ratificationDate || log.timestamp).getFullYear(),
+      specialization: "Powerlifting Coaching",
+      coachedAthletesCount: 0,
+      contactWhatsApp: "",
+    });
+  }
+  return coaches;
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { writeSiteContent } from "@/lib/site-content";
@@ -89,8 +90,8 @@ export async function saveFacilityDataAction(data: FacilityData) {
       message: "Facility and passes data successfully published live to website!",
       data,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to save facility data:", error);
-    return { success: false, error: error.message || "Failed to persist facility data." };
+    return { success: false, error: errorMessage(error) || "Failed to persist facility data." };
   }
 }

@@ -16,21 +16,18 @@ import {
   Trophy, 
   Users 
 } from "lucide-react";
+import { readSiteContent } from "@/lib/site-content";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
-import fs from "fs/promises";
-import path from "path";
 
 export const revalidate = 30;
 
-const EVENTS_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-events.json");
-
 async function getEventsSummary() {
   try {
-    const data = await fs.readFile(EVENTS_FILE_PATH, "utf-8");
-    const parsed = JSON.parse(data);
+    // Read through the CMS store (database first) so admin edits show everywhere.
+    const parsed = await readSiteContent<any>("events", { events: [], announcements: [] });
     const events = parsed.events || [];
     return {
       total: events.length,
@@ -100,7 +97,7 @@ const getCachedAdminDashboardData = unstable_cache(
 
 export default async function AdminDashboardPage() {
   const session = await auth();
-  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "SUPER_ADMIN") {
+  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "SUPER_ADMIN" && session?.user?.role !== "MEET_DIRECTOR") {
     redirect("/dashboard");
   }
 
@@ -493,7 +490,7 @@ export default async function AdminDashboardPage() {
                   Public Counter Stats
                 </h3>
                 <p className="text-xs text-gray-300 leading-relaxed">
-                  Update live homepage statistics: 10,000+ registered athletes, 900+ international medals, 50+ years of heritage, and 37 affiliated states.
+                  Set the numbers shown on the homepage. Leave empty to show live counts from the database.
                 </p>
               </div>
 

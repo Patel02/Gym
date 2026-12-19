@@ -1,4 +1,8 @@
-import "dotenv/config";
+import { config as loadEnv } from "dotenv";
+
+// Same order as Next.js and prisma.config.ts: .env.local first, then .env.
+loadEnv({ path: ".env.local", quiet: true });
+loadEnv({ quiet: true });
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";

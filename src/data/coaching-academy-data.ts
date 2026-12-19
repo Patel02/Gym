@@ -347,78 +347,8 @@ export interface CertifiedCoachRecord {
   contactWhatsApp: string;
 }
 
-export const SEED_CERTIFIED_COACHES: CertifiedCoachRecord[] = [
-  {
-    id: "coach-01",
-    name: "Akash Sharma",
-    level: "LEVEL_2",
-    levelTitle: "National High-Performance Coach & Master Tutor",
-    licenseCode: "IPF-COACH-2026-0001",
-    state: "Maharashtra",
-    city: "Mumbai",
-    clubAffiliation: "A&T Fitness & Nutrition Barbell Academy",
-    verifiedYear: 2026,
-    specialization: "National Peaking & SBD Biomechanics",
-    coachedAthletesCount: 48,
-    contactWhatsApp: "917043951377"
-  },
-  {
-    id: "coach-02",
-    name: "Tanvi Patel",
-    level: "LEVEL_2",
-    levelTitle: "National High-Performance Coach & Clinical Nutrition Director",
-    licenseCode: "IPF-COACH-2026-0002",
-    state: "Maharashtra",
-    city: "Mumbai",
-    clubAffiliation: "A&T Fitness & Nutrition Barbell Academy",
-    verifiedYear: 2026,
-    specialization: "Meet-Day Water Refeed & Women's Powerlifting",
-    coachedAthletesCount: 39,
-    contactWhatsApp: "917043951377"
-  },
-  {
-    id: "coach-03",
-    name: "Gurpreet Singh Sandhu",
-    level: "LEVEL_2",
-    levelTitle: "National Championship Technical Coach",
-    licenseCode: "IPF-COACH-2026-0045",
-    state: "Punjab",
-    city: "Ludhiana",
-    clubAffiliation: "Punjab Barbell Guild",
-    verifiedYear: 2026,
-    specialization: "Heavy Squat & Deadlift Loading",
-    coachedAthletesCount: 22,
-    contactWhatsApp: "917043951377"
-  },
-  {
-    id: "coach-04",
-    name: "Deepak Nambiar",
-    level: "LEVEL_1",
-    levelTitle: "Club Strength Coach",
-    licenseCode: "IPF-COACH-2026-0112",
-    state: "Kerala",
-    city: "Kochi",
-    clubAffiliation: "Malabar Iron Academy",
-    verifiedYear: 2026,
-    specialization: "Intermediate Linear Periodization & RPE Calibration",
-    coachedAthletesCount: 14,
-    contactWhatsApp: "917043951377"
-  },
-  {
-    id: "coach-05",
-    name: "Meenakshi Sundaram",
-    level: "LEVEL_1",
-    levelTitle: "Club Strength Coach",
-    licenseCode: "IPF-COACH-2026-0119",
-    state: "Tamil Nadu",
-    city: "Chennai",
-    clubAffiliation: "Chennai Barbell Society",
-    verifiedYear: 2026,
-    specialization: "Bench Press Arch Mechanics & Platform Warm-Ups",
-    coachedAthletesCount: 11,
-    contactWhatsApp: "917043951377"
-  }
-];
+// Real licences live in the database (see listCertifiedCoachesAction). No demo coaches.
+export const SEED_CERTIFIED_COACHES: CertifiedCoachRecord[] = [];
 
 export interface IssuedCoachCredential {
   name: string;

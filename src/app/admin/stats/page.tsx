@@ -8,12 +8,7 @@ import { redirect } from "next/navigation";
 
 export const revalidate = 30;
 
-const DEFAULT_STATS = [
-  { id: "years", value: "50", suffix: "+", label: "Years of Heritage" },
-  { id: "athletes", value: "10,000", suffix: "+", label: "Registered Athletes" },
-  { id: "medals", value: "900", suffix: "+", label: "International Medals" },
-  { id: "states", value: "37", suffix: "+", label: "Affiliated State Units" }
-];
+const DEFAULT_STATS: { id: string; value: string; suffix: string; label: string }[] = [];
 
 const getCachedStats = unstable_cache(
   async () => readSiteContent("stats", DEFAULT_STATS),

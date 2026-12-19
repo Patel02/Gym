@@ -440,7 +440,7 @@ export default function CoachingPlans() {
               </div>
 
               <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 max-w-md text-xs text-amber-200">
-                <strong>Important Note:</strong> We provide fitness, nutrition, and lifestyle guidance alongside your physician's counsel. <em>No medical treatment or disease-cure claims.</em>
+                <strong>Important Note:</strong> We provide fitness, nutrition, and lifestyle guidance alongside your physician&apos;s counsel. <em>No medical treatment or disease-cure claims.</em>
               </div>
             </div>
 
@@ -497,7 +497,7 @@ export default function CoachingPlans() {
               Structured Methodology
             </div>
             <h3 className="font-heading text-2xl sm:text-3xl font-bold uppercase text-white">
-              Every Client's 8-Step Transformation Journey
+              Every Client&apos;s 8-Step Transformation Journey
             </h3>
           </div>
 

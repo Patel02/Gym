@@ -1,6 +1,10 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
+import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { consumeRateLimit } from "@/lib/rate-limit";
+import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { STATE_ASSOCIATIONS, StateAssociation, StateZone } from "@/data/federation-states";
 
@@ -233,7 +237,7 @@ export async function getAffiliatedClubsAction(filters?: ClubFilterParams): Prom
   availableStates: string[];
 }> {
   try {
-    const db = prisma as any;
+    const db = prisma;
     
     // Fetch DB clubs if present
     const dbClubs = await db.club.findMany({
@@ -242,7 +246,8 @@ export async function getAffiliatedClubsAction(filters?: ClubFilterParams): Prom
       },
     });
 
-    let combinedList: AffiliatedClub[] = [...DEFAULT_ACCREDITED_CLUBS];
+    // Only clubs the association has actually recorded; no placeholder list.
+    const combinedList: AffiliatedClub[] = [];
 
     // Merge any clubs created in DB that aren't in default list
     for (const dbc of dbClubs) {
@@ -258,7 +263,7 @@ export async function getAffiliatedClubsAction(filters?: ClubFilterParams): Prom
           address: `Affiliated Club Grounds, ${dbc.state}`,
           headCoach: "State Certified Technical Director",
           contactPhone: "+91 7043951377",
-          contactEmail: `club-${dbc.id.slice(-4)}@powerliftingindia.net`,
+          contactEmail: "",
           platformsCount: 3,
           equipmentRating: "IPF_APPROVED_COMBO",
           isAccredited: true,
@@ -365,48 +370,69 @@ export async function applyClubAccreditationAction(
   input: ClubApplicationInput
 ): Promise<ClubApplicationResponse> {
   try {
-    if (!input.clubName || !input.state || !input.headCoach || !input.coachPhone) {
+    // Applications come from a signed-in account so they can be followed up
+    // and can't be used to spam or overwrite club records anonymously.
+    const session = await auth();
+    if (!session?.user?.id) {
+      return { success: false, message: "Please sign in to submit a club accreditation application." };
+    }
+    const throttle = await consumeRateLimit({
+      scope: "club-application",
+      identifier: session.user.id,
+      limit: 5,
+      windowMs: 24 * 60 * 60 * 1000,
+    });
+    if (!throttle.allowed) {
+      return { success: false, message: "Too many applications today. Please try again tomorrow." };
+    }
+
+    const clean = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+    const clubName = clean(input.clubName, 120);
+    const state = clean(input.state, 60);
+    const headCoach = clean(input.headCoach, 100);
+    const coachPhone = clean(input.coachPhone, 20);
+    if (!clubName || !state || !headCoach || !coachPhone) {
       return {
         success: false,
         message: "Please fill in all mandatory fields (Club Name, State, Head Coach, Phone).",
       };
     }
+    if (!/^[+\d][\d\s-]{7,19}$/.test(coachPhone)) {
+      return { success: false, message: "Please enter a valid coach phone number." };
+    }
 
-    const db = prisma as any;
-    const refCode = `CLUB-APP-2026-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+    const refCode = `CLUB-APP-${new Date().getFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
 
-    // Upsert into prisma.club if not exists
-    await db.club.upsert({
-      where: { name: input.clubName.trim() },
-      update: {
-        state: input.state,
-      },
-      create: {
-        name: input.clubName.trim(),
-        state: input.state,
+    // The application is recorded for review. Existing club records are never
+    // changed by an application; admins approve and edit clubs themselves.
+    await prisma.auditLog.create({
+      data: {
+        adminId: session.user.id,
+        action: "CLUB_ACCREDITATION_APPLICATION",
+        entityType: "CLUB",
+        entityId: refCode,
+        details: JSON.stringify({
+          clubName,
+          state,
+          city: clean(input.city, 80),
+          fullAddress: clean(input.fullAddress, 300),
+          headCoach,
+          coachPhone,
+          coachEmail: clean(input.coachEmail, 120),
+          platformsCount: Number(input.platformsCount) || 0,
+          equipmentSpecs: clean(input.equipmentSpecs, 500),
+          currentMembers: Number(input.currentMembers) || 0,
+          gstOrRegistration: clean(input.gstOrRegistration, 60),
+        }),
       },
     });
-
-    // Create Audit Log
-    try {
-      await db.auditLog.create({
-        data: {
-          action: "CLUB_ACCREDITATION_APPLICATION",
-          entityType: "CLUB",
-          entityId: refCode,
-          details: `Application submitted for ${input.clubName} in ${input.state}. Coach: ${input.headCoach} (${input.coachPhone})`,
-        },
-      });
-    } catch {
-      // Audit log non-blocking
-    }
 
     revalidatePath("/about/governance");
     revalidatePath("/clubs");
 
     return {
       success: true,
-      message: "Accreditation application successfully received by the National Technical Directorate!",
+      message: "Application received. The association will review it and contact the head coach.",
       referenceId: refCode,
       data: {
         clubName: input.clubName,
@@ -416,11 +442,11 @@ export async function applyClubAccreditationAction(
         submittedAt: new Date().toISOString(),
       },
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[applyClubAccreditationAction] Error:", error);
     return {
       success: false,
-      message: error?.message || "Failed to submit club accreditation application. Please try again.",
+      message: errorMessage(error) || "Failed to submit club accreditation application. Please try again.",
     };
   }
 }

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- standalone CommonJS helper script */
 const sharp = require('sharp');
 const fs = require('fs');
 const path = require('path');

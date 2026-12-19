@@ -1,4 +1,5 @@
 import { generateQrDataUrl } from "@/lib/qr-generator";
+import { ORG } from "@/lib/org";
 import { prisma } from "@/lib/prisma";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import {
@@ -28,7 +29,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { PageNavigation } from "@/components/ui/PageNavigation";
-import { SEED_CERTIFIED_COACHES, ISSUED_COACH_LICENSES } from "@/data/coaching-academy-data";
+import { ISSUED_COACH_LICENSES } from "@/data/coaching-academy-data";
 import { getSiteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +43,7 @@ type VerifyPageProps = {
 export async function generateMetadata({ params }: VerifyPageProps): Promise<Metadata> {
   const { code } = await params;
   return {
-    title: `Credential Verification #${code} | Indian Powerlifting Federation`,
+    title: `Credential Verification #${code} | WPI Association of Gujarat`,
     description: `Official public verification registry for IPF ratified competition certificates and athlete digital ID cards.`,
     alternates: { canonical: `/verify/${code}` },
   };
@@ -54,16 +55,12 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
   // Credentials are verified ONLY from the database. URL query parameters are
   // ignored: anyone can type them, so they must never appear as "verified".
   void sp;
-  const db = prisma as any;
+  const db = prisma;
 
   // CASE A: COACH ACCREDITATION LICENSE VERIFICATION (IPF-COACH-...)
-  if (code.toUpperCase().startsWith("IPF-COACH-")) {
-    const seedCoach = SEED_CERTIFIED_COACHES.find(
-      (c) => c.licenseCode.toUpperCase() === code.toUpperCase()
-    );
+  if (code.toUpperCase().startsWith("IPF-COACH-") || code.toUpperCase().startsWith("WPIGJ-COACH-")) {
     const memoryCoach = ISSUED_COACH_LICENSES.get(code.toUpperCase()) || ISSUED_COACH_LICENSES.get(code);
 
-    void seedCoach; // demo data, never shown as a real licence
     let foundInRegistry = Boolean(memoryCoach);
     let candidateName = memoryCoach?.name || "";
     let level = memoryCoach?.level || "LEVEL_2";
@@ -81,7 +78,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
     try {
       // Fast query with 2s fallback timeout to prevent any connection lag from blocking UI
       const auditLogPromise = db.auditLog.findFirst({
-        where: { entityType: "CoachCredential", entityId: code },
+        where: { entityType: "CoachCredential", entityId: code.toUpperCase() },
         orderBy: { timestamp: "desc" },
       });
       const timeoutPromise = new Promise((resolve) => setTimeout(() => resolve(null), 1800));
@@ -172,7 +169,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
           />
           <CredentialField
             label="Governing Body"
-            value="Indian Powerlifting Federation (Estd. 1975)"
+            value={ORG.name}
           />
           <CredentialField
             label="Anti-Doping Strict Liability"
@@ -202,7 +199,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
                 Permanent National Registry Record
               </div>
               <div className="text-[11px] text-gray-400">
-                Ratified under official Indian Powerlifting Federation Coaching Constitution.
+                Issued by the association after its online coaching theory exam.
               </div>
             </div>
           </div>
@@ -269,7 +266,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
         : "State Category 2 Technical Referee";
 
     const stateAffiliation = refereeProfile?.stateAffiliation || "Gujarat State Powerlifting Association";
-    const orgName = activeBranding?.organizationName || "Indian Powerlifting Federation";
+    const orgName = activeBranding?.organizationName || "WPI Association of Gujarat";
     const isActive = refereeProfile.isActive && new Date(refereeProfile.licenseValidUntil) > new Date();
 
     const qrDataUrl = await generateQrDataUrl(`${getSiteUrl()}/verify/${code}`, {
@@ -380,7 +377,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
     const custodyLog = await db.auditLog
       .findFirst({
         where: { action: "DCO_CHAIN_OF_CUSTODY_BLOCK_SEALED", entityId: code },
-        orderBy: { createdAt: "desc" },
+        orderBy: { timestamp: "desc" },
       })
       .catch(() => null);
     let custody: Record<string, unknown> | null = null;
@@ -748,7 +745,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
             <div className="rounded-xl bg-white/5 p-3">
               <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">CLASS</div>
               <div className="font-heading text-lg font-bold text-white mt-1">
-                {meta.declaredWeightClass || meetRegistration.user.profile?.weightClass?.replace("WC_", "") || "83"} KG
+                {String(meta.declaredWeightClass || meetRegistration.user.profile?.weightClass?.replace("WC_", "").replace("_PLUS", "+") || "—").replace(/\s*KG$/i, "")} KG
               </div>
             </div>
             <div className="rounded-xl bg-white/5 p-3">
@@ -857,7 +854,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
         <span>
           {activeBranding?.organizationName
             ? `${activeBranding.organizationName} • Ratified Certificate`
-            : "Official IPF Competition Certificate • Ratified"}
+            : "Competition Certificate"}
         </span>
       </div>
 
@@ -928,7 +925,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
         />
         <CredentialField
           label="Ratified Federation / Body"
-          value={activeBranding?.organizationName || "Indian Powerlifting Federation"}
+          value={activeBranding?.organizationName || "WPI Association of Gujarat"}
           valueClass="text-gym-primary"
         />
         <CredentialField
@@ -1030,7 +1027,7 @@ function VerificationShell({ children }: { children: React.ReactNode }) {
             </div>
             <div className="text-left">
               <div className="font-heading text-xs font-bold uppercase tracking-wider text-white">
-                Indian Powerlifting Federation
+                WPI Association of Gujarat
               </div>
               <div className="text-[8px] font-bold uppercase tracking-widest text-gym-primary">
                 National Credential Verification Registry

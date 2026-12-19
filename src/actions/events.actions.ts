@@ -1,10 +1,13 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { readSiteContent, writeSiteContent } from "@/lib/site-content";
 import { revalidatePath, revalidateTag } from "next/cache";
 import type { MeetItem, AnnouncementItem } from "@/components/admin/EventsManager";
+import { parseMeetStartDate } from "@/lib/meet-dates";
+import { ensureAdminSubscription } from "@/lib/subscription";
 
 export async function saveFederationEventsAction(
   events: MeetItem[],
@@ -12,7 +15,7 @@ export async function saveFederationEventsAction(
 ) {
   const session = await auth();
 
-  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "SUPER_ADMIN") {
+  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "SUPER_ADMIN" && session?.user?.role !== "MEET_DIRECTOR") {
     return { success: false, error: "Unauthorized. Admin credentials required." };
   }
 
@@ -20,8 +23,17 @@ export async function saveFederationEventsAction(
     return { success: false, error: "Invalid events list." };
   }
 
+  // Every meet needs a real start date: it drives countdowns, ordering,
+  // registration windows and ticket codes.
+  const undated = events.filter((ev) => !parseMeetStartDate(ev.startDate, ev.dates));
+  if (undated.length > 0) {
+    return {
+      success: false,
+      error: `Set a start date for: ${undated.map((ev) => ev.title || ev.id).join(", ")}.`,
+    };
+  }
+
   // ── SaaS Subscription & Monthly Quota Guard ──
-  const { ensureAdminSubscription } = await import("./subscription.actions");
   const sub = await ensureAdminSubscription(session.user.id);
   const now = new Date();
 
@@ -36,15 +48,8 @@ export async function saveFederationEventsAction(
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth();
   const currentMonthEventsCount = events.filter((ev) => {
-    // MeetItem uses `dates` (string like "15-17 Jan 2026") — extract year from it
-    if (!ev.dates) return false;
-    const rawDate = ev.dates.trim();
-    const d = new Date(rawDate);
-    if (!isNaN(d.getTime())) {
-      return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
-    }
-    // Fallback: check if the current year appears in the dates string
-    return rawDate.includes(String(currentYear));
+    const d = parseMeetStartDate(ev.startDate, ev.dates);
+    return Boolean(d && d.getUTCFullYear() === currentYear && d.getUTCMonth() === currentMonth);
   }).length;
 
   const totalAllowed = (sub.monthlyEventQuota || 4) + (sub.extraEventCredits || 0);
@@ -64,9 +69,10 @@ export async function saveFederationEventsAction(
       existingAnnouncements = currentData.announcements || [];
     }
 
-    // Tag events with tenant details
+    // Tag events with tenant details. daysLeft is never stored: it is computed on read.
     const enrichedEvents = events.map((ev) => ({
       ...ev,
+      daysLeft: 0,
       tenantId: ev.tenantId || session.user.id,
       organizationName: ev.organizationName || sub.organizationName || "State Powerlifting Association",
     }));
@@ -82,10 +88,13 @@ export async function saveFederationEventsAction(
     try {
       for (const ev of enrichedEvents) {
         const numericFee = parseFloat((ev.entryFee || "0").replace(/[^0-9.]/g, "")) || 0;
+        const meetDate = parseMeetStartDate(ev.startDate, ev.dates) as Date;
         await prisma.event.upsert({
           where: { id: ev.id },
           update: {
             title: ev.title,
+            date: meetDate,
+            registrationClose: meetDate,
             location: `${ev.city || "National"}, ${ev.venue || "Arena"}`,
             status: ev.status,
             entryFee: numericFee,
@@ -94,12 +103,12 @@ export async function saveFederationEventsAction(
           create: {
             id: ev.id,
             title: ev.title,
-            date: new Date(),
+            date: meetDate,
             location: `${ev.city || "National"}, ${ev.venue || "Arena"}`,
             status: ev.status,
             entryFee: numericFee,
             registrationOpen: new Date(),
-            registrationClose: new Date(Date.now() + 45 * 24 * 60 * 60 * 1000),
+            registrationClose: meetDate,
             maxAthletes: 120,
             meetDirector: ev.organizationName || sub.organizationName || "Federation Technical Committee",
           },
@@ -140,8 +149,8 @@ export async function saveFederationEventsAction(
       events: payload.events,
       announcements: payload.announcements
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to save federation events:", error);
-    return { success: false, error: error.message || "Failed to persist events." };
+    return { success: false, error: errorMessage(error) || "Failed to persist events." };
   }
 }

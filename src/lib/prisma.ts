@@ -9,7 +9,18 @@ if (!connectionString) {
 }
 
 const databaseUrl = new URL(connectionString)
+// Respect sslmode from the URL. Local databases (and sslmode=disable) connect
+// without TLS; hosted databases (Supabase, Neon, RDS...) use TLS.
+const sslMode = (databaseUrl.searchParams.get('sslmode') || '').toLowerCase()
 databaseUrl.searchParams.delete('sslmode')
+const isLocalHost = ['localhost', '127.0.0.1', '::1'].includes(databaseUrl.hostname)
+const useSsl = sslMode ? sslMode !== 'disable' : !isLocalHost
+// Supabase's pooler certificate is not in Node's default CA store, so certificate
+// verification is opt-in. Set DATABASE_SSL_REJECT_UNAUTHORIZED=true when your
+// provider's CA is trusted (or provide it via NODE_EXTRA_CA_CERTS).
+const sslOptions = useSsl
+  ? { rejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED === 'true' }
+  : false
 
 if (
   process.env.NODE_ENV === 'production' &&
@@ -34,7 +45,7 @@ const pool =
   globalForPrisma.pool ??
   new Pool({
     connectionString: databaseUrl.toString(),
-    ssl: { rejectUnauthorized: false },
+    ssl: sslOptions,
     max: poolMax,
     idleTimeoutMillis: 10000,
     connectionTimeoutMillis: 8000,

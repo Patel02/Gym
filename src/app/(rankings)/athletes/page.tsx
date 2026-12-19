@@ -1,3 +1,4 @@
+import { errorMessage } from "@/lib/utils";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
@@ -24,83 +25,10 @@ export default async function AthletesDirectoryPage() {
       },
       orderBy: { name: "asc" },
     });
-  } catch (err: any) {
-    console.warn("Could not query athletes directory from database, using fallback:", err?.message || err);
-    // Graceful offline fallback with Gujarat state athletes
-    athletes = [
-      {
-        id: "ath-rakesh-patel",
-        name: "Patel Rakesh",
-        email: "rakesh.patel@wpi-gujarat.org",
-        role: "MEMBER",
-        profile: {
-          weightClass: "WC_83",
-          gender: "MALE",
-          club: { name: "Baroda Barbell Club", state: "Gujarat" },
-        },
-        memberships: [{ id: "mem-01", status: "ACTIVE" }],
-      },
-      {
-        id: "ath-amar-patel",
-        name: "Patel Amar",
-        email: "amar.patel@wpi-gujarat.org",
-        role: "MEMBER",
-        profile: {
-          weightClass: "WC_83",
-          gender: "MALE",
-          club: { name: "Surat Powerlifting Academy", state: "Gujarat" },
-        },
-        memberships: [{ id: "mem-02", status: "ACTIVE" }],
-      },
-      {
-        id: "ath-priya-sharma",
-        name: "Priya Sharma",
-        email: "priya.sharma@wpi-gujarat.org",
-        role: "MEMBER",
-        profile: {
-          weightClass: "WC_63",
-          gender: "FEMALE",
-          club: { name: "Ahmedabad Iron Guild", state: "Gujarat" },
-        },
-        memberships: [{ id: "mem-03", status: "ACTIVE" }],
-      },
-      {
-        id: "ath-aryan-mehta",
-        name: "Aryan Mehta",
-        email: "aryan.mehta@wpi-gujarat.org",
-        role: "MEMBER",
-        profile: {
-          weightClass: "WC_74",
-          gender: "MALE",
-          club: { name: "Rajkot Barbell Foundry", state: "Gujarat" },
-        },
-        memberships: [{ id: "mem-04", status: "ACTIVE" }],
-      },
-      {
-        id: "ath-neha-joshi",
-        name: "Neha Joshi",
-        email: "neha.joshi@wpi-gujarat.org",
-        role: "MEMBER",
-        profile: {
-          weightClass: "WC_57",
-          gender: "FEMALE",
-          club: { name: "Kutch Strength Sanctuary", state: "Gujarat" },
-        },
-        memberships: [{ id: "mem-05", status: "ACTIVE" }],
-      },
-      {
-        id: "ath-bhavin-vyas",
-        name: "Bhavin Vyas",
-        email: "bhavin.vyas@wpi-gujarat.org",
-        role: "MEMBER",
-        profile: {
-          weightClass: "WC_93",
-          gender: "MALE",
-          club: { name: "Gandhinagar Barbell Club", state: "Gujarat" },
-        },
-        memberships: [{ id: "mem-06", status: "ACTIVE" }],
-      },
-    ];
+  } catch (err: unknown) {
+    // Never show invented athletes or records: let the error page explain.
+    console.error("Database query failed:", errorMessage(err));
+    throw err;
   }
 
   return (

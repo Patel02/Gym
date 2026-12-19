@@ -270,7 +270,7 @@ export function AthleteCompetitionHistory({
           <div className="rounded-xl border border-white/10 bg-[#0c0301] p-3 text-center">
             <div className="flex items-center justify-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400">
               <Medal className="h-3.5 w-3.5 text-amber-400" />
-              <span>Current Rank</span>
+              <span>Class Placing</span>
             </div>
             <div className="mt-1 font-heading text-2xl font-bold text-amber-400 flex items-center justify-center gap-1">
               {activeComp.rank === 1 ? (
@@ -285,8 +285,10 @@ export function AthleteCompetitionHistory({
                 <span className="rounded bg-amber-700/20 px-2 py-0.5 text-amber-600 font-black">
                   🥉 #3 BRONZE
                 </span>
-              ) : (
+              ) : activeComp.rank > 0 ? (
                 <span>#{activeComp.rank}</span>
+              ) : (
+                <span className="text-gray-400 text-base">No total yet</span>
               )}
             </div>
           </div>
@@ -530,7 +532,7 @@ export function AthleteCompetitionHistory({
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-heading text-sm font-bold uppercase tracking-wider text-white">
-                      Official IPF Competition Certificate
+                      Competition Certificate
                     </span>
                     <span className="rounded-full border border-amber-500/40 bg-amber-500/20 px-2 py-0.5 text-[9px] font-semibold uppercase text-amber-300">
                       QR Verified

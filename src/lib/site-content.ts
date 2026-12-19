@@ -1,6 +1,7 @@
 import fs from "fs/promises";
 import path from "path";
 import { prisma } from "@/lib/prisma";
+import { withComputedDaysLeft } from "@/lib/meet-dates";
 
 export type SiteContentKey = "about" | "stats" | "facility" | "services" | "events";
 
@@ -21,6 +22,23 @@ function getSiteContentSlug(key: SiteContentKey): string {
  * falling back to the bundled src/data/*.json file or provided default.
  */
 export async function readSiteContent<T>(key: SiteContentKey, fallbackDefault: T): Promise<T> {
+  return hydrate(key, await readSiteContentRaw(key, fallbackDefault));
+}
+
+// Meets: "days left" is always computed from the start date, never stored.
+function hydrate<T>(key: SiteContentKey, data: T): T {
+  if (key !== "events" || !data || typeof data !== "object") return data;
+  const record = data as { events?: unknown };
+  if (!Array.isArray(record.events)) return data;
+  return {
+    ...data,
+    events: record.events.map((ev) =>
+      ev && typeof ev === "object" ? withComputedDaysLeft(ev as { startDate?: string; dates?: string }) : ev,
+    ),
+  } as T;
+}
+
+async function readSiteContentRaw<T>(key: SiteContentKey, fallbackDefault: T): Promise<T> {
   try {
     const record = await prisma.news.findUnique({
       where: { slug: getSiteContentSlug(key) },
@@ -69,18 +87,4 @@ export async function writeSiteContent<T>(key: SiteContentKey, data: T): Promise
     },
   });
 
-  // Best-effort local dev mirror only; serverless production deployments have a read-only FS.
-  if (process.env.NODE_ENV !== "production") {
-    try {
-      const targetDir = path.join(process.cwd(), "src", "data");
-      await fs.mkdir(/*turbopackIgnore: true*/ targetDir, { recursive: true });
-      await fs.writeFile(
-        /*turbopackIgnore: true*/ path.join(targetDir, SITE_CONTENT_FILENAMES[key]),
-        serialized,
-        "utf-8"
-      );
-    } catch {
-      // Ignore EROFS / EACCES on read-only serverless filesystems
-    }
-  }
 }

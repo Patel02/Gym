@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage as getErrorMessage } from "@/lib/utils";
 import { useState } from "react";
 import { 
   Award, 
@@ -168,8 +169,8 @@ export default function AboutEditor({ initialData }: { initialData: AboutData })
 
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 4000);
-    } catch (err: any) {
-      setErrorMessage(err.message || "An error occurred while saving.");
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err) || "An error occurred while saving.");
     } finally {
       setIsSaving(false);
     }

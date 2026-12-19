@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage } from "@/lib/utils";
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { 
@@ -86,8 +87,8 @@ export default function ClubAccreditationModal({
       } else {
         setErrorMsg(res.message || "Failed to submit application.");
       }
-    } catch (err: any) {
-      setErrorMsg(err?.message || "An unexpected error occurred.");
+    } catch (err: unknown) {
+      setErrorMsg(errorMessage(err) || "An unexpected error occurred.");
     } finally {
       setIsSubmitting(false);
     }
@@ -365,7 +366,7 @@ export default function ClubAccreditationModal({
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-300 flex items-start gap-2">
               <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5" />
               <span>
-                By submitting, the club declares 100% adherence to the Indian Powerlifting Federation Code of Ethics and zero tolerance for prohibited substances (WADA/NADA).
+                By submitting, the club declares 100% adherence to the WPI Association of Gujarat Code of Ethics and zero tolerance for prohibited substances (WADA/NADA).
               </span>
             </div>
 

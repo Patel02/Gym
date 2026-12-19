@@ -1,5 +1,6 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import bcrypt from "bcryptjs";
@@ -119,15 +120,21 @@ export async function getSuperAdminDashboardDataAction() {
       recentAuditLogs,
       availablePermissions: ALL_PERMISSIONS,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       success: false,
-      error: err.message || "Failed to load Super Admin dashboard data.",
+      error: errorMessage(err) || "Failed to load Super Admin dashboard data.",
     };
   }
 }
 
 // 2. Create a new Admin account
+const STAFF_ROLES = new Set(["ADMIN", "MEET_DIRECTOR"]);
+/** Admin-desk actions only ever touch staff accounts, never members or referees. */
+function isStaffTarget(role: string) {
+  return STAFF_ROLES.has(role);
+}
+
 export async function createAdminAction(data: {
   name: string;
   email: string;
@@ -179,6 +186,8 @@ export async function createAdminAction(data: {
         role: targetRole,
         permissions,
         isActive: true,
+        // The super admin picked this password; the new admin must replace it.
+        mustChangePassword: true,
       },
       select: {
         id: true,
@@ -199,7 +208,7 @@ export async function createAdminAction(data: {
         action: "CREATE_ADMIN",
         entityType: "User",
         entityId: newAdmin.id,
-        details: `Super Admin created ${targetRole}: ${name} (${email}, Phone: ${phone || "None"}) with permissions: ${data.permissions.join(", ") || "None"}`,
+        details: `Super Admin created ${targetRole}: ${name} (${email}, Phone: ${phone || "None"}) with permissions: ${permissions.join(", ") || "None"}`,
       },
     });
 
@@ -209,8 +218,8 @@ export async function createAdminAction(data: {
       message: `Admin account '${email}' created successfully!`,
       admin: newAdmin,
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Error creating admin account." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Error creating admin account." };
   }
 }
 
@@ -236,6 +245,9 @@ export async function updateAdminPermissionsAction(data: {
     // Guard: Cannot alter Super Admin through this action
     if (targetUser.role === "SUPER_ADMIN" && targetUser.id !== superAdmin.id) {
       return { success: false, error: "Cannot alter Super Admin via this action." };
+    }
+    if (targetUser.role !== "SUPER_ADMIN" && !isStaffTarget(targetUser.role)) {
+      return { success: false, error: "This account is not an admin. Use Create Admin to add staff." };
     }
 
     const updatedRole = targetUser.role === "SUPER_ADMIN" 
@@ -279,15 +291,15 @@ export async function updateAdminPermissionsAction(data: {
         action: "UPDATE_ADMIN_PERMISSIONS",
         entityType: "User",
         entityId: targetUser.id,
-        details: `Updated info for ${updated.name} (${updated.email}, Phone: ${newPhone ?? "Unchanged"}): ${data.permissions.join(", ") || "None"}`,
+        details: `Updated info for ${updated.name} (${updated.email}, Phone: ${newPhone ?? "Unchanged"}): ${sanitizedPermissions.join(", ") || "None"}`,
       },
     });
 
     revalidatePath("/super-admin");
     revalidatePath("/admin");
     return { success: true, message: "Admin profile and permissions updated successfully." };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Error updating permissions." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Error updating permissions." };
   }
 }
 
@@ -306,6 +318,9 @@ export async function toggleAdminStatusAction(adminId: string, shouldBeActive: b
 
     if (targetUser.role === "SUPER_ADMIN") {
       return { success: false, error: "Root Super Admin account cannot be suspended." };
+    }
+    if (!isStaffTarget(targetUser.role)) {
+      return { success: false, error: "Only admin accounts can be suspended here." };
     }
 
     await prisma.user.update({
@@ -329,8 +344,8 @@ export async function toggleAdminStatusAction(adminId: string, shouldBeActive: b
       message: `Admin account has been ${shouldBeActive ? "reactivated" : "suspended"}.`,
       isActive: shouldBeActive,
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Error changing admin status." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Error changing admin status." };
   }
 }
 
@@ -364,12 +379,15 @@ export async function resetAdminPasswordAction(adminId: string, newPassword: str
     if (targetUser.role === "SUPER_ADMIN" && targetUser.id !== superAdmin.id) {
       return { success: false, error: "Cannot reset Super Admin password via this method." };
     }
+    if (targetUser.role !== "SUPER_ADMIN" && !isStaffTarget(targetUser.role)) {
+      return { success: false, error: "Only admin passwords can be reset here." };
+    }
 
     const hashedPassword = await bcrypt.hash(parsed.data.newPassword, 12);
 
     await prisma.user.update({
       where: { id: adminId },
-      data: { password: hashedPassword },
+      data: { password: hashedPassword, mustChangePassword: targetUser.id !== superAdmin.id },
     });
 
     await prisma.auditLog.create({
@@ -386,8 +404,8 @@ export async function resetAdminPasswordAction(adminId: string, newPassword: str
       success: true,
       message: `Password for ${targetUser.email} has been updated successfully.`,
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Error resetting password." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Error resetting password." };
   }
 }
 
@@ -408,12 +426,15 @@ export async function deleteAdminAction(adminId: string) {
       return { success: false, error: "Security Violation: Root Super Admin account cannot be deleted." };
     }
 
-    // Demote to MEMBER or delete
-    // To preserve athlete history if they were also an athlete, we demote to MEMBER and clear admin permissions,
-    // or delete if they are purely an admin. Let's delete user or demote to MEMBER.
-    // Let's delete or demote:
-    await prisma.user.delete({
+    if (!isStaffTarget(targetUser.role)) {
+      return { success: false, error: "Only admin accounts can be removed here." };
+    }
+
+    // Admin access is revoked, not the row: the audit trail references this
+    // account, and a hard delete would fail (or erase who did what).
+    await prisma.user.update({
       where: { id: adminId },
+      data: { role: "MEMBER", permissions: [], isActive: false },
     });
 
     await prisma.auditLog.create({
@@ -422,14 +443,14 @@ export async function deleteAdminAction(adminId: string) {
         action: "DELETE_ADMIN",
         entityType: "User",
         entityId: adminId,
-        details: `Super Admin deleted admin account: ${targetUser.name} (${targetUser.email})`,
+        details: `Super Admin revoked admin access and deactivated: ${targetUser.name} (${targetUser.email})`,
       },
     });
 
     revalidatePath("/super-admin");
-    return { success: true, message: `Admin account '${targetUser.email}' removed permanently.` };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Error deleting admin account." };
+    return { success: true, message: `Admin access for '${targetUser.email}' was revoked and the account deactivated.` };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Error deleting admin account." };
   }
 }
 
@@ -517,8 +538,8 @@ export async function updateSuperAdminOwnCredentialsAction(data: {
 
     revalidatePath("/super-admin");
     return { success: true, message: "Super Admin credentials and phone updated successfully!" };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to update credentials." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to update credentials." };
   }
 }
 
@@ -584,8 +605,8 @@ export async function updateAnyUserPhoneBySuperAdminAction(data: {
       success: true,
       message: `Phone number for ${target.name} updated to ${sanitizedPhone || "Cleared"}!`,
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to update phone number." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to update phone number." };
   }
 }
 
@@ -637,8 +658,8 @@ export async function searchAllSystemUsersForPhoneAction(query: string) {
     });
 
     return { success: true, users };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to search users." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to search users." };
   }
 }
 
@@ -832,8 +853,8 @@ export async function getSuperAdminSubscriptionsDataAction() {
         totalTenants: allAdmins.length,
       },
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to load subscription data." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to load subscription data." };
   }
 }
 
@@ -926,8 +947,8 @@ export async function assignPlanToAdminAction(data: {
       success: true,
       message: `Plan ${data.planType} successfully assigned to ${targetUser.email}! Valid until ${endDate.toLocaleDateString()}.`,
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to assign plan." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to assign plan." };
   }
 }
 
@@ -993,8 +1014,8 @@ export async function superAdminApprovePaymentUtrAction(data: {
       success: true,
       message: `Payment UTR approved! ${sub.organizationName} is now ACTIVE until ${newEndDate.toLocaleDateString()}.`,
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to approve payment." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to approve payment." };
   }
 }
 
@@ -1030,8 +1051,8 @@ export async function superAdminRejectPaymentUtrAction(subscriptionId: string, r
     revalidatePath("/super-admin");
     revalidatePath("/admin/subscription");
     return { success: true, message: "Payment UTR rejected and status set to Expired." };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to reject UTR." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to reject UTR." };
   }
 }
 
@@ -1076,7 +1097,7 @@ export async function superAdminExtendThirtyDaysAction(subscriptionId: string) {
       success: true,
       message: `Extended 30 days for ${sub.organizationName}! New expiry: ${newEndDate.toLocaleDateString()}`,
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to extend subscription." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to extend subscription." };
   }
 }

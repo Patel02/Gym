@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "OBS Livestream Lower-Third Overlay | Indian Powerlifting Federation",
+  title: "OBS Livestream Lower-Third Overlay | WPI Association of Gujarat",
   description:
     "Official IPF Livestream Lower-Third Overlay for OBS Studio and vMix. Broadcast-grade real-time attempt card, timer bar, and 3-referee light popups with transparent background.",
   alternates: { canonical: "/live/overlay" },
@@ -43,7 +43,7 @@ export default async function StreamOverlayPage({ searchParams }: OverlayPagePro
             whiteCount: 3,
           },
           results: [],
-          spectatorCount: 0,
+          spectatorCount: null,
           lastUpdatedIso: new Date().toISOString(),
         };
 

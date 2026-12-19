@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { 
   Users, 
@@ -13,7 +13,8 @@ import {
   CheckCircle2
 } from "lucide-react";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
-import { SEED_CERTIFIED_COACHES, CertifiedCoachRecord } from "@/data/coaching-academy-data";
+import type { CertifiedCoachRecord } from "@/data/coaching-academy-data";
+import { listCertifiedCoachesAction } from "@/actions/coaching-academy.actions";
 import CoachLicensePassModal from "./CoachLicensePassModal";
 
 export default function CertifiedCoachesDirectory() {
@@ -21,7 +22,18 @@ export default function CertifiedCoachesDirectory() {
   const [levelFilter, setLevelFilter] = useState<"ALL" | "LEVEL_1" | "LEVEL_2">("ALL");
   const [selectedCoach, setSelectedCoach] = useState<CertifiedCoachRecord | null>(null);
 
-  const coaches = SEED_CERTIFIED_COACHES.filter((c) => {
+  const [allCoaches, setAllCoaches] = useState<CertifiedCoachRecord[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    listCertifiedCoachesAction()
+      .then((list) => alive && setAllCoaches(list))
+      .catch(() => alive && setAllCoaches([]));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const coaches = (allCoaches ?? []).filter((c) => {
     const matchesLevel = levelFilter === "ALL" || c.level === levelFilter;
     const query = search.toLowerCase().trim();
     if (!query) return matchesLevel;
@@ -108,6 +120,13 @@ export default function CertifiedCoachesDirectory() {
       </div>
 
       {/* ── Coaches Roster Cards ── */}
+      {allCoaches !== null && coaches.length === 0 && (
+        <div className="rounded-2xl border border-white/10 bg-black/40 p-8 text-center text-sm text-gray-400">
+          {allCoaches.length === 0
+            ? "No coach licences have been issued yet. Licences appear here once a coach passes the certification exam."
+            : "No coaches match your search."}
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {coaches.map((coach) => (
           <motion.div

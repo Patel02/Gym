@@ -159,6 +159,7 @@ export default function MembershipsManager({
             amountPaid: Number(formData.amountPaid),
             status: formData.status,
             cardNumber: res.cardNumber || `FED-2026-${Date.now().toString().slice(-5)}`,
+            paymentReference: null,
             startDate: startDateObj,
             endDate: endDateObj,
           },
@@ -309,6 +310,7 @@ export default function MembershipsManager({
             className="rounded-xl border border-white/10 bg-[#160402] px-3 py-2.5 text-xs font-bold text-gray-300 focus:border-emerald-500 focus:outline-none"
           >
             <option value="ALL">All Statuses</option>
+            <option value="PENDING">Pending Payment</option>
             <option value="ACTIVE">Active Passes</option>
             <option value="EXPIRED">Expired</option>
             <option value="CANCELLED">Cancelled</option>
@@ -417,6 +419,9 @@ export default function MembershipsManager({
                           )}
                           {isExpired && m.status === "ACTIVE" ? "EXPIRED" : m.status}
                         </span>
+                        {m.status === "PENDING" && m.paymentReference && (
+                          <div className="mt-1 font-mono text-[10px] text-gray-400">UTR: {m.paymentReference}</div>
+                        )}
                       </td>
 
                       {/* Amount Paid */}
@@ -643,6 +648,7 @@ export default function MembershipsManager({
                     onChange={(e) => setEditFormData({ ...editFormData, status: e.target.value })}
                     className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white focus:border-emerald-500 focus:outline-none"
                   >
+                    <option value="PENDING">PENDING (awaiting payment check)</option>
                     <option value="ACTIVE">ACTIVE</option>
                     <option value="EXPIRED">EXPIRED</option>
                     <option value="CANCELLED">CANCELLED</option>

@@ -61,7 +61,7 @@ export function AthleteActiveRegistrations({
           </div>
           <h4 className="font-heading text-sm font-bold uppercase text-white">No Active Championship Registrations</h4>
           <p className="text-xs text-gray-400 max-w-md mx-auto mt-1 mb-4">
-            You haven't entered any upcoming national or zonal powerlifting meets yet.
+            You haven&apos;t entered any upcoming national or zonal powerlifting meets yet.
           </p>
           <Link
             href="/championships"

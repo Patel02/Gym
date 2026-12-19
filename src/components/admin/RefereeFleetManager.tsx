@@ -360,8 +360,8 @@ export default function RefereeFleetManager({
         </div>
 
         <div className="flex items-center gap-3 shrink-0 flex-wrap">
-          {totalOfficials === 0 && (
-            <button
+          {totalOfficials === 0 && process.env.NEXT_PUBLIC_ENABLE_DEMO_TOOLS === "true" && (
+              <button
               onClick={handleSeedReferees}
               disabled={isPending}
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/15 transition-all cursor-pointer"

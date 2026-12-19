@@ -516,7 +516,7 @@ export function RefereeRulebookQuickMatrix() {
                   3. Controlled Ground Return
                 </span>
                 <p className="text-[11px] text-zinc-300 leading-snug">
-                  Lifter must wait for Chief Referee's audible "Down!" and downward hand signal, returning bar with both hands in control without dropping or dumping.
+                  Lifter must wait for Chief Referee&apos;s audible &quot;Down!&quot; and downward hand signal, returning bar with both hands in control without dropping or dumping.
                 </p>
               </div>
             </div>

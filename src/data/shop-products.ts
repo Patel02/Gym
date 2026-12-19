@@ -103,7 +103,7 @@ export const SHOP_PRODUCTS: ShopProduct[] = [
   // ── 2. COMPETITION APPAREL ──
   {
     id: "prod-official-singlet",
-    name: "Indian Powerlifting Federation Official Team India Singlet",
+    name: "WPI Gujarat Competition Singlet",
     category: "COMPETITION_APPAREL",
     categoryLabel: "Competition Apparel",
     priceInr: 3299,
@@ -111,7 +111,7 @@ export const SHOP_PRODUCTS: ShopProduct[] = [
     ipfApproved: true,
     tag: "Mandatory Platform Uniform",
     shortDescription: "Official IPF-compliant one-piece lifting suit with four-way stretch compression and non-slip silicone leg bands.",
-    fullDescription: "Designed to meet all international specifications: non-supportive single-ply polyester/spandex blend, torso-conforming cut that clearly displays hip crease and knee joint for referee inspection. Features the official Indian Powerlifting Federation gold insignia crest.",
+    fullDescription: "Designed to meet all international specifications: non-supportive single-ply polyester/spandex blend, torso-conforming cut that clearly displays hip crease and knee joint for referee inspection. Features the official WPI Association of Gujarat gold insignia crest.",
     specifications: {
       "Fabric": "82% Breathable Polyester, 18% Elastane High-Tension Spandex",
       "Leg Inseam": "Mid-thigh compliant (Does not touch knee sleeves)",
@@ -259,7 +259,7 @@ export const SHOP_PRODUCTS: ShopProduct[] = [
   },
   {
     id: "prod-gold-crest-pin",
-    name: "Indian Powerlifting Federation Ratified Gold Crest Lapel Pin",
+    name: "WPI Gujarat Lapel Pin",
     category: "TECHNICAL_ACCESSORIES",
     categoryLabel: "Technical Accessories",
     priceInr: 499,
@@ -267,7 +267,7 @@ export const SHOP_PRODUCTS: ShopProduct[] = [
     ipfApproved: true,
     tag: "Collector Edition",
     shortDescription: "24K Gold-plated die-cast federation emblem pin for blazers, gym bags, and referee uniforms.",
-    fullDescription: "Official ratified insignia marking participation in Indian Powerlifting Federation sanctioned championships. Features double butterfly clutch backing and polished enamel finish.",
+    fullDescription: "Association lapel pin. Features double butterfly clutch backing and polished enamel finish.",
     specifications: {
       "Plating": "24K Gold electroplate with hand-filled black enamel",
       "Diameter": "30 mm",

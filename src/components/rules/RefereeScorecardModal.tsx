@@ -1,5 +1,7 @@
 "use client";
 
+import { useHydrated } from "@/lib/use-hydrated";
+import { getSiteUrl } from "@/lib/site";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { refereeAudio } from "@/lib/referee-audio";
@@ -38,26 +40,16 @@ export default function RefereeScorecardModal({
   totalCases,
   onRetakeExam,
 }: RefereeScorecardModalProps) {
-  const [mounted, setMounted] = useState(false);
-  const [candidateName, setCandidateName] = useState("Official Technical Trainee");
-  const [credentialId, setCredentialId] = useState("");
-  const [examDate, setExamDate] = useState("");
+  const mounted = useHydrated();
+  const [examDate] = useState(() =>
+    new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" }),
+  );
 
   const correctCount = results.filter((r) => r.isCorrect).length;
   const scorePercent = Math.round((correctCount / totalCases) * 100);
   const isPassed = scorePercent >= 80;
 
   useEffect(() => {
-    setMounted(true);
-    // Generate unique credential code on load
-    const randomSuffix = Math.random().toString(36).substring(2, 7).toUpperCase();
-    setCredentialId(`IPF-REF-2026-${randomSuffix}`);
-    setExamDate(new Date().toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "long",
-      year: "numeric"
-    }));
-
     if (isPassed) {
       refereeAudio.playSuccessFanfare();
     }
@@ -66,12 +58,10 @@ export default function RefereeScorecardModal({
   // Pre-filled WhatsApp Share
   const handleWhatsAppShare = () => {
     const text = encodeURIComponent(
-      `🏛️ *INDIAN POWERLIFTING FEDERATION — TECHNICAL REFEREE CERTIFICATION*\n\n` +
-      `Candidate: *${candidateName}*\n` +
-      `Score: *${correctCount}/${totalCases} (${scorePercent}%)* — ${isPassed ? "✅ PASSED (Category 2 Official)" : "⚠️ Re-Examination Required"}\n` +
-      `Credential ID: *${credentialId}*\n\n` +
-      `Test your powerlifting platform judging skills on the official simulator here:\n` +
-      `https://atfitnesspowerlifting.com/rules/referee-exam`
+      `🏋️ Referee practice quiz result\n\n` +
+      `Score: *${correctCount}/${totalCases} (${scorePercent}%)*\n\n` +
+      `Practice only — not a referee licence. Try it here:\n` +
+      `${getSiteUrl()}/rules/referee-exam`
     );
     window.open(`https://wa.me/?text=${text}`, "_blank");
   };
@@ -146,7 +136,7 @@ export default function RefereeScorecardModal({
               : "bg-red-500/15 border-red-500/40 text-red-400 shadow-[0_0_20px_rgba(239,68,68,0.3)]"
           }`}>
             <Award className="w-4 h-4" />
-            <span>{isPassed ? "OFFICIAL ACCREDITATION PASSED" : "RE-EXAMINATION RECOMMENDED"}</span>
+            <span>{isPassed ? "PRACTICE QUIZ PASSED" : "KEEP PRACTISING"}</span>
           </div>
 
           <h2 className="font-heading text-3xl sm:text-4xl font-black uppercase tracking-tight text-white">
@@ -154,8 +144,8 @@ export default function RefereeScorecardModal({
           </h2>
           <p className="text-xs sm:text-sm text-gray-300 max-w-md mx-auto mt-2">
             {isPassed 
-              ? "Congratulations! You have satisfied the 80% passing threshold required for IPF Category 2 National Technical Official status."
-              : "The official IPF referee passing score is 80%+. Review the missed rule infractions below and retake the platform trial."
+              ? "Well done — you scored 80% or more on this practice quiz. Referee licences are only issued by the association after an official exam and clinic."
+              : "Aim for 80% or more. Review the missed calls below and try again."
             }
           </p>
         </div>
@@ -190,78 +180,8 @@ export default function RefereeScorecardModal({
           </div>
         </div>
 
-        {/* Official Credential Certificate Pass (Only shown if passed) */}
-        {isPassed && (
-          <div className="mb-8 rounded-2xl border-2 border-yellow-500/40 bg-gradient-to-b from-[#241505] via-[#150a03] to-black p-5 sm:p-7 shadow-[0_0_30px_rgba(234,179,8,0.2)] relative z-10">
-            {/* Corner Filigrees */}
-            <div className="absolute top-2 left-2 text-yellow-500/40 font-mono text-xs">╔══</div>
-            <div className="absolute top-2 right-2 text-yellow-500/40 font-mono text-xs">══╗</div>
-            <div className="absolute bottom-2 left-2 text-yellow-500/40 font-mono text-xs">╚══</div>
-            <div className="absolute bottom-2 right-2 text-yellow-500/40 font-mono text-xs">══╝</div>
-
-            <div className="text-center mb-5 border-b border-yellow-500/20 pb-4">
-              <span className="text-[9px] font-semibold uppercase tracking-[0.25em] text-yellow-400 block mb-1">
-                INDIAN POWERLIFTING FEDERATION • ESTD. 1975
-              </span>
-              <h4 className="font-heading text-lg sm:text-xl font-bold uppercase tracking-wider text-white">
-                Technical Referee Trainee Credential
-              </h4>
-              <span className="text-[10px] font-mono text-yellow-500 font-bold">
-                RATIFIED ACCREDITATION PASS • {credentialId}
-              </span>
-            </div>
-
-            {/* Candidate Name Input */}
-            <div className="mb-4">
-              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
-                Candidate Name on Certificate:
-              </label>
-              <input
-                type="text"
-                value={candidateName}
-                onChange={(e) => setCandidateName(e.target.value)}
-                placeholder="Enter Your Full Name"
-                className="w-full bg-black/60 border border-yellow-500/30 rounded-xl px-4 py-2.5 text-sm font-heading font-bold uppercase text-yellow-300 focus:outline-none focus:border-yellow-400"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 text-xs text-gray-300 mb-4 bg-black/40 p-3.5 rounded-xl border border-white/5">
-              <div>
-                <span className="text-[9px] text-gray-400 uppercase font-bold block">Status:</span>
-                <span className="font-bold text-emerald-400 flex items-center gap-1 mt-0.5">
-                  <ShieldCheck className="w-3.5 h-3.5" /> Category 2 Trainee
-                </span>
-              </div>
-              <div>
-                <span className="text-[9px] text-gray-400 uppercase font-bold block">Exam Date:</span>
-                <span className="font-mono text-white mt-0.5 block">{examDate}</span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between border-t border-yellow-500/20 pt-4 text-[10px] text-gray-400">
-              <div className="flex flex-col">
-                <span className="font-bold text-white uppercase">Coach Akash & Coach Tanvi</span>
-                <span>National Technical Directors</span>
-              </div>
-              <div className="rounded-full border border-yellow-500/40 bg-yellow-500/10 px-3 py-1 text-yellow-400 font-black tracking-widest text-[9px]">
-                OFFICIALLY RATIFIED
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Action Buttons */}
         <div className="no-print flex flex-col sm:flex-row items-center gap-3 relative z-10">
-          {isPassed && (
-            <button
-              type="button"
-              onClick={handlePrint}
-              className="w-full sm:w-1/3 flex items-center justify-center gap-2 rounded-full border border-yellow-500/40 bg-yellow-500/20 hover:bg-yellow-500/30 px-4 py-3 text-xs font-bold uppercase tracking-wider text-yellow-300 transition-all cursor-pointer shadow-md"
-            >
-              <Printer className="w-4 h-4" />
-              <span>Print Pass</span>
-            </button>
-          )}
 
           <button
             type="button"

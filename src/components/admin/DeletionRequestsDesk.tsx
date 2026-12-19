@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage } from "@/lib/utils";
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -77,8 +78,8 @@ export default function DeletionRequestsDesk({ initialRequests }: DeletionReques
         text: `Account for ${req.user.name} (${req.user.email}) was permanently deleted.`,
       });
       router.refresh();
-    } catch (err: any) {
-      setNotice({ type: "error", text: err.message || "Failed to approve deletion." });
+    } catch (err: unknown) {
+      setNotice({ type: "error", text: errorMessage(err) || "Failed to approve deletion." });
     } finally {
       setProcessingId(null);
     }
@@ -105,8 +106,8 @@ export default function DeletionRequestsDesk({ initialRequests }: DeletionReques
         text: `Deletion request rejected. Athlete account for ${req.user.name} preserved.`,
       });
       router.refresh();
-    } catch (err: any) {
-      setNotice({ type: "error", text: err.message || "Failed to reject request." });
+    } catch (err: unknown) {
+      setNotice({ type: "error", text: errorMessage(err) || "Failed to reject request." });
     } finally {
       setProcessingId(null);
     }

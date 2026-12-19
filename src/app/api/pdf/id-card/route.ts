@@ -66,7 +66,9 @@ export async function GET(req: NextRequest) {
           requester.role === "ADMIN" ||
           requester.role === "SUPER_ADMIN"),
     );
-    if ((requester && !mayViewPrivateData) || ((membershipId || userId) && !mayViewPrivateData)) {
+    // The ID card PDF holds the member's photo and details: only the member
+    // and admins may download it. (The public /verify page shows a safe summary.)
+    if (!mayViewPrivateData) {
       return NextResponse.json({ error: "You cannot access another member's ID card." }, { status: 403 });
     }
 

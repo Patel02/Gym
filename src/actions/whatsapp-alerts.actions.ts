@@ -1,5 +1,6 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
@@ -178,14 +179,14 @@ export async function dispatchLifterQueueAlertAction(
       waUrl,
       coachWaUrl,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Failed to dispatch WhatsApp alert:", err);
     return {
       success: false,
       method: "MANUAL_WA_ME",
       messageText: "",
       waUrl: generateFreeWhatsAppLink(data.phoneNumber, "WPI Alert: Please report to platform staging area."),
-      error: err.message || "Failed to dispatch alert.",
+      error: errorMessage(err) || "Failed to dispatch alert.",
     };
   }
 }
@@ -251,9 +252,9 @@ export async function updateLifterContactAction(data: {
       success: true,
       message: "Contact phone numbers saved successfully for live call room alerts.",
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Failed to update contact:", err);
-    return { success: false, error: err.message || "Could not save contact numbers." };
+    return { success: false, error: errorMessage(err) || "Could not save contact numbers." };
   }
 }
 
@@ -279,8 +280,8 @@ export async function getWhatsappAlertLogsAction(meetId?: string): Promise<{
     });
 
     return { success: true, logs };
-  } catch (err: any) {
-    return { success: false, logs: [], error: err.message || "Failed to load logs." };
+  } catch (err: unknown) {
+    return { success: false, logs: [], error: errorMessage(err) || "Failed to load logs." };
   }
 }
 
@@ -396,8 +397,8 @@ export async function saveWhatsappSaaSConfigAction(data: {
         data.isAutoDispatchEnabled ? "⚡ Automatic Twilio Dispatch (with Free Fallback)" : "📲 1-Click Free Manual Fallback"
       }`,
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to save configuration." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to save configuration." };
   }
 }
 
@@ -465,13 +466,13 @@ export async function testSendWhatsappAlertAction(data: {
       method: res.method,
       error: res.error,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       success: false,
       message: "Test dispatch failed",
       waUrl: "",
       method: "MANUAL_WA_ME",
-      error: err.message || "Unexpected error during test dispatch.",
+      error: errorMessage(err) || "Unexpected error during test dispatch.",
     };
   }
 }

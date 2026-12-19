@@ -1,5 +1,6 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
@@ -45,8 +46,8 @@ export async function getAdminProfile() {
         updatedAt: admin.updatedAt.toISOString(),
       },
     };
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to retrieve profile." };
+  } catch (error: unknown) {
+    return { success: false, error: errorMessage(error) || "Failed to retrieve profile." };
   }
 }
 
@@ -104,9 +105,9 @@ export async function updateAdminProfileAction(data: { name: string; email: stri
         image: updated.image,
       },
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[Profile Update Error]:", error);
-    return { success: false, error: error.message || "Failed to update profile." };
+    return { success: false, error: errorMessage(error) || "Failed to update profile." };
   }
 }
 
@@ -152,9 +153,9 @@ export async function deleteAdminPhotoAction() {
       success: true,
       message: "Profile photo removed successfully! Default emblem restored.",
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[Delete Photo Error]:", error);
-    return { success: false, error: error.message || "Failed to delete profile photo." };
+    return { success: false, error: errorMessage(error) || "Failed to delete profile photo." };
   }
 }
 
@@ -399,8 +400,8 @@ export async function deleteAdminAccountAction(data: {
       success: true,
       message: "Admin account has been permanently deleted.",
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[Delete Admin Error]:", error);
-    return { success: false, error: error.message || "Failed to delete account." };
+    return { success: false, error: errorMessage(error) || "Failed to delete account." };
   }
 }

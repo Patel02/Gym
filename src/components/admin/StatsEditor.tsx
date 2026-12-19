@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage as getErrorMessage } from "@/lib/utils";
 import { useState } from "react";
 import { Check, Loader2, RotateCcw, Save, Sparkles, TrendingUp } from "lucide-react";
 import Link from "next/link";
@@ -11,12 +12,7 @@ interface StatItem {
   label: string;
 }
 
-const DEFAULT_STATS: StatItem[] = [
-  { id: "years", value: "50", suffix: "+", label: "Years of Heritage" },
-  { id: "athletes", value: "10,000", suffix: "+", label: "Registered Athletes" },
-  { id: "medals", value: "900", suffix: "+", label: "International Medals" },
-  { id: "states", value: "37", suffix: "+", label: "Affiliated State Units" }
-];
+const DEFAULT_STATS: StatItem[] = [];
 
 export function StatsEditor({ initialStats }: { initialStats: StatItem[] }) {
   const [stats, setStats] = useState<StatItem[]>(
@@ -53,8 +49,8 @@ export function StatsEditor({ initialStats }: { initialStats: StatItem[] }) {
 
       setSavedMessage("Public Federation Stats updated successfully!");
       setTimeout(() => setSavedMessage(null), 4000);
-    } catch (err: any) {
-      setErrorMessage(err.message || "An error occurred while saving.");
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err) || "An error occurred while saving.");
     } finally {
       setIsSaving(false);
     }

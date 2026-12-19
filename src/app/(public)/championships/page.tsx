@@ -7,7 +7,7 @@ import type { MeetItem } from "@/components/admin/EventsManager";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "National Championships 2026 | Indian Powerlifting Federation",
+  title: "National Championships 2026 | WPI Association of Gujarat",
   description: "Official IPF-sanctioned National Powerlifting Championships 2026 calendar, weight classes, divisions, MQT qualifying totals, and WhatsApp entry registration.",
   alternates: { canonical: "/championships" },
 };

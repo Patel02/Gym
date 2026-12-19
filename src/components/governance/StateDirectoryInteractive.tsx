@@ -156,7 +156,7 @@ export default function StateDirectoryInteractive() {
         </div>
         {searchQuery && (
           <div>
-            Filtered by: <span className="text-gym-primary">"{searchQuery}"</span>
+            Filtered by: <span className="text-gym-primary">&quot;{searchQuery}&quot;</span>
           </div>
         )}
       </div>
@@ -167,7 +167,7 @@ export default function StateDirectoryInteractive() {
           <Landmark className="h-10 w-10 text-gray-500 mx-auto mb-3" />
           <h3 className="font-heading text-lg font-bold text-white uppercase">No State Unit Found</h3>
           <p className="text-xs text-gray-400 mt-1 max-w-md mx-auto">
-            No state associations matched your search query "{searchQuery}". Try searching for another state or reset your zone filter.
+            No state associations matched your search query &quot;{searchQuery}&quot;. Try searching for another state or reset your zone filter.
           </p>
           <button
             onClick={() => {

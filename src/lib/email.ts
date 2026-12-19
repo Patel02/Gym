@@ -72,7 +72,14 @@ export async function sendTransactionalEmail(input: {
   const isResendSandbox = Boolean(fromResend?.toLowerCase().includes("onboarding@resend.dev"));
 
   if (!hasResend && !smtpConfig) {
-    throw new Error("Resend email delivery is not configured.");
+    // Local development without an email provider: print the message to the
+    // server console (e.g. to read a registration OTP). Never in production.
+    if (process.env.NODE_ENV !== "production") {
+      const text = parsed.data.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      console.info(`[email:dev] to=${parsed.data.to} subject="${parsed.data.subject}"\n${text}`);
+      return "dev-console";
+    }
+    throw new Error("Email delivery is not configured (set RESEND_* or SMTP_*).");
   }
 
   // Skip Resend sandbox sender when SMTP is available so external recipient emails succeed immediately

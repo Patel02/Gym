@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "OBS Livestream Lower-Third Overlay | Indian Powerlifting Federation",
+  title: "OBS Livestream Lower-Third Overlay | WPI Association of Gujarat",
   description:
     "Broadcast-grade real-time lower-third overlay and referee HUD for OBS Studio and vMix with transparent background.",
 };

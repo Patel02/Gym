@@ -1,12 +1,11 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
+import { readSiteContent } from "@/lib/site-content";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { ensureAdminSubscription } from "@/lib/subscription";
 import { revalidatePath } from "next/cache";
-import fs from "fs/promises";
-import path from "path";
-
-const EVENTS_FILE_PATH = path.join(process.cwd(), "src", "data", "federation-events.json");
 
 export type PlanType = "MONTHLY" | "SIX_MONTH" | "YEARLY";
 
@@ -56,8 +55,8 @@ async function countEventsInCurrentMonth(): Promise<number> {
 
   // 1. Check JSON file events
   try {
-    const data = await fs.readFile(EVENTS_FILE_PATH, "utf-8");
-    const parsed = JSON.parse(data);
+    // Read through the CMS store (database first) so admin edits show everywhere.
+    const parsed = await readSiteContent<any>("events", { events: [], announcements: [] });
     const events = parsed.events || [];
     for (const ev of events) {
       if (ev.date) {
@@ -93,44 +92,6 @@ async function countEventsInCurrentMonth(): Promise<number> {
   return totalThisMonth;
 }
 
-/**
- * Ensures that the admin has an active or valid subscription record.
- * Automatically marks subscription as EXPIRED if current date exceeds endDate.
- */
-export async function ensureAdminSubscription(userId: string) {
-  let sub = await prisma.federationSubscription.findUnique({
-    where: { userId },
-  });
-
-  const now = new Date();
-
-  if (!sub) {
-    // Create default active starter subscription (1 Month duration, 4 events quota)
-    const startDate = new Date();
-    const endDate = new Date(startDate.getTime() + 30 * 24 * 60 * 60 * 1000);
-    sub = await prisma.federationSubscription.create({
-      data: {
-        userId,
-        organizationName: "State Powerlifting Association",
-        planType: "MONTHLY",
-        status: "ACTIVE",
-        startDate,
-        endDate,
-        monthlyEventQuota: 4,
-        extraEventCredits: 0,
-        pricePaid: 2999,
-      },
-    });
-  } else if (sub.status === "ACTIVE" && new Date(sub.endDate) < now) {
-    // Automatically transition to EXPIRED
-    sub = await prisma.federationSubscription.update({
-      where: { id: sub.id },
-      data: { status: "EXPIRED" },
-    });
-  }
-
-  return sub;
-}
 
 /**
  * Tenant Action: Get comprehensive subscription status and event quota metrics
@@ -203,9 +164,9 @@ export async function getAdminSubscriptionStatusAction(): Promise<{
         },
       },
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Error fetching subscription status:", err);
-    return { success: false, error: err.message || "Failed to load subscription details" };
+    return { success: false, error: errorMessage(err) || "Failed to load subscription details" };
   }
 }
 
@@ -277,9 +238,9 @@ export async function requestReactivationAction({
       success: true,
       message: "Reactivation request submitted successfully. Awaiting platform owner manual verification & approval.",
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Reactivation request error:", err);
-    return { success: false, error: err.message || "Failed to submit reactivation request." };
+    return { success: false, error: errorMessage(err) || "Failed to submit reactivation request." };
   }
 }
 
@@ -331,8 +292,8 @@ export async function requestExtraEventCreditsAction({
       success: true,
       message: `Request for +${credits} extra event slots submitted with reference UTR: ${paymentUtr}. Platform owner will credit shortly!`,
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to submit extra credit request." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to submit extra credit request." };
   }
 }
 
@@ -472,9 +433,9 @@ export async function superAdminListAllSubscriptionsAction() {
         },
       },
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Super Admin subscriptions list error:", err);
-    return { success: false, error: err.message || "Failed to load SaaS roster." };
+    return { success: false, error: errorMessage(err) || "Failed to load SaaS roster." };
   }
 }
 
@@ -566,9 +527,9 @@ export async function superAdminApproveReactivationAction({
       success: true,
       message: `Subscription successfully approved and activated! Extended until ${newEndDate.toLocaleDateString()} (${approvedPlan} plan).`,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Super Admin approval error:", err);
-    return { success: false, error: err.message || "Failed to approve subscription." };
+    return { success: false, error: errorMessage(err) || "Failed to approve subscription." };
   }
 }
 
@@ -602,8 +563,8 @@ export async function superAdminRejectReactivationAction({
     revalidatePath("/admin/saas");
 
     return { success: true, message: "Reactivation request rejected." };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to reject request." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to reject request." };
   }
 }
 
@@ -659,8 +620,8 @@ export async function superAdminGrantExtraCreditsAction({
       success: true,
       message: `Successfully granted +${creditsToAdd} extra event credits! Total capacity is now ${sub.monthlyEventQuota + newCredits} events/month.`,
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to grant extra credits." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to grant extra credits." };
   }
 }
 
@@ -718,7 +679,7 @@ export async function superAdminSimulateExpiryAction({
         ? "Simulated Plan Expiry! Account is now locked out until reactivated."
         : "Restored subscription to Active state with 30 days validity.",
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Simulation failed." };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Simulation failed." };
   }
 }

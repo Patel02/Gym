@@ -1,3 +1,4 @@
+import { ORG } from "@/lib/org";
 /**
  * High-Resolution Vector Digital Badge Generator
  * Produces official SVG badges for embedding in athlete emails, social sharing, and dashboard profiles
@@ -83,10 +84,10 @@ export function generateAthleteBadgeSvg(props: AthleteBadgeProps): string {
 
   <!-- Federation Header -->
   <text x="250" y="85" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="16" fill="url(#goldAccent)" letter-spacing="3">
-    INDIAN POWERLIFTING FEDERATION
+    ${ORG.name.toUpperCase()}
   </text>
   <text x="250" y="105" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="11" fill="#a1a1aa" letter-spacing="2">
-    AFFILIATED STATE MEMBER • RATIFIED
+    REGISTERED ATHLETE
   </text>
 
   <!-- Central Crest Emblem -->
@@ -130,7 +131,7 @@ export function generateAthleteBadgeSvg(props: AthleteBadgeProps): string {
     HASH: ${hash}
   </text>
   <text x="250" y="428" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="500" font-size="10" fill="#71717a">
-    VALID THRU: ${valid} • CRYPTOGRAPHICALLY RATIFIED
+    VALID THRU: ${valid} • VERIFY ONLINE
   </text>
 </svg>`;
 }
@@ -245,7 +246,7 @@ export function generatePodiumBadgeSvg(props: PodiumBadgeProps): string {
     SECURITY HASH: ${hash}
   </text>
   <text x="250" y="410" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="500" font-size="10" fill="#71717a">
-    SEASON ${year} • CRYPTOGRAPHICALLY RATIFIED ON-CHAIN
+    SEASON ${year} • VERIFY ONLINE
   </text>
 </svg>`;
 }

@@ -1,3 +1,4 @@
+import { errorMessage } from "@/lib/utils";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -141,8 +142,8 @@ export async function POST(req: NextRequest) {
       revalidatePath("/dashboard");
       revalidatePath("/admin/memberships");
       revalidatePath("/admin");
-    } catch (fulfillError: any) {
-      console.error("[Razorpay Webhook] ❌ Fulfillment error:", fulfillError.message);
+    } catch (fulfillError: unknown) {
+      console.error("[Razorpay Webhook] ❌ Fulfillment error:", errorMessage(fulfillError));
       return NextResponse.json({ error: "Fulfillment failed" }, { status: 500 });
     }
   } else if (event === "payment.failed") {

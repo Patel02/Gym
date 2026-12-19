@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage } from "@/lib/utils";
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -228,8 +229,8 @@ export default function UserProfileEditor({ initialData }: UserProfileEditorProp
         subtitle: "Your athlete avatar is now live across the platform.",
       });
       router.refresh();
-    } catch (err: any) {
-      setBannerNotice({ type: "error", text: err.message || "Failed to upload photo." });
+    } catch (err: unknown) {
+      setBannerNotice({ type: "error", text: errorMessage(err) || "Failed to upload photo." });
     } finally {
       setIsUploadingPhoto(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -254,8 +255,8 @@ export default function UserProfileEditor({ initialData }: UserProfileEditorProp
         subtitle: "Your profile picture has been reset to default badge.",
       });
       router.refresh();
-    } catch (err: any) {
-      setBannerNotice({ type: "error", text: err.message || "Failed to remove photo." });
+    } catch (err: unknown) {
+      setBannerNotice({ type: "error", text: errorMessage(err) || "Failed to remove photo." });
     } finally {
       setIsDeletingPhoto(false);
     }
@@ -284,8 +285,8 @@ export default function UserProfileEditor({ initialData }: UserProfileEditorProp
         subtitle: "Your athlete details and lifting class have been saved.",
       });
       router.refresh();
-    } catch (err: any) {
-      setBannerNotice({ type: "error", text: err.message || "Failed to save profile." });
+    } catch (err: unknown) {
+      setBannerNotice({ type: "error", text: errorMessage(err) || "Failed to save profile." });
     } finally {
       setIsUpdatingProfile(false);
     }
@@ -327,8 +328,8 @@ export default function UserProfileEditor({ initialData }: UserProfileEditorProp
       setOtpCode("");
 
       setIsOtpModalOpen(true);
-    } catch (err: any) {
-      setBannerNotice({ type: "error", text: err.message || "Failed to dispatch verification OTP." });
+    } catch (err: unknown) {
+      setBannerNotice({ type: "error", text: errorMessage(err) || "Failed to dispatch verification OTP." });
     } finally {
       setIsSendingOtp(false);
     }
@@ -346,8 +347,8 @@ export default function UserProfileEditor({ initialData }: UserProfileEditorProp
 
       setResendCooldown(60);
       setOtpExpirySeconds(600);
-    } catch (err: any) {
-      setBannerNotice({ type: "error", text: err.message || "Failed to resend OTP." });
+    } catch (err: unknown) {
+      setBannerNotice({ type: "error", text: errorMessage(err) || "Failed to resend OTP." });
     } finally {
       setIsSendingOtp(false);
     }
@@ -386,8 +387,8 @@ export default function UserProfileEditor({ initialData }: UserProfileEditorProp
         subtitle: "Your credentials have been securely verified and updated with OTP protection.",
       });
       router.refresh();
-    } catch (err: any) {
-      setBannerNotice({ type: "error", text: err.message || "Password update failed." });
+    } catch (err: unknown) {
+      setBannerNotice({ type: "error", text: errorMessage(err) || "Password update failed." });
     } finally {
       setIsVerifyingOtp(false);
     }
@@ -428,8 +429,8 @@ export default function UserProfileEditor({ initialData }: UserProfileEditorProp
         subtitle: "Your request has been queued for Administrator review and permanent deletion.",
       });
       router.refresh();
-    } catch (err: any) {
-      setBannerNotice({ type: "error", text: err.message || "Failed to submit deletion request." });
+    } catch (err: unknown) {
+      setBannerNotice({ type: "error", text: errorMessage(err) || "Failed to submit deletion request." });
     } finally {
       setIsSubmittingDeletion(false);
     }
@@ -455,8 +456,8 @@ export default function UserProfileEditor({ initialData }: UserProfileEditorProp
         subtitle: "Your athlete account remains active and in good standing.",
       });
       router.refresh();
-    } catch (err: any) {
-      setBannerNotice({ type: "error", text: err.message || "Failed to cancel deletion request." });
+    } catch (err: unknown) {
+      setBannerNotice({ type: "error", text: errorMessage(err) || "Failed to cancel deletion request." });
     } finally {
       setIsCancellingDeletion(false);
     }

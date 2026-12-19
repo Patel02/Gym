@@ -1,3 +1,4 @@
+import { ORG } from "@/lib/org";
 import { inngest, resend } from "@/inngest/client";
 import { escapeHtml } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
@@ -68,7 +69,7 @@ export const generateCredentialsWorker = inngest.createFunction(
             logoUrl: resolveBrandingLogo(tenant.logoUrl, DEFAULT_FEDERATION_LOGO),
             primaryColor: tenant.primaryColor || "#e6501b",
             presidentName: tenant.presidentName || "Dr. Rajesh Kumar",
-            secretaryName: tenant.secretaryName || "Amit Sharma",
+            secretaryName: tenant.secretaryName || ORG.secretaryName || "",
           };
         }
       } catch (err) {
@@ -80,7 +81,7 @@ export const generateCredentialsWorker = inngest.createFunction(
         logoUrl: DEFAULT_FEDERATION_LOGO,
         primaryColor: "#e6501b",
         presidentName: "Dr. Rajesh Kumar",
-        secretaryName: "Amit Sharma",
+        secretaryName: ORG.secretaryName || "",
       };
     });
 

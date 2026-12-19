@@ -1,11 +1,11 @@
 "use server";
 
+import { pickCurrentMeet } from "@/lib/meet-dates";
+import { readSiteContent } from "@/lib/site-content";
 import { ensureEventsSeeded, type LiveScoringMeetDto, type LiveScoringResultDto } from "@/actions/scoring.actions";
 import { calculateIpfGl } from "@/lib/calculations";
 import { prisma } from "@/lib/prisma";
 import { unstable_cache } from "next/cache";
-import fs from "fs/promises";
-import path from "path";
 
 export interface PublicLifterStageState {
   resultId: string;
@@ -41,6 +41,8 @@ export type PublicLiveScoringResultDto = Omit<
   LiveScoringResultDto,
   "phoneNumber" | "coachPhone" | "coachName" | "user"
 > & {
+  /** Placing within gender + weight class (IPF medals). null = no valid total yet. */
+  classPlace?: number | null;
   user: {
     name: string | null;
     image: string | null;
@@ -65,7 +67,8 @@ export interface PublicLiveArenaData {
   activeLifter: PublicLifterStageState | null;
   refereeLights: PublicRefereeLightsState;
   results: PublicLiveScoringResultDto[];
-  spectatorCount: number;
+  /** Not tracked: there is no reliable viewer count on serverless. */
+  spectatorCount: number | null;
   lastUpdatedIso: string;
 }
 
@@ -85,10 +88,13 @@ const fetchLiveArenaEvents = unstable_cache(
       },
     });
 
-    return events.map((ev) => ({
+    // Default selection first: the meet closest to today that has results.
+    const current = events.length ? pickCurrentMeet(events) : null;
+    const ordered = current ? [current, ...events.filter((e) => e.id !== current.id)] : events;
+    return ordered.map((ev) => ({
       id: ev.id,
       title: ev.title,
-      dates: ev.date.toLocaleDateString("en-IN", { month: "short", year: "numeric" }),
+      dates: ev.date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
       city: ev.location,
       status: ev.status,
       liftersCount: ev._count.results,
@@ -129,7 +135,16 @@ const fetchLiveArenaDb = unstable_cache(
       },
     });
 
-    return { results, registrations };
+    // The real "on platform" lifter is whoever was judged most recently.
+    const lastDecision = results.length
+      ? await prisma.auditLog.findFirst({
+          where: { action: "REFEREE_ATTEMPT_DECISION", entityId: { in: results.map((r) => r.id) } },
+          orderBy: { timestamp: "desc" },
+          select: { entityId: true, details: true },
+        })
+      : null;
+
+    return { results, registrations, lastDecision };
   },
   ["live-arena-db"],
   { tags: ["leaderboard", "live-arena"], revalidate: 8 }
@@ -163,7 +178,7 @@ export async function getPublicLiveArenaDataAction(
             whiteCount: 3,
           },
           results: [],
-          spectatorCount: 120,
+          spectatorCount: null,
           lastUpdatedIso: new Date().toISOString(),
         },
       };
@@ -177,7 +192,7 @@ export async function getPublicLiveArenaDataAction(
     const currentMeet = meets.find((m) => m.id === selectedMeetId) || meets[0];
 
     // 2. Fetch cached results & registrations for selected meet
-    const { results: rawResults, registrations } = await fetchLiveArenaDb(selectedMeetId);
+    const { results: rawResults, registrations, lastDecision } = await fetchLiveArenaDb(selectedMeetId);
 
     const bwMap = new Map<string, number>();
     const regMap = new Map<string, (typeof registrations)[number]>();
@@ -186,16 +201,12 @@ export async function getPublicLiveArenaDataAction(
       regMap.set(r.userId, r);
     });
 
-    const results: PublicLiveScoringResultDto[] = rawResults.map((r, idx) => {
-      const bw = bwMap.get(r.userId) || 82.5;
-      const bSquat = r.bestSquat || 0;
-      const bBench = r.bestBench || 0;
-      const bDead = r.bestDeadlift || 0;
-      const currentTotal = r.total && r.total > 0 ? r.total : bSquat + bBench + bDead;
-      const computedGl =
-        r.ipfGlPoints && r.ipfGlPoints > 0
-          ? r.ipfGlPoints
-          : calculateIpfGl(bw, currentTotal, r.user.profile?.gender || "MALE");
+    // Use the stored, officially scored values (same IPF rules as the scoring
+    // console). Never recompute here, or screens disagree with the result sheet.
+    const unsorted: PublicLiveScoringResultDto[] = rawResults.map((r, idx) => {
+      const bw = bwMap.get(r.userId) || 0;
+      const currentTotal = r.total ?? 0;
+      const computedGl = r.ipfGlPoints ?? 0;
 
       return {
         id: r.id,
@@ -218,6 +229,7 @@ export async function getPublicLiveArenaDataAction(
         total: currentTotal,
         ipfGlPoints: computedGl,
         rank: idx + 1,
+        classPlace: null,
         user: {
           name: r.user.name,
           image: r.user.image,
@@ -231,6 +243,27 @@ export async function getPublicLiveArenaDataAction(
       };
     });
 
+    // Overall order: lifters with a full total by GL points (IPF best lifter),
+    // then everyone else by running subtotal.
+    const hasFull = (r: PublicLiveScoringResultDto) => (r.ipfGlPoints ?? 0) > 0;
+    const results = [...unsorted].sort((a, b) => {
+      if (hasFull(a) !== hasFull(b)) return hasFull(a) ? -1 : 1;
+      return (b.ipfGlPoints ?? 0) - (a.ipfGlPoints ?? 0) || (b.total ?? 0) - (a.total ?? 0);
+    });
+    results.forEach((r, i) => (r.rank = i + 1));
+
+    // IPF medals: per gender + weight class, by total; ties go to the lighter lifter.
+    const groups = new Map<string, PublicLiveScoringResultDto[]>();
+    for (const r of results.filter(hasFull)) {
+      const key = `${r.user.profile?.gender}|${r.user.profile?.weightClass}`;
+      groups.set(key, [...(groups.get(key) || []), r]);
+    }
+    for (const group of groups.values()) {
+      group
+        .sort((a, b) => (b.total ?? 0) - (a.total ?? 0) || (a.bodyweight ?? 0) - (b.bodyweight ?? 0))
+        .forEach((r, i) => (r.classPlace = i + 1));
+    }
+
     // 3. Determine Active Lifter on Platform
     let activeLifter: PublicLifterStageState | null = null;
     let refereeLights: PublicRefereeLightsState = {
@@ -242,106 +275,54 @@ export async function getPublicLiveArenaDataAction(
       whiteCount: 3,
     };
 
-    if (results.length > 0) {
-      // Pick first lifter (or lifter with most recent action)
-      const primary = results[0];
-      const reg = regMap.get(primary.userId);
-
-      // Determine current discipline and attempt
-      let currentDiscipline: "squat" | "bench" | "deadlift" = "squat";
-      let attemptNumber: 1 | 2 | 3 = 1;
-      let declaredWeight = 200;
-      let lastVal: number | null = null;
-
-      if (primary.deadlift1 !== null) {
-        currentDiscipline = "deadlift";
-        if (primary.deadlift3 !== null) {
-          attemptNumber = 3;
-          lastVal = primary.deadlift3;
-        } else if (primary.deadlift2 !== null) {
-          attemptNumber = 2;
-          lastVal = primary.deadlift2;
-        } else {
-          attemptNumber = 1;
-          lastVal = primary.deadlift1;
-        }
-      } else if (primary.bench1 !== null) {
-        currentDiscipline = "bench";
-        if (primary.bench3 !== null) {
-          attemptNumber = 3;
-          lastVal = primary.bench3;
-        } else if (primary.bench2 !== null) {
-          attemptNumber = 2;
-          lastVal = primary.bench2;
-        } else {
-          attemptNumber = 1;
-          lastVal = primary.bench1;
-        }
-      } else if (primary.squat1 !== null) {
-        currentDiscipline = "squat";
-        if (primary.squat3 !== null) {
-          attemptNumber = 3;
-          lastVal = primary.squat3;
-        } else if (primary.squat2 !== null) {
-          attemptNumber = 2;
-          lastVal = primary.squat2;
-        } else {
-          attemptNumber = 1;
-          lastVal = primary.squat1;
-        }
+    const lastJudged = lastDecision ? results.find((r) => r.id === lastDecision.entityId) : undefined;
+    if (lastJudged && lastDecision) {
+      let d: Record<string, any> = {};
+      try {
+        d = JSON.parse(lastDecision.details || "{}");
+      } catch {
+        d = {};
       }
-
-      if (lastVal !== null && lastVal !== undefined && lastVal !== 0) {
-        declaredWeight = Math.abs(lastVal);
-        if (lastVal > 0) {
-          refereeLights = {
-            ref1: "WHITE",
-            headRef: "WHITE",
-            ref3: "WHITE",
-            decisionText: "3-0 UNANIMOUS GOOD LIFT",
-            isGoodLift: true,
-            whiteCount: 3,
-          };
-        } else {
-          refereeLights = {
-            ref1: "RED",
-            headRef: "RED",
-            ref3: "WHITE",
-            decisionText: "2-1 MAJORITY NO LIFT",
-            isGoodLift: false,
-            whiteCount: 1,
-          };
-        }
-      } else {
-        declaredWeight = currentDiscipline === "squat" ? 200 : currentDiscipline === "bench" ? 140 : 240;
-      }
-
+      const field = String(d.field || "squat1");
+      const currentDiscipline = (field.replace(/[123]$/, "") || "squat") as "squat" | "bench" | "deadlift";
+      const attemptNumber = (Number(field.slice(-1)) || 1) as 1 | 2 | 3;
+      const whiteCount = Number(d.whiteLights ?? (d.decision === "GOOD LIFT" ? 3 : 0));
+      const isGoodLift = d.decision === "GOOD LIFT";
+      const light = (v: unknown, fallback: boolean): "WHITE" | "RED" =>
+        v === "WHITE" || v === "RED" ? v : fallback ? "WHITE" : "RED";
+      refereeLights = {
+        // Older log entries only stored the count; fill lights left to right.
+        ref1: light(d.ref1, whiteCount >= 1),
+        headRef: light(d.headRef, whiteCount >= 2),
+        ref3: light(d.ref3, whiteCount >= 3),
+        decisionText: `${whiteCount}-${3 - whiteCount} ${whiteCount === 3 || whiteCount === 0 ? "UNANIMOUS" : "MAJORITY"} ${isGoodLift ? "GOOD LIFT" : "NO LIFT"}`,
+        isGoodLift,
+        whiteCount,
+      };
+      const reg = regMap.get(lastJudged.userId);
       activeLifter = {
-        resultId: primary.id,
-        athleteId: primary.userId,
-        name: primary.user.name || "Lifter",
+        resultId: lastJudged.id,
+        athleteId: lastJudged.userId,
+        name: lastJudged.user.name || "Lifter",
         email: null,
-        weightClass: primary.user.profile?.weightClass || "83 KG",
-        gender: primary.user.profile?.gender || "MALE",
+        weightClass: lastJudged.user.profile?.weightClass || "",
+        gender: lastJudged.user.profile?.gender || "MALE",
         division: reg?.division || "OPEN",
         equipment: reg?.equipment || "RAW",
-        bodyweight: primary.bodyweight || 82.5,
+        bodyweight: lastJudged.bodyweight || 0,
         currentDiscipline,
         attemptNumber,
-        declaredWeight,
-        bestSquat: primary.bestSquat,
-        bestBench: primary.bestBench,
-        bestDeadlift: primary.bestDeadlift,
-        total: primary.total,
-        ipfGlPoints: primary.ipfGlPoints,
-        rank: primary.rank || 1,
+        declaredWeight: Math.abs(Number(d.declared) || 0),
+        bestSquat: lastJudged.bestSquat,
+        bestBench: lastJudged.bestBench,
+        bestDeadlift: lastJudged.bestDeadlift,
+        total: lastJudged.total,
+        ipfGlPoints: lastJudged.ipfGlPoints,
+        rank: lastJudged.rank || 1,
       };
     }
 
-    // Dynamic spectator count (simulated between 135 and 185 for live atmosphere)
-    const baseViewers = 145;
-    const jitter = (Math.floor(Date.now() / 15000) % 20) - 10;
-    const spectatorCount = Math.max(110, baseViewers + jitter);
+    const spectatorCount = null;
 
     return {
       success: true,
@@ -364,130 +345,9 @@ export async function getPublicLiveArenaDataAction(
       },
     };
   } catch (err: unknown) {
-    const errorMessage = err instanceof Error ? err.message : String(err);
-    console.warn("Public live arena: database unreachable, providing offline platform fallback.", errorMessage);
-    let fallbackMeetTitle = "Gujarat State Powerlifting Championship 2026";
-    let fallbackMeetLocation = "Ahmedabad, Gujarat";
-    try {
-      const filePath = path.join(process.cwd(), "src", "data", "federation-events.json");
-      const raw = await fs.readFile(filePath, "utf-8");
-      const data = JSON.parse(raw);
-      if (data.events?.[0]) {
-        fallbackMeetTitle = data.events[0].title;
-        fallbackMeetLocation = `${data.events[0].city || "Gujarat"}, ${data.events[0].venue || "Indoor Arena"}`;
-      }
-    } catch {}
-
-    return {
-      success: true,
-      data: {
-        meets: [
-          {
-            id: "fallback-meet-01",
-            title: fallbackMeetTitle,
-            dates: "Season 2026",
-            city: fallbackMeetLocation,
-            status: "IN PROGRESS",
-            liftersCount: 14,
-          },
-        ],
-        selectedMeetId: "fallback-meet-01",
-        currentMeet: {
-          id: "fallback-meet-01",
-          title: fallbackMeetTitle,
-          city: fallbackMeetLocation,
-          location: fallbackMeetLocation,
-          dates: "Season 2026",
-          status: "IN PROGRESS",
-        },
-        activeLifter: {
-          resultId: "res-01",
-          athleteId: "user-rakesh",
-          name: "Patel Rakesh",
-          email: null,
-          weightClass: "83 KG",
-          gender: "MALE",
-          division: "OPEN",
-          equipment: "RAW",
-          bodyweight: 82.4,
-          currentDiscipline: "deadlift" as const,
-          attemptNumber: 2 as const,
-          declaredWeight: 295,
-          bestSquat: 245,
-          bestBench: 165,
-          bestDeadlift: 295,
-          total: 705,
-          ipfGlPoints: 97.59,
-          rank: 1,
-        },
-        refereeLights: {
-          ref1: "WHITE" as const,
-          headRef: "WHITE" as const,
-          ref3: "WHITE" as const,
-          decisionText: "3-0 UNANIMOUS GOOD LIFT",
-          isGoodLift: true,
-          whiteCount: 3,
-        },
-        results: [
-          {
-            id: "res-01",
-            userId: "user-rakesh",
-            eventId: "fallback-meet-01",
-            version: 1,
-            bodyweight: 82.4,
-            squat1: 235,
-            squat2: 245,
-            squat3: null,
-            bestSquat: 245,
-            bench1: 155,
-            bench2: 165,
-            bench3: null,
-            bestBench: 165,
-            deadlift1: 280,
-            deadlift2: 295,
-            deadlift3: null,
-            bestDeadlift: 295,
-            total: 705,
-            ipfGlPoints: 97.59,
-            rank: 1,
-            user: {
-              name: "Patel Rakesh",
-              image: null,
-              profile: { weightClass: "WC_83", gender: "MALE" },
-            },
-          },
-          {
-            id: "res-02",
-            userId: "user-amar",
-            eventId: "fallback-meet-01",
-            version: 1,
-            bodyweight: 81.8,
-            squat1: 220,
-            squat2: 230,
-            squat3: null,
-            bestSquat: 230,
-            bench1: 145,
-            bench2: 155,
-            bench3: null,
-            bestBench: 155,
-            deadlift1: 255,
-            deadlift2: 270,
-            deadlift3: null,
-            bestDeadlift: 270,
-            total: 655,
-            ipfGlPoints: 90.67,
-            rank: 2,
-            user: {
-              name: "Patel Amar",
-              image: null,
-              profile: { weightClass: "WC_83", gender: "MALE" },
-            },
-          },
-        ],
-        spectatorCount: 145,
-        lastUpdatedIso: new Date().toISOString(),
-      },
-    };
+    // Never show invented lifters or results on the public live screen.
+    console.error("Public live arena: database query failed:", err instanceof Error ? err.message : err);
+    return { success: false, error: "Live results are temporarily unavailable. Please refresh in a moment." };
   }
 }
 

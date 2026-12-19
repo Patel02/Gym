@@ -110,27 +110,27 @@ export function SizingGuideModal({ isOpen, onClose }: SizingGuideModalProps) {
               <tbody className="divide-y divide-zinc-800 font-mono">
                 <tr>
                   <td className="p-2.5 font-bold text-white border-r border-zinc-800">Small (S)</td>
-                  <td className="p-2.5 border-r border-zinc-800">26" - 32"</td>
+                  <td className="p-2.5 border-r border-zinc-800">26&quot; - 32&quot;</td>
                   <td className="p-2.5">66 cm - 81 cm</td>
                 </tr>
                 <tr>
                   <td className="p-2.5 font-bold text-white border-r border-zinc-800">Medium (M)</td>
-                  <td className="p-2.5 border-r border-zinc-800">30" - 36"</td>
+                  <td className="p-2.5 border-r border-zinc-800">30&quot; - 36&quot;</td>
                   <td className="p-2.5">76 cm - 91 cm</td>
                 </tr>
                 <tr>
                   <td className="p-2.5 font-bold text-white border-r border-zinc-800">Large (L)</td>
-                  <td className="p-2.5 border-r border-zinc-800">34" - 40"</td>
+                  <td className="p-2.5 border-r border-zinc-800">34&quot; - 40&quot;</td>
                   <td className="p-2.5">86 cm - 101 cm</td>
                 </tr>
                 <tr>
                   <td className="p-2.5 font-bold text-white border-r border-zinc-800">X-Large (XL)</td>
-                  <td className="p-2.5 border-r border-zinc-800">38" - 44"</td>
+                  <td className="p-2.5 border-r border-zinc-800">38&quot; - 44&quot;</td>
                   <td className="p-2.5">96 cm - 111 cm</td>
                 </tr>
                 <tr>
                   <td className="p-2.5 font-bold text-white border-r border-zinc-800">2X-Large (2XL)</td>
-                  <td className="p-2.5 border-r border-zinc-800">42" - 48"</td>
+                  <td className="p-2.5 border-r border-zinc-800">42&quot; - 48&quot;</td>
                   <td className="p-2.5">106 cm - 121 cm</td>
                 </tr>
               </tbody>

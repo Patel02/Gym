@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/lib/use-hydrated";
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { createPortal } from "react-dom";
@@ -35,11 +36,11 @@ export function RefereeCredentialPassModal({
   isOpen,
   onClose,
 }: RefereeCredentialPassModalProps) {
-  const [mounted, setMounted] = useState<boolean>(false);
+  const mounted = useHydrated();
   const [isFlipped, setIsFlipped] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
 
-  const orgName = pass.tenantOrganizationName || "Indian Powerlifting Federation";
+  const orgName = pass.tenantOrganizationName || "WPI Association of Gujarat";
   const tagline = pass.tenantTagline || "Official Technical Official Accreditation";
   const logoUrl = resolveBrandingLogo(pass.tenantLogoUrl, DEFAULT_CLUB_LOGO);
   const primaryColor = pass.primaryColor || "#e6501b";
@@ -49,9 +50,6 @@ export function RefereeCredentialPassModal({
 
   const categoryMeta = CATEGORY_META[pass.category] || CATEGORY_META.NATIONAL_CAT_2;
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   if (!isOpen || !mounted) return null;
 

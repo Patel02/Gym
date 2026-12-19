@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: RegisterPageProps): Promise<M
   const title = res.meet?.title || "Championship Registration";
 
   return {
-    title: `Official Entry Registration | ${title} | Indian Powerlifting Federation`,
+    title: `Official Entry Registration | ${title} | WPI Association of Gujarat`,
     description: `Enter the official IPF-sanctioned championship meet, nominate your opening attempts & rack heights, and download your verified weigh-in accreditation pass.`,
     alternates: { canonical: `/championships/${id}/register` },
   };

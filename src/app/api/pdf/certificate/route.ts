@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getClassPlacing } from "@/lib/placings";
 import { requireUserRole } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { generateCompetitionCertificatePdf } from "@/lib/pdf/certificate-pdf";
@@ -83,25 +84,12 @@ export async function GET(req: NextRequest) {
       }),
     ]);
 
-    const rank = result?.rank ?? null;
-    let medal: "GOLD" | "SILVER" | "BRONZE" | "PARTICIPATION" = "PARTICIPATION";
-    let medalText = "MERIT OF PARTICIPATION";
+    // Same IPF class placing as the certificate screen (shared helper).
+    const placing = await getClassPlacing(cert.eventId, cert.userId);
+    const rank = placing.place || null;
+    const { medal, medalText } = placing;
 
-    if (rank === 1) {
-      medal = "GOLD";
-      medalText = "1ST PLACE • NATIONAL GOLD MEDALIST";
-    } else if (rank === 2) {
-      medal = "SILVER";
-      medalText = "2ND PLACE • NATIONAL SILVER MEDALIST";
-    } else if (rank === 3) {
-      medal = "BRONZE";
-      medalText = "3RD PLACE • NATIONAL BRONZE MEDALIST";
-    } else if (rank && rank > 3) {
-      medal = "PARTICIPATION";
-      medalText = `TOP PLACEMENT (#${rank} OVERALL)`;
-    }
-
-    const division = registration?.division || user?.profile?.gender || "Open";
+    const division = registration?.division || "OPEN";
     const weightClass = user?.profile?.weightClass || "Open";
     const equipment = registration?.equipment || "Raw / Classic";
 

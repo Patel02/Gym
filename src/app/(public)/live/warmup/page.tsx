@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Backstage Warmup Peaking Matrix | Indian Powerlifting Federation",
+  title: "Backstage Warmup Peaking Matrix | WPI Association of Gujarat",
   description:
     "Official IPF Backstage Warmup Room & Peaking Matrix. Real-time platform queue order, 'In The Hole' / 'In The Rack' lifter alerts, attempt countdowns, and warmup bar loading calculations.",
   alternates: { canonical: "/live/warmup" },
@@ -37,7 +37,7 @@ export default async function BackstageWarmupPage({ searchParams }: WarmupPagePr
             whiteCount: 3,
           },
           results: [],
-          spectatorCount: 0,
+          spectatorCount: null,
           lastUpdatedIso: new Date().toISOString(),
         };
 

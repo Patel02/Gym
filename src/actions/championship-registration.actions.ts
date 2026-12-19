@@ -1,12 +1,12 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
+import { readSiteContent } from "@/lib/site-content";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { generateQrDataUrl } from "@/lib/qr-generator";
 import { Division, EquipmentType, Gender, MeetStatus, WeightClass } from "@prisma/client";
 import { revalidatePath, revalidateTag } from "next/cache";
-import fs from "fs/promises";
-import path from "path";
 
 export interface MeetRegistrationFormInput {
   meetId: string;
@@ -104,9 +104,8 @@ async function ensureEventExistsInDb(meetId: string) {
   let event = await prisma.event.findUnique({ where: { id: meetId } });
   if (!event) {
     try {
-      const filePath = path.join(process.cwd(), "src", "data", "federation-events.json");
-      const raw = await fs.readFile(filePath, "utf-8");
-      const data = JSON.parse(raw);
+      // Read through the CMS store (database first) so admin edits show everywhere.
+      const data = await readSiteContent<any>("events", { events: [], announcements: [] });
       const jsonEvent = data.events?.find((e: any) => e.id === meetId);
 
       if (jsonEvent) {
@@ -122,7 +121,7 @@ async function ensureEventExistsInDb(meetId: string) {
             registrationOpen: new Date(),
             registrationClose: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
             maxAthletes: 150,
-            meetDirector: "Indian Powerlifting Federation Technical Council",
+            meetDirector: "WPI Association of Gujarat Technical Council",
           },
         });
       }
@@ -166,16 +165,18 @@ async function parseRegistrationTicket(
           month: "short",
           year: "numeric",
         })
-      : "July 18 – 22, 2026",
-    meetVenue: event.location.split(",")[0]?.trim() || "National Stadium",
-    meetCity: event.location.split(",")[1]?.trim() || "Mumbai",
+      : "Date to be announced",
+    meetVenue: event.location.split(",")[0]?.trim() || event.location,
+    meetCity: event.location.split(",")[1]?.trim() || "",
 
     athleteId: user.id,
     athleteName: user.name || "Federation Lifter",
     athleteEmail: user.email || "",
     athletePhoto: user.image || null,
     gender: user.profile?.gender || meta.gender || "MALE",
-    weightClass: meta.declaredWeightClass || user.profile?.weightClass?.replace("WC_", "") || "83 KG",
+    weightClass:
+      meta.declaredWeightClass ||
+      (user.profile?.weightClass ? `${user.profile.weightClass.replace("WC_", "").replace("_PLUS", "+")} KG` : "—"),
     division: (reg.division || "OPEN").replace(/_/g, " "),
     equipment: (reg.equipment || "RAW").replace(/_/g, " "),
 
@@ -220,23 +221,27 @@ export async function getMeetRegistrationDetailsAction(
     // Load JSON event info for rich metadata if available
     let jsonMeetData: any = {};
     try {
-      const filePath = path.join(process.cwd(), "src", "data", "federation-events.json");
-      const raw = await fs.readFile(filePath, "utf-8");
-      const data = JSON.parse(raw);
+      // Read through the CMS store (database first) so admin edits show everywhere.
+      const data = await readSiteContent<any>("events", { events: [], announcements: [] });
       jsonMeetData = data.events?.find((e: any) => e.id === meetId) || {};
     } catch {}
 
     const meetDetails = {
       id: event.id,
       title: event.title,
-      dates: jsonMeetData.dates || "July 18 – 22, 2026",
+      dates:
+        jsonMeetData.dates ||
+        new Date(event.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
       city: jsonMeetData.city || event.location,
       venue: jsonMeetData.venue || event.location,
       prizePool: jsonMeetData.prizePool || "₹5,00,000",
       entryFee: jsonMeetData.entryFee || `₹${event.entryFee.toLocaleString("en-IN")}`,
       entryFeeNumeric: event.entryFee || 2500,
       status: event.status,
-      daysLeft: jsonMeetData.daysLeft || 45,
+      daysLeft:
+        typeof jsonMeetData.daysLeft === "number"
+          ? jsonMeetData.daysLeft
+          : Math.max(0, Math.ceil((new Date(event.date).getTime() - Date.now()) / 86_400_000)),
       divisions: jsonMeetData.divisions || ["Senior Men", "Senior Women", "Junior", "Sub-Junior"],
       circularUrl: jsonMeetData.circularUrl || "/circulars",
     };
@@ -300,9 +305,9 @@ export async function getMeetRegistrationDetailsAction(
       currentUser: currentUserInfo,
       existingRegistration: existingRegistrationPayload,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Failed to load meet registration details:", err);
-    return { success: false, error: err.message || "Failed to load registration details." };
+    return { success: false, error: errorMessage(err) || "Failed to load registration details." };
   }
 }
 
@@ -329,6 +334,16 @@ export async function registerAthleteForMeetAction(
     if (!input.squatOpener || !input.benchOpener || !input.deadliftOpener) {
       return { success: false, error: "Please enter planned opening attempts for Squat, Bench, and Deadlift." };
     }
+    const openers = [input.squatOpener, input.benchOpener, input.deadliftOpener];
+    if (openers.some((w) => !Number.isFinite(w) || w < 20 || w > 600 || Math.round(w * 4) !== w * 4)) {
+      return {
+        success: false,
+        error: "Openers must be between 20 and 600 kg, in 0.25 kg steps.",
+      };
+    }
+    if (input.gender !== "MALE" && input.gender !== "FEMALE") {
+      return { success: false, error: "Please select a gender category." };
+    }
 
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
@@ -343,9 +358,22 @@ export async function registerAthleteForMeetAction(
     if (!event) {
       return { success: false, error: "Selected meet does not exist." };
     }
+    if (event.status === "COMPLETED" || new Date(event.registrationClose).getTime() < Date.now()) {
+      return { success: false, error: "Registration for this meet has closed." };
+    }
 
-    // Map weight class to WeightClass enum
+    // Map weight class to WeightClass enum (only IPF classes valid for the gender)
     const cleanWc = input.weightClass.replace(/[^0-9+]/g, "");
+    const VALID_CLASSES: Record<"MALE" | "FEMALE", string[]> = {
+      MALE: ["59", "66", "74", "83", "93", "105", "120", "120+", "+120"],
+      FEMALE: ["47", "52", "57", "63", "69", "76", "84", "84+", "+84"],
+    };
+    if (!VALID_CLASSES[input.gender as "MALE" | "FEMALE"].includes(cleanWc)) {
+      return {
+        success: false,
+        error: `${input.weightClass} is not an IPF ${input.gender === "FEMALE" ? "women's" : "men's"} weight class.`,
+      };
+    }
     let enumWc: WeightClass = WeightClass.WC_83;
     if (cleanWc === "47") enumWc = WeightClass.WC_47;
     else if (cleanWc === "52") enumWc = WeightClass.WC_52;
@@ -404,7 +432,7 @@ export async function registerAthleteForMeetAction(
     const heavyClasses = ["93", "105", "120", "+120", "120+"];
     const flight = heavyClasses.includes(cleanWc) ? "Flight B (Heavyweights)" : "Flight A (Middleweights)";
 
-    const ticketCode = `IPF-MEET-2026-${cleanWc}${input.gender.charAt(0)}-${assignedLot ? String(assignedLot).padStart(3, "0") : "PND"}`;
+    const ticketCode = `IPF-MEET-${new Date(event.date).getFullYear()}-${cleanWc}${input.gender.charAt(0)}-${assignedLot ? String(assignedLot).padStart(3, "0") : "PND"}`;
     const paymentTxnId = requiresPayment
       ? (input.paymentUtr?.trim() || "PENDING_PAYMENT")
       : "FREE_ENTRY";
@@ -497,18 +525,13 @@ export async function registerAthleteForMeetAction(
               eventId: event.id,
             },
           },
-          update: {
-            squat1: input.squatOpener,
-            bench1: input.benchOpener,
-            deadlift1: input.deadliftOpener,
-          },
+          // Openers live in the registration metadata. Result attempts stay
+          // empty until a referee decision: a positive value means GOOD LIFT.
+          update: {},
           create: {
             userId: user.id,
             eventId: event.id,
             version: 1,
-            squat1: input.squatOpener,
-            bench1: input.benchOpener,
-            deadlift1: input.deadliftOpener,
             total: 0,
             ipfGlPoints: 0,
           },
@@ -557,9 +580,9 @@ export async function registerAthleteForMeetAction(
       success: true,
       ticket: fullTicket,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Failed to register athlete for meet:", err);
-    return { success: false, error: err.message || "Failed to submit registration." };
+    return { success: false, error: errorMessage(err) || "Failed to submit registration." };
   }
 }
 
@@ -601,8 +624,8 @@ export async function getUserActiveRegistrationsAction(): Promise<{
       success: true,
       registrations: tickets,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Failed to fetch athlete active registrations:", err);
-    return { success: false, error: err.message || "Failed to load active registrations." };
+    return { success: false, error: errorMessage(err) || "Failed to load active registrations." };
   }
 }

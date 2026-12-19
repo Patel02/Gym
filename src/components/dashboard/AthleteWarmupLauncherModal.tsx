@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/lib/use-hydrated";
 import { WarmupCalculatorApp } from "@/components/tools/WarmupCalculatorApp";
 import { Dumbbell, ExternalLink, Flame, X } from "lucide-react";
 import Link from "next/link";
@@ -25,11 +26,8 @@ export function AthleteWarmupLauncherModal({
   initialBenchOpener = 140,
   initialDeadliftOpener = 230,
 }: AthleteWarmupLauncherModalProps) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   if (!isOpen || !mounted) return null;
 

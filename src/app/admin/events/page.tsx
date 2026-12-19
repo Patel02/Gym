@@ -17,7 +17,7 @@ const getCachedEventsData = unstable_cache(
 
 export default async function AdminEventsPage() {
   const session = await auth();
-  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "SUPER_ADMIN") {
+  if (session?.user?.role !== "ADMIN" && session?.user?.role !== "SUPER_ADMIN" && session?.user?.role !== "MEET_DIRECTOR") {
     redirect("/dashboard");
   }
 

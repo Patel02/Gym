@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/lib/use-hydrated";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -27,11 +28,8 @@ export default function DopingNotificationSlipModal({
   athletes,
   meetTitle,
 }: DopingNotificationSlipModalProps) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   if (!isOpen || !mounted || !athletes.length) return null;
 

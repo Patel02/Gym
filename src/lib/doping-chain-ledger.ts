@@ -245,7 +245,7 @@ export function createGenesisBlock(): DopingLedgerBlock {
     blockHash,
     merkleRoot,
     testCode,
-    meetTitle: "Indian Powerlifting Federation Anti-Doping Genesis Oracle",
+    meetTitle: "Audit log start",
     athleteId,
     athleteName: "Federation Clean Sport Standard Baseline",
     athleteConsent: {

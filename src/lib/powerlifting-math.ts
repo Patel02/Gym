@@ -1,5 +1,6 @@
 // Official IPF, DOTS, and Wilks Mathematical Engine
 
+import { calculateIpfGlPoints as calculateIpfGlPointsCore } from "@/lib/calculations";
 export type Gender = "male" | "female";
 export type Equipment = "raw" | "equipped";
 
@@ -33,40 +34,13 @@ export function calculateIpfGlPoints(
   gender: Gender = "male",
   equipment: Equipment = "raw"
 ): number {
-  if (bodyweight <= 0 || total <= 0) return 0;
-
-  // Goodlift parameter coefficients
-  let A = 1199.72839;
-  let B = 1025.18162;
-  let C = 0.00921;
-
-  if (gender === "male") {
-    if (equipment === "raw") {
-      A = 1199.72839;
-      B = 1025.18162;
-      C = 0.00921;
-    } else {
-      A = 1236.25115;
-      B = 1443.43529;
-      C = 0.0164;
-    }
-  } else {
-    if (equipment === "raw") {
-      A = 610.32796;
-      B = 539.02058;
-      C = 0.01526;
-    } else {
-      A = 758.63878;
-      B = 749.19828;
-      C = 0.0193;
-    }
-  }
-
-  const denominator = A - B * Math.exp(-C * bodyweight);
-  if (denominator <= 0) return 0;
-
-  const points = (100 * total) / denominator;
-  return parseFloat(points.toFixed(2));
+  // Single source of truth for the IPF GL coefficients lives in calculations.ts.
+  return calculateIpfGlPointsCore(
+    bodyweight,
+    total,
+    gender === "female" ? "FEMALE" : "MALE",
+    equipment === "raw" ? "RAW" : "EQUIPPED"
+  );
 }
 
 // ── 2. DOTS Formula (Dynamic Objective Team Scoring) ──

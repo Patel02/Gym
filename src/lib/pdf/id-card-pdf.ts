@@ -1,4 +1,6 @@
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
+import { makePdfTextSafe } from "@/lib/pdf/pdf-safe";
+import { ORG } from "@/lib/org";
 import QRCode from "qrcode";
 
 export interface IdCardPdfData {
@@ -36,6 +38,7 @@ export async function generateAthleteIdCardPdf(data: IdCardPdfData): Promise<Buf
   const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
   const fontMono = await pdfDoc.embedFont(StandardFonts.CourierBold);
+  makePdfTextSafe(page, [fontRegular, fontBold, fontMono]);
 
   // Generate QR Code PNG Buffer
   const qrBuffer = await QRCode.toBuffer(data.verificationUrl, {
@@ -100,7 +103,7 @@ export async function generateAthleteIdCardPdf(data: IdCardPdfData): Promise<Buf
   });
 
   // 4. Header Section: Organization Name & Emblem
-  const orgName = (data.tenantOrganizationName || "INDIAN POWERLIFTING FEDERATION").toUpperCase();
+  const orgName = (data.tenantOrganizationName || ORG.name).toUpperCase();
   page.drawText(orgName, {
     x: width / 2 - (fontBold.widthOfTextAtSize(orgName, 13) / 2),
     y: height - 70,
@@ -109,7 +112,7 @@ export async function generateAthleteIdCardPdf(data: IdCardPdfData): Promise<Buf
     color: gold,
   });
 
-  const subHeader = "OFFICIAL ATHLETE COMPETITION PASS • RATIFIED";
+  const subHeader = "ATHLETE ID CARD";
   page.drawText(subHeader, {
     x: width / 2 - (fontRegular.widthOfTextAtSize(subHeader, 8.5) / 2),
     y: height - 86,
@@ -285,7 +288,7 @@ export async function generateAthleteIdCardPdf(data: IdCardPdfData): Promise<Buf
   });
 
   // Bottom Guilloche Security Stripe
-  const bottomStripe = "★ OFFICIAL RATIFIED IDENTITY DOCUMENT ★ INDIAN POWERLIFTING FEDERATION ★";
+  const bottomStripe = `★ ${ORG.name.toUpperCase()} ★ VERIFY ONLINE WITH THE QR CODE ★`;
   page.drawText(bottomStripe, {
     x: width / 2 - (fontRegular.widthOfTextAtSize(bottomStripe, 6.5) / 2),
     y: 32,

@@ -60,8 +60,10 @@ export function RefereeJurySwitchboard({
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [lastKeyPressed, setLastKeyPressed] = useState<string | null>(null);
 
-  // Sync mute state
-  refereeVoice.isMuted = isMuted;
+  // Sync mute state with the shared voice engine (an external system).
+  useEffect(() => {
+    refereeVoice.isMuted = isMuted;
+  }, [isMuted]);
 
   // Compute decision
   const whiteCount = [ref1, chiefRef, ref3].filter((l) => l === "WHITE").length;
@@ -352,7 +354,7 @@ export function RefereeJurySwitchboard({
                 onClick={() => triggerVoice("SQUAT")}
                 className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-md flex items-center gap-1.5 active:scale-95"
               >
-                <span>🔊 "Squat!"</span>
+                <span>🔊 &quot;Squat!&quot;</span>
                 <kbd className="px-1.5 py-0.5 rounded bg-black/40 text-[9px] font-mono">S</kbd>
               </button>
               <button
@@ -360,7 +362,7 @@ export function RefereeJurySwitchboard({
                 onClick={() => triggerVoice("RACK")}
                 className="px-4 py-2 rounded-xl bg-gradient-to-r from-zinc-700 to-zinc-600 hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-md flex items-center gap-1.5 active:scale-95"
               >
-                <span>🔊 "Rack!"</span>
+                <span>🔊 &quot;Rack!&quot;</span>
                 <kbd className="px-1.5 py-0.5 rounded bg-black/40 text-[9px] font-mono">K</kbd>
               </button>
             </>
@@ -373,7 +375,7 @@ export function RefereeJurySwitchboard({
                 onClick={() => triggerVoice("START")}
                 className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-md flex items-center gap-1.5 active:scale-95"
               >
-                <span>🔊 "Start!"</span>
+                <span>🔊 &quot;Start!&quot;</span>
                 <kbd className="px-1.5 py-0.5 rounded bg-black/40 text-[9px] font-mono">S</kbd>
               </button>
               <button
@@ -381,7 +383,7 @@ export function RefereeJurySwitchboard({
                 onClick={() => triggerVoice("PRESS")}
                 className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-md flex items-center gap-1.5 active:scale-95"
               >
-                <span>🔊 "Press!"</span>
+                <span>🔊 &quot;Press!&quot;</span>
                 <kbd className="px-1.5 py-0.5 rounded bg-black/40 text-[9px] font-mono">P</kbd>
               </button>
               <button
@@ -389,7 +391,7 @@ export function RefereeJurySwitchboard({
                 onClick={() => triggerVoice("RACK")}
                 className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-zinc-700 to-zinc-600 hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-md flex items-center gap-1.5 active:scale-95"
               >
-                <span>🔊 "Rack!"</span>
+                <span>🔊 &quot;Rack!&quot;</span>
                 <kbd className="px-1.5 py-0.5 rounded bg-black/40 text-[9px] font-mono">K</kbd>
               </button>
             </>
@@ -401,7 +403,7 @@ export function RefereeJurySwitchboard({
               onClick={() => triggerVoice("DOWN")}
               className="px-5 py-2 rounded-xl bg-gradient-to-r from-red-600 to-red-500 hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-md flex items-center gap-1.5 active:scale-95"
             >
-              <span>🔊 "Down!" (Hand Signal)</span>
+              <span>🔊 &quot;Down!&quot; (Hand Signal)</span>
               <kbd className="px-1.5 py-0.5 rounded bg-black/40 text-[9px] font-mono">D</kbd>
             </button>
           )}

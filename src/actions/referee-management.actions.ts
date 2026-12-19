@@ -1,5 +1,6 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
@@ -13,7 +14,7 @@ import type { RefereeCategoryType, OfficialRoleType } from "@/lib/referee-consta
 import { CATEGORY_META, ROLE_LABELS } from "@/lib/referee-constants";
 
 // Type-cast prisma client to avoid language-server cache desync for newly generated models
-const db = prisma as any;
+const db = prisma;
 
 // RefereePassPayload is a pure TS interface (type-only, erased at runtime)
 // so it's safe to export from a "use server" file.
@@ -98,9 +99,9 @@ export async function listAllRefereesAction() {
     });
 
     return { success: true, referees, availableMeets: meets };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("listAllRefereesAction error:", err);
-    return { success: false, error: err.message || "Failed to list referees." };
+    return { success: false, error: errorMessage(err) || "Failed to list referees." };
   }
 }
 
@@ -232,9 +233,9 @@ export async function createOrRegisterRefereeAction(data: {
       message: `Official Referee ${trimmedName} licensed successfully (${licenseNumber}).`,
       referee: { ...user, refereeProfile: profile },
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("createOrRegisterRefereeAction error:", err);
-    return { success: false, error: err.message || "Failed to create referee profile." };
+    return { success: false, error: errorMessage(err) || "Failed to create referee profile." };
   }
 }
 
@@ -322,9 +323,9 @@ export async function updateRefereeLicenseAction(data: {
       message: `Referee license updated successfully.`,
       refereeProfile: updated,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("updateRefereeLicenseAction error:", err);
-    return { success: false, error: err.message || "Failed to update referee license." };
+    return { success: false, error: errorMessage(err) || "Failed to update referee license." };
   }
 }
 
@@ -356,7 +357,7 @@ export async function assignRefereeToMeetAction(data: {
     }
 
     // Ensure event exists
-    let event = await db.event.findUnique({
+    const event = await db.event.findUnique({
       where: { id: data.eventId },
     });
 
@@ -441,9 +442,9 @@ export async function assignRefereeToMeetAction(data: {
       message: `${referee.user.name} assigned as ${ROLE_LABELS[data.role]} on ${data.platformName}.`,
       assignment,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("assignRefereeToMeetAction error:", err);
-    return { success: false, error: err.message || "Failed to assign referee." };
+    return { success: false, error: errorMessage(err) || "Failed to assign referee." };
   }
 }
 
@@ -465,9 +466,9 @@ export async function removeRefereeAssignmentAction(assignmentId: string) {
     revalidatePath("/referee/dashboard");
 
     return { success: true, message: "Official assignment removed successfully." };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("removeRefereeAssignmentAction error:", err);
-    return { success: false, error: err.message || "Failed to remove assignment." };
+    return { success: false, error: errorMessage(err) || "Failed to remove assignment." };
   }
 }
 
@@ -567,7 +568,7 @@ export async function getRefereeCredentialPassAction(
         flightGroup: a.flightGroup,
       })),
       tenantOrganizationName:
-        activeBranding?.organizationName || "Indian Powerlifting Federation",
+        activeBranding?.organizationName || "WPI Association of Gujarat",
       tenantTagline:
         activeBranding?.tagline || "Official Technical Official Accreditation",
       tenantLogoUrl: activeBranding?.logoUrl || null,
@@ -578,9 +579,9 @@ export async function getRefereeCredentialPassAction(
     };
 
     return { success: true, pass };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("getRefereeCredentialPassAction error:", err);
-    return { success: false, error: err.message || "Failed to load referee pass." };
+    return { success: false, error: errorMessage(err) || "Failed to load referee pass." };
   }
 }
 
@@ -594,6 +595,9 @@ export async function seedSampleRefereesAction() {
       return { success: false, error: "Unauthorized. Admin privileges required." };
     }
 
+    if (process.env.NEXT_PUBLIC_ENABLE_DEMO_TOOLS !== "true") {
+      return { success: false, error: "Demo tools are disabled on this site." };
+    }
     const existingCount = await db.refereeProfile.count();
     if (existingCount > 0) {
       return { success: true, message: `System already has ${existingCount} referees.` };
@@ -659,8 +663,8 @@ export async function seedSampleRefereesAction() {
 
     revalidatePath("/admin/referees");
     return { success: true, message: "Sample accredited referees seeded successfully!" };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("seedSampleRefereesAction error:", err);
-    return { success: false, error: err.message || "Failed to seed sample referees." };
+    return { success: false, error: errorMessage(err) || "Failed to seed sample referees." };
   }
 }

@@ -75,7 +75,7 @@ export function StreamOverlayLowerThird({
   const [showRecordBanner, setShowRecordBanner] = useState<boolean>(false);
   const [recordDetails, setRecordDetails] = useState<{ headline: string; subtitle: string }>({
     headline: "NEW NATIONAL RECORD! 🇮🇳",
-    subtitle: "Indian Powerlifting Federation Ratified Lift",
+    subtitle: "WPI Association of Gujarat",
   });
   const recordTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -315,7 +315,7 @@ export function StreamOverlayLowerThird({
         const payload = JSON.parse(e.data || "{}");
         setRecordDetails({
           headline: payload.headline || "NEW NATIONAL RECORD! 🇮🇳",
-          subtitle: payload.subtitle || "Indian Powerlifting Federation",
+          subtitle: payload.subtitle || "WPI Association of Gujarat",
         });
         setShowRecordBanner(true);
         if (isSoundEnabled) meetTimerAudio.playGoodLiftChime();

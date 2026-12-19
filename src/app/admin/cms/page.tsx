@@ -127,7 +127,7 @@ export default async function CMSPage() {
                   <ExternalLink className="h-3 w-3 text-gray-500 group-hover:text-gym-primary" />
                 </div>
                 <div className="text-[11px] text-gray-400 mt-0.5">
-                  <span className="text-emerald-400 font-semibold">/#events</span> • Prominently featured in the "Official Circulars" column.
+                  <span className="text-emerald-400 font-semibold">/#events</span> • Prominently featured in the &quot;Official Circulars&quot; column.
                 </div>
               </div>
             </Link>

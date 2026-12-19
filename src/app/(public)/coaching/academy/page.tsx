@@ -2,9 +2,9 @@ import { Metadata } from "next";
 import CoachingAcademyMaster from "@/components/coaching-academy/CoachingAcademyMaster";
 
 export const metadata: Metadata = {
-  title: "Official National Strength Coaching & Technical Clinic Academy | Indian Powerlifting Federation",
+  title: "Official National Strength Coaching & Technical Clinic Academy | WPI Association of Gujarat",
   description:
-    "Official Indian Powerlifting Federation Coaching Accreditation Academy directed by Coach Akash & Coach Tanvi. Level 1 & Level 2 certifications, 8-module curriculum, periodization examination, and official coach licenses.",
+    "Official WPI Association of Gujarat Coaching Accreditation Academy directed by Coach Akash & Coach Tanvi. Level 1 & Level 2 certifications, 8-module curriculum, periodization examination, and official coach licenses.",
   alternates: { canonical: "/coaching/academy" },
   openGraph: {
     title: "Official National Strength Coaching & Technical Clinic Academy",

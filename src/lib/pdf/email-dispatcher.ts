@@ -1,3 +1,4 @@
+import { ORG } from "@/lib/org";
 import { resend } from "@/inngest/client";
 
 function escapeHtml(val: string): string {
@@ -78,7 +79,7 @@ export async function dispatchIdCardEmail(options: DispatchIdCardEmailOptions): 
           <tr>
             <td style="background: linear-gradient(135deg, #ff4500 0%, #b45309 100%); padding: 24px; text-align: center;">
               <h1 style="margin: 0; font-size: 20px; font-weight: 900; letter-spacing: 2px; color: #ffffff; text-transform: uppercase;">
-                INDIAN POWERLIFTING FEDERATION
+                ${ORG.name.toUpperCase()}
               </h1>
               <p style="margin: 6px 0 0; font-size: 12px; color: #ffedd5; font-weight: 600; letter-spacing: 1px;">
                 OFFICIAL ATHLETE PASS &amp; DIGITAL CREDENTIAL
@@ -143,7 +144,7 @@ export async function dispatchIdCardEmail(options: DispatchIdCardEmailOptions): 
           <tr>
             <td style="background-color: #09090b; border-top: 1px solid #27272a; padding: 20px 24px; text-align: center;">
               <p style="margin: 0 0 4px; font-size: 11px; color: #71717a;">
-                Indian Powerlifting Federation • Affiliated to International Powerlifting Federation (IPF)
+                ${ORG.name}${ORG.affiliation ? ` • ${ORG.affiliation}` : ""}
               </p>
               <p style="margin: 0; font-size: 10px; color: #52525b;">
                 Tamper-evident verification: <a href="${options.verificationUrl}" style="color: #f59e0b; text-decoration: none;">${options.verificationUrl}</a>
@@ -217,7 +218,7 @@ export async function dispatchCertificateEmail(options: DispatchCertificateEmail
           <tr>
             <td style="background: linear-gradient(135deg, #d97706 0%, #b45309 50%, #78350f 100%); padding: 26px; text-align: center;">
               <h1 style="margin: 0; font-size: 21px; font-weight: 900; letter-spacing: 2px; color: #ffffff; text-transform: uppercase;">
-                INDIAN POWERLIFTING FEDERATION
+                ${ORG.name.toUpperCase()}
               </h1>
               <p style="margin: 6px 0 0; font-size: 13px; color: #fef3c7; font-weight: 700; letter-spacing: 1px;">
                 OFFICIAL RECORD &amp; PODIUM MERIT RATIFICATION
@@ -297,7 +298,7 @@ export async function dispatchCertificateEmail(options: DispatchCertificateEmail
           <tr>
             <td style="background-color: #09090b; border-top: 1px solid #27272a; padding: 20px 24px; text-align: center;">
               <p style="margin: 0 0 4px; font-size: 11px; color: #71717a;">
-                Indian Powerlifting Federation • Affiliated to International Powerlifting Federation (IPF)
+                ${ORG.name}${ORG.affiliation ? ` • ${ORG.affiliation}` : ""}
               </p>
               <p style="margin: 0; font-size: 10px; color: #52525b;">
                 Verification Portal: <a href="${options.verificationUrl}" style="color: #f59e0b; text-decoration: none;">${options.verificationUrl}</a>

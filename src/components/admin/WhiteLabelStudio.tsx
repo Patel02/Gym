@@ -51,7 +51,7 @@ export default function WhiteLabelStudio({
   const [sealText, setSealText] = useState(initialBranding.sealText || "OFFICIAL RATIFIED SEAL");
   const [presidentName, setPresidentName] = useState(initialBranding.presidentName || "Dr. Rajesh Kumar");
   const [presidentSignUrl, setPresidentSignUrl] = useState(initialBranding.presidentSignUrl || "");
-  const [secretaryName, setSecretaryName] = useState(initialBranding.secretaryName || "Amit Sharma");
+  const [secretaryName, setSecretaryName] = useState(initialBranding.secretaryName || "");
   const [secretarySignUrl, setSecretarySignUrl] = useState(initialBranding.secretarySignUrl || "");
 
   // Preview tab: 'certificate' | 'idcard' | 'banner'
@@ -316,7 +316,7 @@ export default function WhiteLabelStudio({
                       type="text"
                       value={secretaryName}
                       onChange={(e) => setSecretaryName(e.target.value)}
-                      placeholder="Amit Sharma"
+                      placeholder="Secretary full name"
                       className="w-full bg-[#131b2c] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
                     />
                   </div>

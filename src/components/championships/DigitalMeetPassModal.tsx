@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/lib/use-hydrated";
 import type { DigitalMeetTicketPayload } from "@/actions/championship-registration.actions";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import {
@@ -37,12 +38,9 @@ export function DigitalMeetPassModal({
   isOpen,
   onClose,
 }: DigitalMeetPassModalProps) {
-  const [mounted, setMounted] = useState<boolean>(false);
+  const mounted = useHydrated();
   const [copied, setCopied] = useState<boolean>(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -202,7 +200,7 @@ export function DigitalMeetPassModal({
                   A&amp;T <span className="text-gym-primary">POWERLIFTING</span>
                 </span>
                 <span className="block text-[9px] font-semibold uppercase tracking-[0.2em] text-gray-400">
-                  Affiliated with Indian Powerlifting Federation (IPF)
+                  WPI Association of Gujarat
                 </span>
               </div>
             </div>
@@ -401,7 +399,7 @@ export function DigitalMeetPassModal({
         <div className="flex items-center justify-between border-b-4 border-black pb-4">
           <div>
             <h1 className="text-2xl font-bold tracking-wider uppercase">
-              INDIAN POWERLIFTING FEDERATION
+              WPI ASSOCIATION OF GUJARAT
             </h1>
             <p className="text-xs font-bold uppercase tracking-widest text-gray-700">
               OFFICIAL CHAMPIONSHIP ACCREDITATION &amp; WEIGH-IN PASS

@@ -1,5 +1,6 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath, revalidateTag } from "next/cache";
@@ -103,9 +104,9 @@ export async function getAdminAthletesAction(): Promise<{
     }));
 
     return { success: true, athletes };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to fetch admin athletes:", error);
-    return { success: false, error: error.message || "Failed to load athlete roster." };
+    return { success: false, error: errorMessage(error) || "Failed to load athlete roster." };
   }
 }
 
@@ -207,9 +208,9 @@ export async function createAdminAthleteAction(data: {
     revalidatePath("/admin");
     revalidatePath("/admin/athletes");
     return { success: true, message: `Athlete ${trimmedName} successfully registered in roster.` };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to create athlete:", error);
-    return { success: false, error: error.message || "Failed to create athlete record." };
+    return { success: false, error: errorMessage(error) || "Failed to create athlete record." };
   }
 }
 
@@ -330,9 +331,9 @@ export async function updateAdminAthleteAction(data: {
     revalidatePath("/admin");
     revalidatePath("/admin/athletes");
     return { success: true, message: `Athlete ${trimmedName} updated successfully.` };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to update athlete:", error);
-    return { success: false, error: error.message || "Failed to update athlete details." };
+    return { success: false, error: errorMessage(error) || "Failed to update athlete details." };
   }
 }
 
@@ -402,8 +403,8 @@ export async function deleteAdminAthleteAction(
     revalidatePath("/admin");
     revalidatePath("/admin/athletes");
     return { success: true, message: `Athlete ${athlete.name || athlete.email} has been permanently deleted.` };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to delete athlete:", error);
-    return { success: false, error: error.message || "Failed to delete athlete record." };
+    return { success: false, error: errorMessage(error) || "Failed to delete athlete record." };
   }
 }

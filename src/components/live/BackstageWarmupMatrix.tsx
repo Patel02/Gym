@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage } from "@/lib/utils";
 import {
   getPublicLiveArenaDataAction,
   type PublicLiveArenaData,
@@ -155,8 +156,8 @@ export function BackstageWarmupMatrix({ initialData }: BackstageWarmupMatrixProp
       } else {
         showAlertNotification("error", "Save Failed", res.error || "Could not save contact numbers.");
       }
-    } catch (err: any) {
-      showAlertNotification("error", "Error", err.message || "Failed to update contact.");
+    } catch (err: unknown) {
+      showAlertNotification("error", "Error", errorMessage(err) || "Failed to update contact.");
     } finally {
       setIsSavingContact(false);
     }
@@ -218,8 +219,8 @@ export function BackstageWarmupMatrix({ initialData }: BackstageWarmupMatrixProp
           res.error || "Could not deliver WhatsApp alert."
         );
       }
-    } catch (err: any) {
-      showAlertNotification("error", "Error", err.message || "Failed to trigger alert.");
+    } catch (err: unknown) {
+      showAlertNotification("error", "Error", errorMessage(err) || "Failed to trigger alert.");
     } finally {
       setAlertingLifterId(null);
     }

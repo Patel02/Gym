@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage as getErrorMessage } from "@/lib/utils";
 import { useState } from "react";
 import { 
   Briefcase, 
@@ -110,9 +111,9 @@ export default function ServicesEditor({ initialData }: { initialData: ServicesD
       setSuccessToast(successMsg);
       setTimeout(() => setSuccessToast(null), 4000);
       return true;
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Persistence error:", err);
-      setErrorMessage(err.message || "An error occurred while saving to live website.");
+      setErrorMessage(getErrorMessage(err) || "An error occurred while saving to live website.");
       return false;
     } finally {
       setIsSaving(false);
@@ -382,7 +383,7 @@ export default function ServicesEditor({ initialData }: { initialData: ServicesD
 
                   <div className="text-[11px] text-gray-400 truncate flex items-center gap-1.5">
                     <WhatsAppIcon variant="badge" className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">WA: "{serv.waMessage}"</span>
+                    <span className="truncate">WA: &quot;{serv.waMessage}&quot;</span>
                   </div>
                 </div>
               </div>

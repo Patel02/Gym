@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Venue Stage Jumbotron | Indian Powerlifting Federation",
+  title: "Venue Stage Jumbotron | WPI Association of Gujarat",
   description:
     "Official IPF Fullscreen Venue Stage Jumbotron. High-contrast auditorium display with massive 3-referee lights, 60-second countdown clock, and live barbell loading diagram.",
   alternates: { canonical: "/live/jumbotron" },
@@ -37,7 +37,7 @@ export default async function VenueJumbotronPage({ searchParams }: JumbotronPage
             whiteCount: 3,
           },
           results: [],
-          spectatorCount: 250,
+          spectatorCount: null,
           lastUpdatedIso: new Date().toISOString(),
         };
 

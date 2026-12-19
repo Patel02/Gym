@@ -46,133 +46,12 @@ interface AthleteSpotlightProps {
   initialAthletes?: SpotlightAthlete[];
 }
 
-const DEFAULT_SPOTLIGHT_ATHLETES: SpotlightAthlete[] = [
-  {
-    id: "ath-rakesh-patel",
-    name: "Patel Rakesh",
-    category: "MEN_OPEN",
-    categoryLabel: "Men Open",
-    weightClass: "83 KG",
-    gender: "MALE",
-    club: "Baroda Barbell Club",
-    state: "Gujarat",
-    squat: 245,
-    bench: 165,
-    deadlift: 295,
-    total: 705,
-    dots: 97.59,
-    recordsHeld: ["Gujarat State Deadlift Record: 295 KG", "Senior Men Total Record: 705 KG"],
-    honors: ["National Selection Trials 2026 Gold", "Best Lifter WPI West Zone 2025"],
-    image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=800&auto=format&fit=crop",
-    licenseNumber: "WPI-GJ-2026-0881",
-    isNationalChampion: true,
-  },
-  {
-    id: "ath-priya-sharma",
-    name: "Priya Sharma",
-    category: "WOMEN_OPEN",
-    categoryLabel: "Women Open",
-    weightClass: "63 KG",
-    gender: "FEMALE",
-    club: "Ahmedabad Iron Guild",
-    state: "Gujarat",
-    squat: 172.5,
-    bench: 97.5,
-    deadlift: 205,
-    total: 475,
-    dots: 95.84,
-    recordsHeld: ["Gujarat Women Deadlift Record: 205 KG", "National 63KG Squat Bronze"],
-    honors: ["All India Inter-State 2025 Silver", "Gujarat State Champion 2024 & 2025"],
-    image: "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?q=80&w=800&auto=format&fit=crop",
-    licenseNumber: "WPI-GJ-2026-0422",
-    isNationalChampion: true,
-  },
-  {
-    id: "ath-amar-patel",
-    name: "Patel Amar",
-    category: "MEN_OPEN",
-    categoryLabel: "Men Open",
-    weightClass: "83 KG",
-    gender: "MALE",
-    club: "Surat Powerlifting Academy",
-    state: "Gujarat",
-    squat: 230,
-    bench: 155,
-    deadlift: 270,
-    total: 655,
-    dots: 90.67,
-    recordsHeld: ["West Zone Silver Medalist", "State Sub-Junior Record Holder 2024"],
-    honors: ["Gujarat State Senior Silver 2026", "National Youth Games Finalist"],
-    image: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?q=80&w=800&auto=format&fit=crop",
-    licenseNumber: "WPI-GJ-2026-0792",
-    isNationalChampion: false,
-  },
-  {
-    id: "ath-neha-joshi",
-    name: "Neha Joshi",
-    category: "WOMEN_OPEN",
-    categoryLabel: "Women Open",
-    weightClass: "57 KG",
-    gender: "FEMALE",
-    club: "Kutch Strength Sanctuary",
-    state: "Gujarat",
-    squat: 155,
-    bench: 85,
-    deadlift: 180,
-    total: 420,
-    dots: 92.4,
-    recordsHeld: ["Gujarat Women 57KG Bench Record: 85 KG"],
-    honors: ["Gujarat State Gold 2025", "IPF National Championship Finalist"],
-    image: "https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?q=80&w=800&auto=format&fit=crop",
-    licenseNumber: "WPI-GJ-2026-0315",
-    isNationalChampion: false,
-  },
-  {
-    id: "ath-aryan-mehta",
-    name: "Aryan Mehta",
-    category: "JUNIOR",
-    categoryLabel: "Junior (U-23)",
-    weightClass: "74 KG",
-    gender: "MALE",
-    club: "Rajkot Barbell Foundry",
-    state: "Gujarat",
-    squat: 215,
-    bench: 140,
-    deadlift: 255,
-    total: 610,
-    dots: 88.9,
-    recordsHeld: ["Gujarat Junior 74KG Total Record: 610 KG"],
-    honors: ["National Junior Championships 2025 Gold", "Rising Star of Gujarat 2026"],
-    image: "https://images.unsplash.com/photo-1574680096145-d05b474e2155?q=80&w=800&auto=format&fit=crop",
-    licenseNumber: "WPI-GJ-2026-0941",
-    isNationalChampion: true,
-  },
-  {
-    id: "ath-bhavin-vyas",
-    name: "Bhavin Vyas",
-    category: "MASTERS",
-    categoryLabel: "Masters I (40+)",
-    weightClass: "93 KG",
-    gender: "MALE",
-    club: "Gandhinagar Barbell Club",
-    state: "Gujarat",
-    squat: 250,
-    bench: 175,
-    deadlift: 285,
-    total: 710,
-    dots: 93.8,
-    recordsHeld: ["National Masters 93KG Bench Press Record: 175 KG"],
-    honors: ["All India Masters Powerlifting 2025 Gold", "Asian Masters Selection 2026"],
-    image: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=800&auto=format&fit=crop",
-    licenseNumber: "WPI-GJ-2026-0104",
-    isNationalChampion: true,
-  },
-];
 
 type CategoryFilter = "ALL" | "MEN_OPEN" | "WOMEN_OPEN" | "JUNIOR" | "MASTERS";
 
 export function AthleteSpotlight({ initialAthletes }: AthleteSpotlightProps) {
-  const athletes = initialAthletes && initialAthletes.length > 0 ? initialAthletes : DEFAULT_SPOTLIGHT_ATHLETES;
+  // Real lifters only: no placeholder champions.
+  const athletes = initialAthletes && initialAthletes.length > 0 ? initialAthletes : [];
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("ALL");
   const [selectedAthlete, setSelectedAthlete] = useState<SpotlightAthlete>(athletes[0]);
 
@@ -180,6 +59,8 @@ export function AthleteSpotlight({ initialAthletes }: AthleteSpotlightProps) {
     if (activeCategory === "ALL") return athletes;
     return athletes.filter((a) => a.category === activeCategory);
   }, [athletes, activeCategory]);
+
+  if (athletes.length === 0) return null;
 
   return (
     <section className="relative w-full overflow-hidden bg-gradient-to-b from-gym-black via-zinc-950 to-gym-black py-24 sm:py-32">

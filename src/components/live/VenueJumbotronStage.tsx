@@ -192,7 +192,7 @@ export function VenueJumbotronStage({ initialData }: VenueJumbotronStageProps) {
 
   // Barbell loading breakdown
   const barLoad = useMemo(() => {
-    const weight = activeLifter?.declaredWeight || 200;
+    const weight = activeLifter?.declaredWeight || 20; // empty bar when nobody is on the platform
     return calculateBarbellPlates(weight, 20, 2.5, false);
   }, [activeLifter?.declaredWeight]);
 
@@ -200,30 +200,19 @@ export function VenueJumbotronStage({ initialData }: VenueJumbotronStageProps) {
   const isTimerCritical = timerSeconds <= 10 && isTimerRunning;
   const isTimerWarning = timerSeconds <= 30 && timerSeconds > 10;
 
-  // Queue simulation for bottom marquee
+  // Only the lifter actually on the platform is shown; the live feed does not
+  // carry the upcoming lifting order, so nothing is guessed here.
   const queueItems = useMemo(() => {
-    const res = data.results || [];
+    if (!activeLifter) return [];
     return [
       {
         label: "NOW ON STAGE",
-        name: activeLifter?.name || "Active Athlete",
-        weight: activeLifter?.declaredWeight || 200,
+        name: activeLifter.name,
+        weight: activeLifter.declaredWeight,
         badge: "bg-gym-primary text-black",
       },
-      {
-        label: "IN THE HOLE (NEXT)",
-        name: res[1]?.user?.name || "Amit Patel",
-        weight: 210,
-        badge: "bg-amber-500/20 text-amber-400 border border-amber-500/40",
-      },
-      {
-        label: "IN THE RACK (2ND)",
-        name: res[2]?.user?.name || "Vikramaditya",
-        weight: 215,
-        badge: "bg-blue-500/20 text-blue-400 border border-blue-500/40",
-      },
     ];
-  }, [data.results, activeLifter]);
+  }, [activeLifter]);
 
   return (
     <div
@@ -382,11 +371,11 @@ export function VenueJumbotronStage({ initialData }: VenueJumbotronStageProps) {
                     NOW ON PLATFORM
                   </span>
                   <span className="font-mono text-sm font-bold text-zinc-300">
-                    {activeLifter?.weightClass || "83 KG"} • {activeLifter?.gender || "MALE"} • {activeLifter?.division || "OPEN"}
+                    {activeLifter ? `${activeLifter.weightClass} • ${activeLifter.gender} • ${activeLifter.division}` : "Waiting for the next lifter"}
                   </span>
                 </div>
                 <div className="rounded-xl border border-gym-primary/30 bg-gym-primary/10 px-3 py-1 text-xs font-black text-gym-primary uppercase tracking-wider">
-                  Platform Rank #{activeLifter?.rank || 1}
+                  {activeLifter?.rank ? `Platform Rank #${activeLifter.rank}` : "Platform Rank —"}
                 </div>
               </div>
 
@@ -397,17 +386,15 @@ export function VenueJumbotronStage({ initialData }: VenueJumbotronStageProps) {
                     Championship Competitor
                   </div>
                   <h1 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white leading-none drop-shadow-lg">
-                    {activeLifter?.name || "Active Athlete"}
+                    {activeLifter?.name || "Platform Clear"}
                   </h1>
                   <div className="mt-2.5 flex items-center gap-3 text-zinc-400 text-sm font-medium">
                     <span className="flex items-center gap-1.5 text-zinc-300">
                       <Scale className="h-4 w-4 text-gym-primary" />
-                      BW: <strong className="text-white font-mono">{activeLifter?.bodyweight?.toFixed(1) || "82.5"} KG</strong>
+                      BW: <strong className="text-white font-mono">{activeLifter?.bodyweight ? `${activeLifter.bodyweight.toFixed(1)} KG` : "—"}</strong>
                     </span>
                     <span className="text-zinc-600">•</span>
-                    <span>Equipment: <strong className="text-white uppercase">{activeLifter?.equipment || "RAW"}</strong></span>
-                    <span className="text-zinc-600">•</span>
-                    <span>Lot: <strong className="text-white font-mono">#14</strong></span>
+                    <span>Equipment: <strong className="text-white uppercase">{activeLifter?.equipment || "—"}</strong></span>
                   </div>
                 </div>
 
@@ -415,14 +402,14 @@ export function VenueJumbotronStage({ initialData }: VenueJumbotronStageProps) {
                 <div className="text-left sm:text-right bg-zinc-900/90 rounded-2xl p-4 sm:p-5 border border-zinc-800 shadow-xl shrink-0">
                   <div className="text-xs font-black uppercase tracking-widest text-gym-primary flex items-center justify-start sm:justify-end gap-1.5">
                     <Dumbbell className="h-3.5 w-3.5" />
-                    <span>{activeLifter?.currentDiscipline || "SQUAT"} • ATTEMPT {activeLifter?.attemptNumber || 1}</span>
+                    <span>{activeLifter ? `${activeLifter.currentDiscipline} • ATTEMPT ${activeLifter.attemptNumber}` : "NO ATTEMPT"}</span>
                   </div>
                   <div className="font-mono text-4xl sm:text-5xl font-black text-white leading-none mt-1">
-                    {activeLifter?.declaredWeight?.toFixed(1) || "200.0"}{" "}
+                    {activeLifter?.declaredWeight ? activeLifter.declaredWeight.toFixed(1) : "—"}{" "}
                     <span className="text-xl sm:text-2xl text-gym-primary font-sans">KG</span>
                   </div>
                   <div className="text-xs font-mono text-zinc-400 mt-0.5">
-                    ≈ {((activeLifter?.declaredWeight || 200) * 2.20462).toFixed(1)} LBS
+                    {activeLifter?.declaredWeight ? `≈ ${(activeLifter.declaredWeight * 2.20462).toFixed(1)} LBS` : ""}
                   </div>
                 </div>
               </div>

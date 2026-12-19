@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Outfit } from "next/font/google";
+import localFont from "next/font/local";
 import Script from "next/script";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/ui/Footer";
@@ -9,15 +9,18 @@ import { LanguageProvider } from "@/components/providers/LanguageProvider";
 import { getSiteUrl } from "@/lib/site";
 import "@/styles/globals.css";
 
-const inter = Inter({
+// Self-hosted (SIL Open Font License) so builds never depend on Google Fonts.
+const inter = localFont({
+  src: "./fonts/Inter-Variable.woff2",
   variable: "--font-inter",
-  subsets: ["latin"],
+  weight: "100 900",
   display: "swap",
 });
 
-const outfit = Outfit({
+const outfit = localFont({
+  src: "./fonts/Outfit-Variable.woff2",
   variable: "--font-outfit",
-  subsets: ["latin"],
+  weight: "100 900",
   display: "swap",
 });
 

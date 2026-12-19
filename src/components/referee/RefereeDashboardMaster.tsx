@@ -175,35 +175,14 @@ export function RefereeDashboardMaster({
   };
 
   // Audit history of recent decisions
-  const [recentDecisions, setRecentDecisions] = useState<RecentAttemptDecision[]>([
-    {
-      resultId: "mock-1",
-      athleteName: "Patel Rakesh",
-      weightClass: "83 KG (Senior)",
-      discipline: "squat",
-      attemptNum: 1,
-      liftField: "squat1",
-      recordedWeight: 215,
-      timestamp: "Just now",
-    },
-    {
-      resultId: "mock-2",
-      athleteName: "Vikramjit Singh",
-      weightClass: "93 KG (Senior)",
-      discipline: "squat",
-      attemptNum: 1,
-      liftField: "squat1",
-      recordedWeight: -260,
-      timestamp: "2 mins ago",
-    },
-  ]);
+  const [recentDecisions, setRecentDecisions] = useState<RecentAttemptDecision[]>([]);
 
   // Session Statistics
   const [stats, setStats] = useState({
-    totalJudged: 12,
-    goodLifts: 9,
-    noLifts: 3,
-    overruled: 1,
+    totalJudged: 0,
+    goodLifts: 0,
+    noLifts: 0,
+    overruled: 0,
   });
 
   const activeAthlete = results[activeResultIndex] || {

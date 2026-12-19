@@ -1,3 +1,4 @@
+import { errorMessage } from "@/lib/utils";
 /**
  * Hybrid WhatsApp Queue Alert & Backstage Call Room Service
  * 
@@ -174,11 +175,11 @@ export async function sendTwilioWhatsAppApi(
       success: true,
       messageId: data.sid,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[Twilio Network Error]:", err);
     return {
       success: false,
-      error: err.message || "Failed to connect to Twilio WhatsApp service.",
+      error: errorMessage(err) || "Failed to connect to Twilio WhatsApp service.",
     };
   }
 }

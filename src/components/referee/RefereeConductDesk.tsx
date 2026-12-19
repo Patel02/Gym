@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage } from "@/lib/utils";
 import React, { useState, useTransition } from "react";
 import { issueRefereeConductWarningAction } from "@/actions/scoring.actions";
 import {
@@ -94,16 +95,7 @@ export function RefereeConductDesk({
   );
 
   // Recent Sanctions audit log
-  const [sanctionLogs, setSanctionLogs] = useState<ConductLogEntry[]>([
-    {
-      id: "log-1",
-      athleteName: "Karan Johal (Coach)",
-      type: "YELLOW_WARNING",
-      reason: "Coach coaching from prohibited platform boundary area",
-      ruleCode: "IPF-13.3",
-      timestamp: "12 mins ago",
-    },
-  ]);
+  const [sanctionLogs, setSanctionLogs] = useState<ConductLogEntry[]>([]);
 
   const toggleUniformCheck = (key: keyof typeof uniformChecks) => {
     setUniformChecks((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -157,8 +149,8 @@ export function RefereeConductDesk({
         } else {
           setStatusMessage({ text: res.error || "Failed to record sanction.", isError: true });
         }
-      } catch (err: any) {
-        setStatusMessage({ text: err.message || "Error issuing sanction.", isError: true });
+      } catch (err: unknown) {
+        setStatusMessage({ text: errorMessage(err) || "Error issuing sanction.", isError: true });
       }
     });
   };

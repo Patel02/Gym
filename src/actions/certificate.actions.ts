@@ -1,5 +1,10 @@
 "use server";
 
+import { getClassPlacing } from "@/lib/placings";
+import { randomBytes } from "crypto";
+import { getSiteUrl } from "@/lib/site";
+import { ORG } from "@/lib/org";
+import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { generateQrDataUrl } from "@/lib/qr-generator";
 import { prisma } from "@/lib/prisma";
@@ -98,7 +103,7 @@ export async function getAthleteCertificatesAction(
       return { success: false, error: "Forbidden. Cannot access another athlete's certificates." };
     }
 
-    const db = prisma as any;
+    const db = prisma;
 
     // Fetch user details
     const user = await db.user.findUnique({
@@ -115,8 +120,9 @@ export async function getAthleteCertificatesAction(
     }
 
     // Fetch results for this athlete
+    // Certificates exist only for finished meets (an admin marks a meet COMPLETED).
     const results = await db.result.findMany({
-      where: { userId: effectiveUserId },
+      where: { userId: effectiveUserId, event: { status: "COMPLETED" } },
       include: {
         event: true,
       },
@@ -132,9 +138,7 @@ export async function getAthleteCertificatesAction(
     }
 
     const certificates: CompetitionCertificatePayload[] = [];
-    const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL ||
-      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+    const appUrl = getSiteUrl();
 
     // Query active tenant branding if configured
     const activeBranding = await db.tenantBranding.findFirst({
@@ -154,9 +158,8 @@ export async function getAthleteCertificatesAction(
       });
 
       if (!certRecord) {
-        // Generate unique verifiable code: IPF-CERT-2026-XXXXXX
-        const codeSuffix = r.id.replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase() || Math.random().toString(36).substring(2, 8).toUpperCase();
-        const verificationCode = `IPF-CERT-2026-${codeSuffix}`;
+        // Unique, unguessable code issued by this association.
+        const verificationCode = `WPIGJ-CERT-${new Date(event.date).getFullYear()}-${randomBytes(5).toString("hex").toUpperCase()}`;
 
         try {
           certRecord = await db.certificate.create({
@@ -178,7 +181,8 @@ export async function getAthleteCertificatesAction(
         }
       }
 
-      const verificationCode = certRecord?.verificationCode || `IPF-CERT-2026-${r.id.slice(-6).toUpperCase()}`;
+      if (!certRecord) continue;
+      const verificationCode = certRecord.verificationCode;
       const verificationUrl = `${appUrl}/verify/${verificationCode}`;
 
       // Generate dynamic QR Code for instant scanning
@@ -201,28 +205,11 @@ export async function getAthleteCertificatesAction(
         },
       });
 
-      // Count lifters in the same event
-      const totalLiftersInClass = await db.result.count({
-        where: { eventId: event.id },
-      });
-
-      // Determine medal / standing
-      const rank = r.rank;
-      let medal: "GOLD" | "SILVER" | "BRONZE" | "PARTICIPATION" = "PARTICIPATION";
-      let medalText = "MERIT OF EXCELLENCE";
-
-      if (rank === 1) {
-        medal = "GOLD";
-        medalText = "🥇 1ST PLACE • NATIONAL GOLD MEDALIST";
-      } else if (rank === 2) {
-        medal = "SILVER";
-        medalText = "🥈 2ND PLACE • NATIONAL SILVER MEDALIST";
-      } else if (rank === 3) {
-        medal = "BRONZE";
-        medalText = "🥉 3RD PLACE • NATIONAL BRONZE MEDALIST";
-      } else if (rank && rank <= 5) {
-        medalText = `TOP 5 NATIONAL PLACEMENT (#${rank} OF ${totalLiftersInClass || 8})`;
-      }
+      // IPF placing within the lifter's gender + weight class (shared helper).
+      const placing = await getClassPlacing(event.id, effectiveUserId);
+      const rank = placing.place;
+      const totalLiftersInClass = placing.classSize;
+      const { medal, medalText } = placing;
 
       certificates.push({
         certificateId: certRecord?.id || r.id,
@@ -234,7 +221,7 @@ export async function getAthleteCertificatesAction(
         email: user.email,
         gender: user.profile?.gender || "MALE",
         weightClass: user.profile?.weightClass?.replace("WC_", "") || "83",
-        bodyweight: registration?.bodyweight || (user.profile?.gender === "FEMALE" ? 63 : 83),
+        bodyweight: registration?.bodyweight || 0,
         division: registration?.division || "OPEN",
         equipment: registration?.equipment || "RAW",
         meetId: event.id,
@@ -250,8 +237,8 @@ export async function getAthleteCertificatesAction(
         bestDeadlift: r.bestDeadlift || 0,
         total: r.total || 0,
         ipfGlPoints: r.ipfGlPoints || 0,
-        rank: r.rank || null,
-        totalLiftersInClass: totalLiftersInClass || 8,
+        rank: rank || null,
+        totalLiftersInClass,
         medal,
         medalText,
         issueDate: (certRecord?.issueDate || new Date()).toLocaleDateString("en-IN", {
@@ -259,14 +246,14 @@ export async function getAthleteCertificatesAction(
           month: "long",
           year: "numeric",
         }),
-        federationName: activeBranding?.organizationName || "Indian Powerlifting Federation",
-        tagline: activeBranding?.tagline || "Estd. 1975 • Affiliated Member",
+        federationName: activeBranding?.organizationName || ORG.name,
+        tagline: activeBranding?.tagline || ORG.affiliation,
         logoUrl: resolveBrandingLogo(activeBranding?.logoUrl, DEFAULT_CLUB_LOGO),
         primaryColor: activeBranding?.primaryColor || "#b8860b",
-        sealText: activeBranding?.sealText || "OFFICIAL RATIFIED SEAL",
-        presidentName: activeBranding?.presidentName || "Akash & Tanvi",
+        sealText: activeBranding?.sealText || ORG.shortName,
+        presidentName: activeBranding?.presidentName || ORG.presidentName,
         presidentSignUrl: activeBranding?.presidentSignUrl || null,
-        secretaryName: activeBranding?.secretaryName || "Authorized Signatory",
+        secretaryName: activeBranding?.secretaryName || ORG.secretaryName,
         secretarySignUrl: activeBranding?.secretarySignUrl || null,
       });
     }
@@ -275,9 +262,9 @@ export async function getAthleteCertificatesAction(
       success: true,
       certificates,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to get athlete certificates:", error);
-    return { success: false, error: error.message || "Failed to load certificates" };
+    return { success: false, error: errorMessage(error) || "Failed to load certificates" };
   }
 }
 
@@ -309,7 +296,7 @@ export async function getAthleteIdCardAction(
       return { success: false, error: "Forbidden. Cannot access another athlete's ID card." };
     }
 
-    const db = prisma as any;
+    const db = prisma;
 
     const user = await db.user.findUnique({
       where: { id: effectiveUserId },
@@ -330,9 +317,7 @@ export async function getAthleteIdCardAction(
 
     const membership = user.memberships?.[0] || null;
     const cardNumber = membership?.cardNumber || `FED-2026-${effectiveUserId.slice(-4).toUpperCase()}`;
-    const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL ||
-      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+    const appUrl = getSiteUrl();
     const verificationUrl = `${appUrl}/verify/${cardNumber}`;
 
     const qrDataUrl = await generateQrDataUrl(verificationUrl, {
@@ -378,26 +363,26 @@ export async function getAthleteIdCardAction(
       }),
       gender: user.profile?.gender || "MALE",
       weightClass: user.profile?.weightClass?.replace("WC_", "") ? `${user.profile.weightClass.replace("WC_", "")} KG` : "83 KG",
-      clubState: activeBranding?.organizationName || user.profile?.club?.state || "Maharashtra State Powerlifting Association",
+      clubState: user.profile?.club?.name || user.profile?.club?.state || "Independent",
       qrDataUrl,
       verificationUrl,
       isVerified: status === "ACTIVE",
-      tenantOrganizationName: activeBranding?.organizationName || "Indian Powerlifting Federation",
-      tenantTagline: activeBranding?.tagline || "Affiliated Member State Body",
+      tenantOrganizationName: activeBranding?.organizationName || ORG.name,
+      tenantTagline: activeBranding?.tagline || ORG.affiliation,
       tenantLogoUrl: activeBranding?.logoUrl || null,
       primaryColor: activeBranding?.primaryColor || "#e6501b",
       secondaryColor: activeBranding?.secondaryColor || "#0a0a0a",
-      sealText: activeBranding?.sealText || "OFFICIAL RATIFIED SEAL",
-      presidentName: activeBranding?.presidentName || "President",
-      secretaryName: activeBranding?.secretaryName || "General Secretary",
+      sealText: activeBranding?.sealText || ORG.shortName,
+      presidentName: activeBranding?.presidentName || ORG.presidentName,
+      secretaryName: activeBranding?.secretaryName || ORG.secretaryName,
     };
 
     return {
       success: true,
       idCard,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to fetch athlete ID card:", error);
-    return { success: false, error: error.message || "Failed to load ID card" };
+    return { success: false, error: errorMessage(error) || "Failed to load ID card" };
   }
 }

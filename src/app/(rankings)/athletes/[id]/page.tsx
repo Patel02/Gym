@@ -1,3 +1,4 @@
+import { errorMessage } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: AthleteProfilePageProps): Pro
   const { id } = await params;
   if (!id) {
     return {
-      title: "Athlete Profile | Indian Powerlifting Federation",
+      title: "Athlete Profile | WPI Association of Gujarat",
     };
   }
 
@@ -24,13 +25,13 @@ export async function generateMetadata({ params }: AthleteProfilePageProps): Pro
       where: { id },
       select: { name: true, profile: { select: { weightClass: true, gender: true } } },
     });
-  } catch (err) {
-    athlete = { name: "Patel Rakesh", profile: { weightClass: "WC_83", gender: "MALE" } };
+  } catch {
+    athlete = null; // generic title; never another athlete's name
   }
 
   if (!athlete) {
     return {
-      title: "Athlete Profile | Indian Powerlifting Federation",
+      title: "Athlete Profile | WPI Association of Gujarat",
     };
   }
 
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: AthleteProfilePageProps): Pro
     : "Competitive";
 
   return {
-    title: `${athlete.name || "Competitor"} (${division}) | Athlete Dossier | Indian Powerlifting Federation`,
+    title: `${athlete.name || "Competitor"} (${division}) | Athlete Dossier | WPI Association of Gujarat`,
     description: `Official ratified profile, verified competition history, platform results, and federation licensing credentials for ${athlete.name}.`,
     alternates: { canonical: `/athletes/${id}` },
   };
@@ -65,45 +66,10 @@ export default async function AthleteProfilePage({ params }: AthleteProfilePageP
         },
       },
     });
-  } catch (err: any) {
-    console.warn("Could not query athlete from database, using fallback:", err?.message || err);
-    athlete = {
-      id,
-      name: "Patel Rakesh",
-      email: "rakesh.patel@wpi-gujarat.org",
-      image: null,
-      profile: {
-        weightClass: "WC_83",
-        gender: "MALE",
-        club: { name: "Baroda Barbell Club", state: "Gujarat" },
-      },
-      memberships: [
-        {
-          id: "mem-01",
-          cardNumber: "WPI-GJ-2026-0881",
-          status: "ACTIVE",
-          type: "ANNUAL",
-          startDate: new Date("2026-01-01"),
-          endDate: new Date("2026-12-31"),
-        },
-      ],
-      results: [
-        {
-          id: "res-01",
-          bestSquat: 245,
-          bestBench: 165,
-          bestDeadlift: 295,
-          total: 705,
-          ipfGlPoints: 97.59,
-          event: {
-            id: "ev-01",
-            title: "Gujarat State Powerlifting Championship 2026",
-            date: new Date("2026-07-18"),
-            location: "Ahmedabad, Gujarat",
-          },
-        },
-      ],
-    };
+  } catch (err: unknown) {
+    // Never show invented athletes or records: let the error page explain.
+    console.error("Database query failed:", errorMessage(err));
+    throw err;
   }
 
   if (!athlete) notFound();

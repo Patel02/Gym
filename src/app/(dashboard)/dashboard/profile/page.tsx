@@ -18,7 +18,7 @@ export default async function UserProfilePage() {
     redirect("/login?callbackUrl=/dashboard/profile");
   }
 
-  const db = prisma as any;
+  const db = prisma;
   const user = await db.user.findUnique({
     where: { id: userId },
     include: {

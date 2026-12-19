@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage } from "@/lib/utils";
 import {
   registerAthleteForMeetAction,
   type DigitalMeetTicketPayload,
@@ -117,12 +118,13 @@ export function ChampionshipRegisterWizard({
   const [deadliftOpener, setDeadliftOpener] = useState<number>(225);
   const [squatRackPin, setSquatRackPin] = useState<number>(12);
   const [benchRackPin, setBenchRackPin] = useState<number>(8);
-  const [coachName, setCoachName] = useState<string>("Coach Akash / Self");
-  const [coachPhone, setCoachPhone] = useState<string>("+91 7043951377");
+  const [coachName, setCoachName] = useState<string>("");
+  const [coachPhone, setCoachPhone] = useState<string>("");
 
   // Step 3: Declarations
-  const [antiDopingAccepted, setAntiDopingAccepted] = useState<boolean>(true);
-  const [medicalClearanceAccepted, setMedicalClearanceAccepted] = useState<boolean>(true);
+  // Consent must be an active choice by the lifter, never pre-ticked.
+  const [antiDopingAccepted, setAntiDopingAccepted] = useState<boolean>(false);
+  const [medicalClearanceAccepted, setMedicalClearanceAccepted] = useState<boolean>(false);
 
   // Step 4: Mock Payment
   const [paymentMethod, setPaymentMethod] = useState<string>("UPI_QR");
@@ -164,9 +166,9 @@ export function ChampionshipRegisterWizard({
       } else {
         setSubmissionError(res.error || "Failed to submit registration. Please try again.");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Registration error:", err);
-      setSubmissionError(err.message || "An unexpected error occurred.");
+      setSubmissionError(errorMessage(err) || "An unexpected error occurred.");
     } finally {
       setIsSubmitting(false);
     }
@@ -620,7 +622,7 @@ export function ChampionshipRegisterWizard({
                   value={coachName}
                   onChange={(e) => setCoachName(e.target.value)}
                   className="w-full bg-black/60 border border-white/15 rounded-xl px-3.5 py-2 text-xs text-white focus:border-gym-primary focus:outline-none"
-                  placeholder="e.g. Coach Akash / Self"
+                  placeholder="Coach name, or leave blank if self-coached"
                 />
               </div>
 
@@ -631,7 +633,7 @@ export function ChampionshipRegisterWizard({
                   value={coachPhone}
                   onChange={(e) => setCoachPhone(e.target.value)}
                   className="w-full bg-black/60 border border-white/15 rounded-xl px-3.5 py-2 text-xs text-white focus:border-gym-primary focus:outline-none"
-                  placeholder="+91 7043951377"
+                  placeholder="+91 98XXXXXXXX"
                 />
               </div>
             </div>
@@ -673,7 +675,7 @@ export function ChampionshipRegisterWizard({
               <span>National Anti-Doping Strict Liability Code</span>
             </div>
             <p className="text-xs text-gray-300 leading-relaxed">
-              Powerlifting India &amp; the Indian Powerlifting Federation enforce strict compliance with NADA (National Anti-Doping Agency) and WADA (World Anti-Doping Agency). Under strict liability, athletes are solely responsible for any prohibited substance found in their biological specimens.
+              The association follows the anti-doping rules of NADA (National Anti-Doping Agency) and WADA (World Anti-Doping Agency). Under strict liability, athletes are solely responsible for any prohibited substance found in their biological specimens.
             </p>
           </div>
 

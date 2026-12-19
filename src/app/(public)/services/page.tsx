@@ -7,7 +7,7 @@ import type { ServicesData } from "@/actions/services.actions";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Official Federation Services & Accreditation • Indian Powerlifting Federation",
+  title: "Official Federation Services & Accreditation • WPI Association of Gujarat",
   description: "Official athlete sanctioning, referee certification clinics, state affiliation, and championship equipment rental.",
   alternates: { canonical: "/services" },
 };

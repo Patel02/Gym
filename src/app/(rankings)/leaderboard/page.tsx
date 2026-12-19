@@ -1,3 +1,4 @@
+import { errorMessage } from "@/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Medal, Trophy, Calculator, ArrowRight } from "lucide-react";
@@ -17,7 +18,7 @@ const getCachedLeaderboard = unstable_cache(
   async () => {
     try {
       return await prisma.result.findMany({
-        where: { total: { gt: 0 } },
+        where: { ipfGlPoints: { gt: 0 } }, // valid totals only (IPF)
         include: {
           user: {
             include: { profile: true },
@@ -29,36 +30,10 @@ const getCachedLeaderboard = unstable_cache(
         orderBy: { ipfGlPoints: "desc" },
         take: 100,
       });
-    } catch (err: any) {
-      console.warn("Could not query leaderboard from database, using fallback:", err?.message || err);
-      return [
-        {
-          id: "res-01",
-          bestSquat: 245,
-          bestBench: 165,
-          bestDeadlift: 295,
-          total: 705,
-          ipfGlPoints: 97.59,
-          user: {
-            name: "Patel Rakesh",
-            profile: { weightClass: "WC_83", gender: "MALE" },
-          },
-          event: { title: "Gujarat State Powerlifting Championship 2026" },
-        },
-        {
-          id: "res-02",
-          bestSquat: 230,
-          bestBench: 155,
-          bestDeadlift: 270,
-          total: 655,
-          ipfGlPoints: 90.67,
-          user: {
-            name: "Patel Amar",
-            profile: { weightClass: "WC_83", gender: "MALE" },
-          },
-          event: { title: "Gujarat State Powerlifting Championship 2026" },
-        },
-      ];
+    } catch (err: unknown) {
+      // Never show invented athletes or records: let the error page explain.
+      console.error("Database query failed:", errorMessage(err));
+      throw err;
     }
   },
   ["global-leaderboard"],

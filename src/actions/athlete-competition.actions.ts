@@ -1,5 +1,6 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { calculateIpfGl } from "@/lib/calculations";
@@ -335,7 +336,13 @@ export async function getUserCompetitionHistoryAction(
       }),
       prisma.result.findMany({
         where: { eventId: { in: eventIds } },
-        select: { id: true, eventId: true, total: true, ipfGlPoints: true },
+        select: {
+          id: true,
+          eventId: true,
+          total: true,
+          ipfGlPoints: true,
+          user: { select: { profile: { select: { gender: true, weightClass: true } } } },
+        },
         orderBy: [{ total: "desc" }, { ipfGlPoints: "desc" }],
       }),
     ]);
@@ -352,11 +359,25 @@ export async function getUserCompetitionHistoryAction(
       const registration = regMap.get(res.eventId) || null;
       const allMeetResults = meetResultsByEvent.get(res.eventId) || [];
 
-      const totalCompetitors = allMeetResults.length;
-      const rankIndex = allMeetResults.findIndex((r) => r.id === res.id);
-      const computedRank = rankIndex !== -1 ? rankIndex + 1 : res.rank || 1;
+      // IPF placing: within the lifter's own gender + weight class, among
+      // lifters with a valid total (GL > 0 means good lifts in all three).
+      const mine = allMeetResults.find((r) => r.id === res.id);
+      const classmates = allMeetResults.filter(
+        (r) =>
+          (r.ipfGlPoints ?? 0) > 0 &&
+          r.user.profile?.gender === mine?.user.profile?.gender &&
+          r.user.profile?.weightClass === mine?.user.profile?.weightClass,
+      );
+      const totalCompetitors = allMeetResults.filter(
+        (r) =>
+          r.user.profile?.gender === mine?.user.profile?.gender &&
+          r.user.profile?.weightClass === mine?.user.profile?.weightClass,
+      ).length;
+      const rankIndex = classmates.findIndex((r) => r.id === res.id);
+      // 0 = no valid total (no placing).
+      const computedRank = rankIndex !== -1 ? rankIndex + 1 : 0;
 
-      if (bestRank === null || computedRank < bestRank) {
+      if (computedRank > 0 && (bestRank === null || computedRank < bestRank)) {
         bestRank = computedRank;
       }
 
@@ -415,13 +436,9 @@ export async function getUserCompetitionHistoryAction(
       const bSquat = res.bestSquat || 0;
       const bBench = res.bestBench || 0;
       const bDead = res.bestDeadlift || 0;
-      const currentTotal = res.total && res.total > 0 ? res.total : (bSquat + bBench + bDead);
-
-      const bw = registration?.bodyweight || 82.5;
-      const computedGl =
-        res.ipfGlPoints && res.ipfGlPoints > 0
-          ? res.ipfGlPoints
-          : calculateIpfGl(bw, currentTotal, user.profile?.gender || "MALE");
+      // Official stored values (scored under IPF rules); subtotal only while lifting.
+      const currentTotal = res.total ?? (bSquat + bBench + bDead);
+      const computedGl = res.ipfGlPoints ?? 0;
 
       if (currentTotal > maxTotal) {
         maxTotal = currentTotal;
@@ -448,7 +465,7 @@ export async function getUserCompetitionHistoryAction(
         eventStatus: res.event.status,
         division: registration?.division || "OPEN",
         equipment: registration?.equipment || "RAW",
-        bodyweight: bw,
+        bodyweight: registration?.bodyweight || 0,
         weightClass: user.profile?.weightClass || "83 KG",
         gender: user.profile?.gender || "MALE",
 
@@ -501,8 +518,8 @@ export async function getUserCompetitionHistoryAction(
         competitions,
       },
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Failed to load user competition history:", err);
-    return { success: false, error: err.message || "Failed to load competition history." };
+    return { success: false, error: errorMessage(err) || "Failed to load competition history." };
   }
 }

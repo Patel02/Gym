@@ -1,5 +1,6 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { readSiteContent, writeSiteContent } from "@/lib/site-content";
@@ -76,9 +77,9 @@ export async function publishCircular(title: string, fileUrl: string) {
       circular,
       message: "Circular published successfully! It is now live on /circulars and the Homepage." 
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to publish circular:", error);
-    return { success: false, error: error.message || "Database error while publishing circular." };
+    return { success: false, error: errorMessage(error) || "Database error while publishing circular." };
   }
 }
 
@@ -111,8 +112,8 @@ export async function deleteCircular(id: string) {
     revalidatePath("/admin/events");
 
     return { success: true, message: "Circular permanently deleted." };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to delete circular:", error);
-    return { success: false, error: error.message || "Failed to delete circular." };
+    return { success: false, error: errorMessage(error) || "Failed to delete circular." };
   }
 }

@@ -43,7 +43,7 @@ export default function CoachingAcademyMaster() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-mono font-bold uppercase tracking-widest text-amber-300">
                 <GraduationCap className="h-3.5 w-3.5" />
-                IPF & INDIAN POWERLIFTING FEDERATION ACCREDITED ACADEMY
+                WPI GUJARAT COACHING ACADEMY
               </span>
               <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-mono font-bold uppercase tracking-widest text-gray-300">
                 LEVEL 1 & LEVEL 2 LICENSES

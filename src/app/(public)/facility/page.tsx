@@ -7,7 +7,7 @@ import type { FacilityData } from "@/actions/facility.actions";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "National High-Performance Training Facility & Platforms • Indian Powerlifting Federation",
+  title: "National High-Performance Training Facility & Platforms • WPI Association of Gujarat",
   description:
     "8 IPF competition platforms, Eleiko & Rogue combo racks, calibrated steel discs, specialty bars, recovery cold plunge, and training access passes.",
   alternates: { canonical: "/facility" },

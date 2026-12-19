@@ -1,13 +1,18 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
+import { isMeetOfficial } from "@/lib/authz";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { MeetStatus } from "@prisma/client";
+import { MeetStatus, WeightClass } from "@prisma/client";
 import { runCryptographicLotDraw, CryptographicDrawResult } from "@/lib/cryptographic-lot-randomizer";
 import { classifyIpfWeightClass } from "@/lib/ipf-weight-classes";
 
-const db = prisma as any;
+const db = prisma;
+
+const MALE_DB_CLASSES = ["WC_59", "WC_66", "WC_74", "WC_83", "WC_93", "WC_105", "WC_120", "WC_120_PLUS"];
+const FEMALE_DB_CLASSES = ["WC_47", "WC_52", "WC_57", "WC_63", "WC_69", "WC_76", "WC_84", "WC_84_PLUS"];
 
 export type WeighInData = {
   registrationId: string;
@@ -29,7 +34,7 @@ export async function submitWeighIn(data: WeighInData) {
   const session = await auth();
   const adminId = session?.user?.id;
 
-  if (!adminId || (session.user?.role !== "ADMIN" && session.user?.role !== "REFEREE" && session.user?.role !== "SUPER_ADMIN")) {
+  if (!adminId || !isMeetOfficial(session.user?.role)) {
     return { success: false, error: "Unauthorized. Admin/Referee access required." };
   }
 
@@ -42,9 +47,17 @@ export async function submitWeighIn(data: WeighInData) {
   ) {
     return { success: false, error: "Enter a valid bodyweight and lot number." };
   }
+  if (data.bodyweight < 25 || data.bodyweight > 300) {
+    return { success: false, error: "Bodyweight must be between 25 and 300 kg. Check the scale reading." };
+  }
+  for (const w of [data.openingSquat, data.openingBench, data.openingDeadlift]) {
+    if (w !== undefined && w !== null && w !== 0 && (!Number.isFinite(w) || w < 20 || w > 600)) {
+      return { success: false, error: "Opening attempts must be between 20 and 600 kg." };
+    }
+  }
 
   try {
-    const updatedRegistration = await db.$transaction(async (tx: any) => {
+    const updatedRegistration = await db.$transaction(async (tx) => {
       // 1. Update registration bodyweight and lot number
       const registration = await tx.meetRegistration.update({
         where: { id: data.registrationId },
@@ -58,33 +71,53 @@ export async function submitWeighIn(data: WeighInData) {
         },
       });
 
-      // 2. If opening attempts provided, upsert into Result table for match day scoring
-      if (
-        (data.openingSquat && data.openingSquat > 0) ||
-        (data.openingBench && data.openingBench > 0) ||
-        (data.openingDeadlift && data.openingDeadlift > 0)
-      ) {
-        await tx.result.upsert({
-          where: {
-            userId_eventId: {
-              userId: registration.userId,
-              eventId: registration.eventId,
-            },
-          },
-          update: {
-            squat1: data.openingSquat || null,
-            bench1: data.openingBench || null,
-            deadlift1: data.openingDeadlift || null,
-          },
-          create: {
-            userId: registration.userId,
-            eventId: registration.eventId,
-            squat1: data.openingSquat || null,
-            bench1: data.openingBench || null,
-            deadlift1: data.openingDeadlift || null,
+      // 2. Weight class follows the scale. Overweight lifters move up
+      //    automatically; officials can also apply a reclassification by hand.
+      const gender: "MALE" | "FEMALE" = registration.user?.profile?.gender === "FEMALE" ? "FEMALE" : "MALE";
+      const fit = classifyIpfWeightClass(data.bodyweight, gender, registration.user?.profile?.weightClass);
+      // Junior-only classes (53 / 43) have no slot in the database enum; open lifters move up one.
+      const fitCode =
+        fit.classifiedCode === "WC_53" ? "WC_59" : fit.classifiedCode === "WC_43" ? "WC_47" : fit.classifiedCode;
+      const validForGender = (code?: string) =>
+        Boolean(code && (gender === "FEMALE" ? FEMALE_DB_CLASSES : MALE_DB_CLASSES).includes(code));
+      let newClass: string | null = null;
+      if (data.isReclassified && validForGender(data.reclassifiedClass)) newClass = data.reclassifiedClass!;
+      else if (fit.status === "OVERWEIGHT" && validForGender(fitCode)) newClass = fitCode;
+      if (newClass && registration.user?.profile && newClass !== registration.user.profile.weightClass) {
+        await tx.profile.update({ where: { userId: registration.userId }, data: { weightClass: newClass as WeightClass } });
+      }
+
+      // 3. Opening attempts are *declarations*, stored with the registration.
+      //    Result attempts stay empty until judged (positive = good lift).
+      {
+        let meta: Record<string, unknown> = {};
+        try {
+          meta = registration.paymentRef?.startsWith("{") ? JSON.parse(registration.paymentRef) : {};
+        } catch {
+          meta = {};
+        }
+        await tx.meetRegistration.update({
+          where: { id: data.registrationId },
+          data: {
+            paymentRef: JSON.stringify({
+              ...meta,
+              ...(data.openingSquat ? { squatOpener: data.openingSquat } : {}),
+              ...(data.openingBench ? { benchOpener: data.openingBench } : {}),
+              ...(data.openingDeadlift ? { deadliftOpener: data.openingDeadlift } : {}),
+              ...(data.rackHeightSquat ? { squatRackPin: data.rackHeightSquat } : {}),
+              ...(data.rackHeightBench ? { benchRackPin: data.rackHeightBench } : {}),
+              ...(newClass ? { declaredWeightClass: `${newClass.replace("WC_", "").replace("_PLUS", "+")} KG` } : {}),
+              weighInBodyweight: data.bodyweight,
+              weighedInAt: new Date().toISOString(),
+            }),
           },
         });
       }
+      await tx.result.upsert({
+        where: { userId_eventId: { userId: registration.userId, eventId: registration.eventId } },
+        update: {},
+        create: { userId: registration.userId, eventId: registration.eventId, total: 0, ipfGlPoints: 0 },
+      });
 
       // 3. Create Audit Log
       await tx.auditLog.create({
@@ -104,6 +137,7 @@ export async function submitWeighIn(data: WeighInData) {
             rackHeightBench: data.rackHeightBench,
             isReclassified: data.isReclassified,
             reclassifiedClass: data.reclassifiedClass,
+            classAfterWeighIn: newClass ?? registration.user?.profile?.weightClass,
             timestamp: new Date().toISOString(),
           }),
         },
@@ -120,9 +154,9 @@ export async function submitWeighIn(data: WeighInData) {
       success: true,
       message: `Weigh-in recorded for ${updatedRegistration.user.name ?? "athlete"} (BW: ${data.bodyweight} kg, Lot #${data.lotNumber}).`,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Weigh-in failed:", error);
-    return { success: false, error: error.message || "Database error during weigh-in submission." };
+    return { success: false, error: errorMessage(error) || "Database error during weigh-in submission." };
   }
 }
 
@@ -139,7 +173,7 @@ export async function runCryptographicLotDrawAction(
   const session = await auth();
   const adminId = session?.user?.id;
 
-  if (!adminId || (session.user?.role !== "ADMIN" && session.user?.role !== "REFEREE" && session.user?.role !== "SUPER_ADMIN")) {
+  if (!adminId || !isMeetOfficial(session.user?.role)) {
     return { success: false, error: "Unauthorized. Admin privileges required to run lot draw." };
   }
 
@@ -152,7 +186,7 @@ export async function runCryptographicLotDrawAction(
       include: {
         user: true,
       },
-      orderBy: { createdAt: "asc" },
+      orderBy: { id: "asc" }, // stable order; the draw itself is random
     });
 
     if (registrations.length === 0) {
@@ -168,7 +202,7 @@ export async function runCryptographicLotDrawAction(
     const drawResult = runCryptographicLotDraw(eventId, athletesPayload);
 
     // Save lot numbers in transaction
-    await db.$transaction(async (tx: any) => {
+    await db.$transaction(async (tx) => {
       for (const assignment of drawResult.assignments) {
         await tx.meetRegistration.update({
           where: { id: assignment.registrationId },
@@ -203,8 +237,8 @@ export async function runCryptographicLotDrawAction(
       success: true,
       result: drawResult,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("runCryptographicLotDrawAction error:", err);
-    return { success: false, error: err.message || "Failed to execute cryptographic lot draw." };
+    return { success: false, error: errorMessage(err) || "Failed to execute cryptographic lot draw." };
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useSyncExternalStore } from "react";
 import {
   SHOP_PRODUCTS,
   ShopProduct,
@@ -24,6 +24,24 @@ import {
   Flame,
 } from "lucide-react";
 
+const CART_KEY = "federation_pro_shop_cart";
+const CART_EVENT = "federation-cart-change";
+function subscribeCart(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(CART_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(CART_EVENT, onChange);
+  };
+}
+function readCartJson() {
+  try {
+    return localStorage.getItem(CART_KEY) || "[]";
+  } catch {
+    return "[]";
+  }
+}
+
 export function ShopCatalogMaster() {
   const [activeCategory, setActiveCategory] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -31,30 +49,29 @@ export function ShopCatalogMaster() {
   const [onlyIpfApproved, setOnlyIpfApproved] = useState<boolean>(false);
 
   // Cart State
-  const [cart, setCart] = useState<CartItem[]>([]);
+  // Cart lives in localStorage (an external store), read without a mount effect.
+  const cartJson = useSyncExternalStore(subscribeCart, readCartJson, () => "[]");
+  const cart: CartItem[] = useMemo(() => {
+    try {
+      const parsed = JSON.parse(cartJson);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }, [cartJson]);
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [quickViewProduct, setQuickViewProduct] = useState<ShopProduct | null>(null);
   const [isSizingGuideOpen, setIsSizingGuideOpen] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Load initial cart from localStorage
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("federation_pro_shop_cart");
-      if (saved) {
-        setCart(JSON.parse(saved));
-      }
-    } catch (e) {
-      console.error("Failed to parse cart:", e);
-    }
-  }, []);
-
   // Save cart changes
   const updateCartState = (newCart: CartItem[]) => {
-    setCart(newCart);
     try {
-      localStorage.setItem("federation_pro_shop_cart", JSON.stringify(newCart));
-    } catch (e) {}
+      localStorage.setItem(CART_KEY, JSON.stringify(newCart));
+    } catch {
+      // Storage full or blocked: the cart simply won't persist.
+    }
+    window.dispatchEvent(new Event(CART_EVENT));
   };
 
   const showToast = (msg: string) => {

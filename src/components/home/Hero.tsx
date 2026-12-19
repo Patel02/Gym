@@ -296,11 +296,7 @@ export default function Hero() {
         </div>
       </div>
 
-      <div className="absolute right-12 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-center gap-4 md:flex">
-        <div className="h-24 w-px bg-gym-surface" />
-        <span className="my-10 rotate-90 text-xs uppercase tracking-[0.3em] text-gym-muted font-mono font-bold">EST. 2026</span>
-        <div className="h-24 w-px bg-gym-surface" />
-      </div>
+
     </section>
   );
 }

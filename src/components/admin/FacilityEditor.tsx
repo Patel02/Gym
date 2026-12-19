@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage as getErrorMessage } from "@/lib/utils";
 import { useState } from "react";
 import { 
   Building2, 
@@ -125,9 +126,9 @@ export default function FacilityEditor({ initialData }: { initialData: FacilityD
       setSuccessToast(successMsg);
       setTimeout(() => setSuccessToast(null), 4000);
       return true;
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Persistence error:", err);
-      setErrorMessage(err.message || "An error occurred while saving to live website.");
+      setErrorMessage(getErrorMessage(err) || "An error occurred while saving to live website.");
       return false;
     } finally {
       setIsSaving(false);
@@ -244,7 +245,7 @@ export default function FacilityEditor({ initialData }: { initialData: FacilityD
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
 
-    let nextData = { ...data };
+    const nextData = { ...data };
     if (deleteTarget.type === "pass") {
       nextData.passes = data.passes.filter(p => p.id !== deleteTarget.id);
     } else {
@@ -461,7 +462,7 @@ export default function FacilityEditor({ initialData }: { initialData: FacilityD
 
                 <div className="pt-4 border-t border-white/10 flex items-center gap-2 text-[11px] text-gray-400 truncate">
                   <WhatsAppIcon variant="badge" className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">"{pass.waMessage}"</span>
+                  <span className="truncate">&quot;{pass.waMessage}&quot;</span>
                 </div>
               </div>
             ))}
@@ -838,7 +839,7 @@ export default function FacilityEditor({ initialData }: { initialData: FacilityD
                     onChange={(e) => setPassForm({ ...passForm, popular: e.target.checked })}
                     className="h-4 w-4 rounded accent-gym-primary cursor-pointer"
                   />
-                  <span>Mark as "Most Popular" / Highlighted Card (Glows with orange border)</span>
+                  <span>Mark as &quot;Most Popular&quot; / Highlighted Card (Glows with orange border)</span>
                 </label>
               </div>
 
@@ -985,7 +986,7 @@ export default function FacilityEditor({ initialData }: { initialData: FacilityD
                 <h4 className="font-heading text-lg font-bold uppercase text-white">
                   Delete {deleteTarget.type === "pass" ? "Access Pass" : "Platform Highlight"}?
                 </h4>
-                <p className="text-xs text-gray-400">"{deleteTarget.name}" will be removed from /facility.</p>
+                <p className="text-xs text-gray-400">&quot;{deleteTarget.name}&quot; will be removed from /facility.</p>
               </div>
             </div>
 

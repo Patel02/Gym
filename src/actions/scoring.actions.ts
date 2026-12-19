@@ -1,7 +1,10 @@
 "use server";
 
+import { errorMessage } from "@/lib/utils";
+import { pickCurrentMeet } from "@/lib/meet-dates";
+import { readSiteContent } from "@/lib/site-content";
 import { auth } from "@/auth";
-import { requireUserRole } from "@/lib/authz";
+import { requireUserRole, isMeetOfficial } from "@/lib/authz";
 import {
   calculateIpfGl,
   calculateIpfGlPoints,
@@ -9,12 +12,12 @@ import {
   calculateWilks,
   calculateTotal,
   getBestAttempt,
+  officialGlPoints,
+  isBombedOut,
 } from "@/lib/calculations";
 import { prisma } from "@/lib/prisma";
 import { broadcastLiveArenaUpdate } from "@/lib/live-stream-hub";
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
-import fs from "fs/promises";
-import path from "path";
 
 const liftFields = [
   "squat1",
@@ -70,6 +73,8 @@ export interface LiveScoringResultDto {
   phoneNumber?: string | null;
   coachPhone?: string | null;
   coachName?: string | null;
+  /** Declared opening attempts from the entry / weigh-in (not judged lifts). */
+  openers?: { squat: number | null; bench: number | null; deadlift: number | null };
   user: {
     name: string | null;
     email: string | null;
@@ -85,43 +90,13 @@ export interface LiveScoringResultDto {
   };
 }
 
-export async function ensureEventsSeeded() {
-  try {
-    const count = await prisma.event.count();
-    if (count === 0) {
-      const filePath = path.join(process.cwd(), "src", "data", "federation-events.json");
-      const raw = await fs.readFile(filePath, "utf-8");
-      const data = JSON.parse(raw);
-      if (Array.isArray(data.events)) {
-        for (const ev of data.events) {
-          const numericFee = parseFloat((ev.entryFee || "0").replace(/[^0-9.]/g, "")) || 2500;
-          await prisma.event.upsert({
-            where: { id: ev.id },
-            update: {
-              title: ev.title,
-              location: `${ev.city || "National"}, ${ev.venue || "Indoor Arena"}`,
-              status: ev.status,
-              entryFee: numericFee,
-            },
-            create: {
-              id: ev.id,
-              title: ev.title,
-              date: new Date("2026-07-18"),
-              location: `${ev.city || "National"}, ${ev.venue || "Indoor Arena"}`,
-              status: ev.status,
-              entryFee: numericFee,
-              registrationOpen: new Date(),
-              registrationClose: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000),
-              maxAthletes: 120,
-              meetDirector: "Federation Technical Committee",
-            },
-          });
-        }
-      }
-    }
-  } catch (err) {
-    console.warn("Could not ensure events seeded:", err);
-  }
+/**
+ * Kept for older callers. Meets are created by admins (Events manager), which
+ * writes the real date, fee and deadlines. Copying CMS cards into the Event
+ * table invented dates and fees, so this no longer writes anything.
+ */
+export async function ensureEventsSeeded(): Promise<void> {
+  return;
 }
 
 export async function getLiveScoringMeetsAction(): Promise<{
@@ -162,9 +137,9 @@ export async function getLiveScoringMeetsAction(): Promise<{
     }));
 
     return { success: true, meets };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Failed to load meets for scoring:", err);
-    return { success: false, error: err.message || "Failed to load meets." };
+    return { success: false, error: errorMessage(err) || "Failed to load meets." };
   }
 }
 
@@ -214,9 +189,21 @@ export async function getMeetScoringResultsAction(
     // Get bodyweight and contact phones from MeetRegistration if available
     const registrations = await prisma.meetRegistration.findMany({
       where: { eventId },
-      select: { userId: true, bodyweight: true, contactPhone: true, coachPhone: true },
+      select: { userId: true, bodyweight: true, contactPhone: true, coachPhone: true, paymentRef: true },
     });
     const bwMap = new Map(registrations.map((r) => [r.userId, r.bodyweight]));
+    const openerMap = new Map(
+      registrations.map((r) => {
+        let m: Record<string, unknown> = {};
+        try {
+          m = r.paymentRef?.startsWith("{") ? JSON.parse(r.paymentRef) : {};
+        } catch {
+          m = {};
+        }
+        const num = (v: unknown) => (typeof v === "number" && v > 0 ? v : null);
+        return [r.userId, { squat: num(m.squatOpener), bench: num(m.benchOpener), deadlift: num(m.deadliftOpener) }];
+      }),
+    );
     const regMap = new Map(registrations.map((r) => [r.userId, r]));
 
     const results: LiveScoringResultDto[] = records.map((r, idx) => {
@@ -234,6 +221,7 @@ export async function getMeetScoringResultsAction(
         phoneNumber: lifterPhone,
         coachPhone,
         coachName,
+        openers: openerMap.get(r.userId) ?? { squat: null, bench: null, deadlift: null },
         squat1: r.squat1,
         squat2: r.squat2,
         squat3: r.squat3,
@@ -254,9 +242,9 @@ export async function getMeetScoringResultsAction(
     });
 
     return { success: true, results };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Failed to load meet results:", err);
-    return { success: false, error: err.message || "Failed to load scoring results." };
+    return { success: false, error: errorMessage(err) || "Failed to load scoring results." };
   }
 }
 
@@ -268,7 +256,7 @@ export async function enrollLifterToMeetAction(data: {
   try {
     const session = await auth();
     const role = session?.user?.role;
-    if (role !== "ADMIN" && role !== "REFEREE") {
+    if (!isMeetOfficial(role)) {
       return { success: false, error: "Unauthorized access." };
     }
 
@@ -345,9 +333,9 @@ export async function enrollLifterToMeetAction(data: {
       success: true,
       message: `${athlete.name || athlete.email} has been enrolled to the live platform.`,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Failed to enroll athlete:", err);
-    return { success: false, error: err.message || "Failed to enroll athlete to platform." };
+    return { success: false, error: errorMessage(err) || "Failed to enroll athlete to platform." };
   }
 }
 
@@ -357,7 +345,7 @@ export async function autoEnrollActiveLiftersAction(
   try {
     const session = await auth();
     const role = session?.user?.role;
-    if (role !== "ADMIN" && role !== "REFEREE") {
+    if (!isMeetOfficial(role)) {
       return { success: false, error: "Unauthorized access." };
     }
 
@@ -417,9 +405,9 @@ export async function autoEnrollActiveLiftersAction(
       message: `Enrolled ${count} lifters to this championship meet platform.`,
       enrolledCount: count,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Auto enroll failed:", err);
-    return { success: false, error: err.message || "Failed to auto-enroll lifters." };
+    return { success: false, error: errorMessage(err) || "Failed to auto-enroll lifters." };
   }
 }
 
@@ -457,42 +445,13 @@ export async function submitRefereeAttemptDecisionAction(data: {
     const absWeight = Math.abs(data.declaredWeight);
     const recordedWeight = isGoodLift ? absWeight : -absWeight;
 
-    // Support mock or sample lifter simulation in test/demo mode
-    if (data.resultId.startsWith("mock-") || data.resultId === "sample-lifter") {
-      try {
-        broadcastLiveArenaUpdate(
-          "referee_decision",
-          {
-            resultId: data.resultId,
-            lifterName: "Sample Competitor",
-            liftField: data.liftField,
-            declaredWeight: data.declaredWeight,
-            isGoodLift,
-            recordedWeight,
-            ref1: data.ref1,
-            headRef: data.headRef,
-            ref3: data.ref3,
-            bestSquat: absWeight,
-            bestBench: 140,
-            bestDeadlift: 240,
-            total: 600,
-            ipfGlPoints: 85.5,
-          }
-        );
-      } catch (broadcastErr) {
-        console.warn("[SSE] Demo Broadcast error:", broadcastErr);
-      }
-
-      return {
-        success: true,
-        isGoodLift,
-        recordedWeight,
-        bestSquat: absWeight,
-        bestBench: 140,
-        bestDeadlift: 240,
-        total: 600,
-        ipfGlPoints: 85.5,
-      };
+    if (!liftFields.includes(data.liftField)) {
+      return { success: false, error: "Unknown attempt." };
+    }
+    const absWeightCheck = Math.abs(Number(data.declaredWeight));
+    // IPF: bar weights go in 2.5 kg steps; record attempts may use 0.5 kg.
+    if (!Number.isFinite(absWeightCheck) || absWeightCheck < 20 || absWeightCheck > 600 || Math.round(absWeightCheck * 2) !== absWeightCheck * 2) {
+      return { success: false, error: "Declared weight must be 20–600 kg in 0.5 kg steps." };
     }
 
     const currentResult = await prisma.result.findUnique({
@@ -502,6 +461,23 @@ export async function submitRefereeAttemptDecisionAction(data: {
 
     if (!currentResult || !currentResult.user.profile) {
       return { success: false, error: "Result record or athlete profile not found." };
+    }
+
+    // IPF attempt order: attempt N needs attempt N-1 judged, and the bar can
+    // never go down within a discipline (a missed weight may be repeated).
+    const discipline = data.liftField.replace(/[123]$/, "") as "squat" | "bench" | "deadlift";
+    const attemptNo = Number(data.liftField.slice(-1));
+    if (attemptNo > 1) {
+      const previous = currentResult[`${discipline}${attemptNo - 1}` as LiftField];
+      if (previous === null || previous === undefined) {
+        return { success: false, error: `Attempt ${attemptNo - 1} must be judged first.` };
+      }
+      if (absWeight < Math.abs(previous)) {
+        return {
+          success: false,
+          error: `Attempt ${attemptNo} can't be lighter than attempt ${attemptNo - 1} (${Math.abs(previous)} kg).`,
+        };
+      }
     }
 
     const attempts = {
@@ -520,7 +496,8 @@ export async function submitRefereeAttemptDecisionAction(data: {
     const bestSquat = getBestAttempt(attempts.squat1, attempts.squat2, attempts.squat3);
     const bestBench = getBestAttempt(attempts.bench1, attempts.bench2, attempts.bench3);
     const bestDeadlift = getBestAttempt(attempts.deadlift1, attempts.deadlift2, attempts.deadlift3);
-    const total = calculateTotal(bestSquat, bestBench, bestDeadlift);
+    // IPF: a bomb-out (three misses in one discipline) means no total.
+    const total = isBombedOut(attempts) ? 0 : calculateTotal(bestSquat, bestBench, bestDeadlift);
 
     const registration = await prisma.meetRegistration.findUnique({
       where: {
@@ -529,11 +506,15 @@ export async function submitRefereeAttemptDecisionAction(data: {
           eventId: currentResult.eventId,
         },
       },
-      select: { bodyweight: true },
+      select: { bodyweight: true, equipment: true },
     });
 
     const bw = registration?.bodyweight || 82.5;
-    const ipfGlPoints = calculateIpfGl(bw, total, currentResult.user.profile.gender);
+    // IPF: no total (and no points) unless every discipline has a good lift.
+    const ipfGlPoints = officialGlPoints({
+      bestSquat, bestBench, bestDeadlift, total, bodyweight: bw,
+      gender: currentResult.user.profile.gender, equipment: registration?.equipment,
+    });
 
     await prisma.result.update({
       where: { id: data.resultId },
@@ -617,9 +598,9 @@ export async function submitRefereeAttemptDecisionAction(data: {
       total,
       ipfGlPoints,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Referee decision error:", err);
-    return { success: false, error: err.message || "Failed to record attempt." };
+    return { success: false, error: errorMessage(err) || "Failed to record attempt." };
   }
 }
 
@@ -656,9 +637,9 @@ export async function removeLifterFromMeetScoringAction(
       success: true,
       message: `Removed ${result.user.name || result.user.email} from active scoring.`,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Failed to remove lifter:", err);
-    return { success: false, error: err.message || "Failed to remove lifter." };
+    return { success: false, error: errorMessage(err) || "Failed to remove lifter." };
   }
 }
 
@@ -668,7 +649,7 @@ export async function updateLiftScore(data: ScoreUpdateData) {
     const adminId = session?.user?.id;
     const role = session?.user?.role;
 
-    if (!adminId || (role !== "ADMIN" && role !== "REFEREE")) {
+    if (!adminId || !isMeetOfficial(role)) {
       return { success: false, error: "Unauthorized. Admin/Referee access required." };
     }
 
@@ -697,7 +678,8 @@ export async function updateLiftScore(data: ScoreUpdateData) {
     const bestSquat = getBestAttempt(attempts.squat1, attempts.squat2, attempts.squat3);
     const bestBench = getBestAttempt(attempts.bench1, attempts.bench2, attempts.bench3);
     const bestDeadlift = getBestAttempt(attempts.deadlift1, attempts.deadlift2, attempts.deadlift3);
-    const total = calculateTotal(bestSquat, bestBench, bestDeadlift);
+    // IPF: a bomb-out (three misses in one discipline) means no total.
+    const total = isBombedOut(attempts) ? 0 : calculateTotal(bestSquat, bestBench, bestDeadlift);
 
     const registration = await prisma.meetRegistration.findUnique({
       where: {
@@ -706,11 +688,14 @@ export async function updateLiftScore(data: ScoreUpdateData) {
           eventId: currentResult.eventId,
         },
       },
-      select: { bodyweight: true },
+      select: { bodyweight: true, equipment: true },
     });
 
     const ipfGlPoints = registration?.bodyweight
-      ? calculateIpfGl(registration.bodyweight, total, currentResult.user.profile.gender)
+      ? officialGlPoints({
+          bestSquat, bestBench, bestDeadlift, total, bodyweight: registration.bodyweight,
+          gender: currentResult.user.profile.gender, equipment: registration.equipment,
+        })
       : 0;
 
     await prisma.result.update({
@@ -765,9 +750,9 @@ export async function updateLiftScore(data: ScoreUpdateData) {
       total,
       ipfGlPoints,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Score update failed:", error);
-    return { success: false, error: error.message || "Database error during score update." };
+    return { success: false, error: errorMessage(error) || "Database error during score update." };
   }
 }
 
@@ -779,7 +764,7 @@ export async function getAvailableAthletesForEnrollAction(eventId: string): Prom
   try {
     const session = await auth();
     const role = session?.user?.role;
-    if (role !== "ADMIN" && role !== "REFEREE") {
+    if (!isMeetOfficial(role)) {
       return { success: false, error: "Unauthorized access." };
     }
 
@@ -809,9 +794,9 @@ export async function getAvailableAthletesForEnrollAction(eventId: string): Prom
     }));
 
     return { success: true, athletes };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Failed to load available athletes:", err);
-    return { success: false, error: err.message || "Failed to load athletes." };
+    return { success: false, error: errorMessage(err) || "Failed to load athletes." };
   }
 }
 
@@ -870,7 +855,8 @@ export async function submitJuryOverruleAction(data: {
     const bestSquat = getBestAttempt(attempts.squat1, attempts.squat2, attempts.squat3);
     const bestBench = getBestAttempt(attempts.bench1, attempts.bench2, attempts.bench3);
     const bestDeadlift = getBestAttempt(attempts.deadlift1, attempts.deadlift2, attempts.deadlift3);
-    const total = calculateTotal(bestSquat, bestBench, bestDeadlift);
+    // IPF: a bomb-out (three misses in one discipline) means no total.
+    const total = isBombedOut(attempts) ? 0 : calculateTotal(bestSquat, bestBench, bestDeadlift);
 
     const registration = await prisma.meetRegistration.findUnique({
       where: {
@@ -879,12 +865,14 @@ export async function submitJuryOverruleAction(data: {
           eventId: currentResult.eventId,
         },
       },
-      select: { bodyweight: true },
+      select: { bodyweight: true, equipment: true },
     });
 
     const bodyweight = registration?.bodyweight || 83;
     const gender = currentResult.user.profile.gender;
-    const ipfGlPoints = calculateIpfGl(bodyweight, total, gender);
+    const ipfGlPoints = officialGlPoints({
+      bestSquat, bestBench, bestDeadlift, total, bodyweight, gender, equipment: registration?.equipment,
+    });
 
     await prisma.result.update({
       where: { id: data.resultId },
@@ -912,9 +900,9 @@ export async function submitJuryOverruleAction(data: {
       total,
       ipfGlPoints,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Jury overrule failed:", err);
-    return { success: false, error: err.message || "Failed to process Jury overrule." };
+    return { success: false, error: errorMessage(err) || "Failed to process Jury overrule." };
   }
 }
 
@@ -933,7 +921,7 @@ export async function certifyAthleteWeighInAction(data: {
     const session = await auth();
     const adminId = session?.user?.id;
     const role = session?.user?.role;
-    if (!adminId || (role !== "ADMIN" && role !== "REFEREE")) {
+    if (!adminId || !isMeetOfficial(role)) {
       return { success: false, error: "Unauthorized. Admin or Referee credentials required." };
     }
 
@@ -970,7 +958,10 @@ export async function certifyAthleteWeighInAction(data: {
     });
 
     if (result && reg.user.profile?.gender) {
-      const gl = result.total ? calculateIpfGl(data.bodyweight, result.total, reg.user.profile.gender) : null;
+      const gl = officialGlPoints({
+        bestSquat: result.bestSquat ?? 0, bestBench: result.bestBench ?? 0, bestDeadlift: result.bestDeadlift ?? 0,
+        total: result.total ?? 0, bodyweight: data.bodyweight, gender: reg.user.profile.gender, equipment: reg.equipment,
+      });
       await prisma.result.update({
         where: { id: result.id },
         data: {
@@ -1005,9 +996,9 @@ export async function certifyAthleteWeighInAction(data: {
       success: true,
       message: `Weigh-in certified at ${data.bodyweight.toFixed(2)} KG for ${reg.user.name || "Competitor"}.`,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Weigh-in certification failed:", err);
-    return { success: false, error: err.message || "Failed to certify weigh-in." };
+    return { success: false, error: errorMessage(err) || "Failed to certify weigh-in." };
   }
 }
 
@@ -1022,7 +1013,7 @@ export async function issueRefereeConductWarningAction(data: {
     const session = await auth();
     const adminId = session?.user?.id;
     const role = session?.user?.role;
-    if (!adminId || (role !== "ADMIN" && role !== "REFEREE")) {
+    if (!adminId || !isMeetOfficial(role)) {
       return { success: false, error: "Unauthorized. Admin or Referee credentials required." };
     }
 
@@ -1050,9 +1041,9 @@ export async function issueRefereeConductWarningAction(data: {
       success: true,
       message: `${data.type === "RED_DISQUALIFICATION" ? "🟥 RED CARD: Immediate Disqualification" : "🟨 YELLOW CARD: Official Warning"} issued to ${data.athleteName}.`,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Conduct warning failed:", err);
-    return { success: false, error: err.message || "Failed to issue conduct sanction." };
+    return { success: false, error: errorMessage(err) || "Failed to issue conduct sanction." };
   }
 }
 
@@ -1066,7 +1057,7 @@ export async function reportLoaderWeightMismatchAction(data: {
     const session = await auth();
     const adminId = session?.user?.id;
     const role = session?.user?.role;
-    if (!adminId || (role !== "ADMIN" && role !== "REFEREE")) {
+    if (!adminId || !isMeetOfficial(role)) {
       return { success: false, error: "Unauthorized." };
     }
 
@@ -1090,9 +1081,9 @@ export async function reportLoaderWeightMismatchAction(data: {
       success: true,
       message: `Loader error recorded: ${data.loadedWeight}kg found instead of ${data.declaredWeight}kg. 60s clock reset.`,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Loader error report failed:", err);
-    return { success: false, error: err.message || "Failed to report loader error." };
+    return { success: false, error: errorMessage(err) || "Failed to report loader error." };
   }
 }
 
@@ -1137,7 +1128,8 @@ export async function updateAttemptScore(data: {
     const bestSquat = getBestAttempt(attempts.squat1, attempts.squat2, attempts.squat3);
     const bestBench = getBestAttempt(attempts.bench1, attempts.bench2, attempts.bench3);
     const bestDeadlift = getBestAttempt(attempts.deadlift1, attempts.deadlift2, attempts.deadlift3);
-    const total = calculateTotal(bestSquat, bestBench, bestDeadlift);
+    // IPF: a bomb-out (three misses in one discipline) means no total.
+    const total = isBombedOut(attempts) ? 0 : calculateTotal(bestSquat, bestBench, bestDeadlift);
 
     const registration = await prisma.meetRegistration.findFirst({
       where: { userId: currentResult.userId, eventId: currentResult.eventId },
@@ -1147,7 +1139,7 @@ export async function updateAttemptScore(data: {
     const sex = (currentResult.user.profile.gender as "MALE" | "FEMALE") || "MALE";
     const equipment = registration?.equipment || "RAW";
 
-    const ipfGlPoints = total > 0 ? calculateIpfGlPoints(bodyweight, total, sex, equipment) : 0;
+    const ipfGlPoints = officialGlPoints({ bestSquat, bestBench, bestDeadlift, total, bodyweight, gender: sex, equipment });
 
     await prisma.result.update({
       where: { id: data.resultId },
@@ -1178,9 +1170,9 @@ export async function updateAttemptScore(data: {
       bestBench,
       bestDeadlift,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Score update error:", err);
-    return { success: false, error: err.message || "Failed to update attempt score." };
+    return { success: false, error: errorMessage(err) || "Failed to update attempt score." };
   }
 }
 
@@ -1231,7 +1223,7 @@ async function queryHomeLiveChampionshipData(selectedEventId?: string) {
     const activeMeet =
       (selectedEventId ? meets.find((m) => m.id === selectedEventId) : null) ||
       meets.find((m) => m.status === "ONGOING") ||
-      meets[0];
+      pickCurrentMeet(meets);
 
     // Check if meet has results
     const resultsCount = await prisma.result.count({
@@ -1281,10 +1273,12 @@ async function queryHomeLiveChampionshipData(selectedEventId?: string) {
       const reg = regMap.get(r.userId);
       const bw = reg?.bw || 83.0;
       const gender = (r.user.profile?.gender as "MALE" | "FEMALE") || "MALE";
+      // Stored values are scored under IPF rules (no total without a good
+      // lift in every discipline); never recompute a different number here.
       const total = r.total || 0;
-      const gl = r.ipfGlPoints || (total > 0 ? calculateIpfGlPoints(bw, total, gender, "RAW") : 0);
-      const dots = total > 0 ? calculateDots(bw, total, gender) : 0;
-      const wilks = total > 0 ? calculateWilks(bw, total, gender) : 0;
+      const gl = r.ipfGlPoints || 0;
+      const dots = gl > 0 ? calculateDots(bw, total, gender) : 0;
+      const wilks = gl > 0 ? calculateWilks(bw, total, gender) : 0;
 
       return {
         id: r.id,
@@ -1317,8 +1311,20 @@ async function queryHomeLiveChampionshipData(selectedEventId?: string) {
     // Best Male & Best Female lifters by GL points
     const males = topLifters.filter((l) => l.gender === "MALE");
     const females = topLifters.filter((l) => l.gender === "FEMALE");
-    const bestMaleLifter = males.length > 0 ? males.reduce((prev, curr) => (curr.ipfGlPoints > prev.ipfGlPoints ? curr : prev)) : null;
-    const bestFemaleLifter = females.length > 0 ? females.reduce((prev, curr) => (curr.ipfGlPoints > prev.ipfGlPoints ? curr : prev)) : null;
+    const pickBest = (list: HomeLiveStandingDto[]) => {
+      const valid = list.filter((l) => l.ipfGlPoints > 0);
+      return valid.length > 0 ? valid.reduce((prev, curr) => (curr.ipfGlPoints > prev.ipfGlPoints ? curr : prev)) : null;
+    };
+    const bestMaleLifter = pickBest(males);
+    const bestFemaleLifter = pickBest(females);
+
+    // Rank by GL among lifters with a valid total, then everyone else by subtotal.
+    topLifters.sort((a, b) => {
+      const af = a.ipfGlPoints > 0, bf = b.ipfGlPoints > 0;
+      if (af !== bf) return af ? -1 : 1;
+      return b.ipfGlPoints - a.ipfGlPoints || b.total - a.total;
+    });
+    topLifters.forEach((l, i) => (l.rank = i + 1));
 
     const highestGl = topLifters.length > 0 ? Math.max(...topLifters.map((l) => l.ipfGlPoints)) : 0;
     const highestTot = topLifters.length > 0 ? Math.max(...topLifters.map((l) => l.total)) : 0;
@@ -1332,7 +1338,7 @@ async function queryHomeLiveChampionshipData(selectedEventId?: string) {
           location: activeMeet.location,
           dates: activeMeet.date.toLocaleDateString("en-IN", { month: "short", year: "numeric" }),
           status: activeMeet.status,
-          platformStatus: "LIVE",
+          platformStatus: activeMeet.status === "COMPLETED" ? "FINAL" : "LIVE",
         },
         topLifters,
         bestMaleLifter,
@@ -1341,7 +1347,14 @@ async function queryHomeLiveChampionshipData(selectedEventId?: string) {
           totalLifters: topLifters.length,
           highestGlPoints: highestGl,
           highestTotal: highestTot,
-          completedAttempts: topLifters.length * 9,
+          completedAttempts: rawResults.reduce(
+            (n, r) =>
+              n +
+              [r.squat1, r.squat2, r.squat3, r.bench1, r.bench2, r.bench3, r.deadlift1, r.deadlift2, r.deadlift3].filter(
+                (v) => v !== null && v !== undefined,
+              ).length,
+            0,
+          ),
         },
         lastUpdated: new Date().toISOString(),
       },
@@ -1360,12 +1373,11 @@ const getCachedHomeLiveChampionshipData =
 export async function getHomeLiveChampionshipDataAction(selectedEventId?: string) {
   try {
     return await getCachedHomeLiveChampionshipData(selectedEventId);
-  } catch (err: any) {
-    console.warn("Home live championship: database unreachable or query failed, using offline fallback.", err?.message || err);
+  } catch (err: unknown) {
+    console.warn("Home live championship: database unreachable or query failed, using offline fallback.", errorMessage(err) || err);
     try {
-      const filePath = path.join(process.cwd(), "src", "data", "federation-events.json");
-      const raw = await fs.readFile(filePath, "utf-8");
-      const parsed = JSON.parse(raw);
+      // Read through the CMS store (database first) so admin edits show everywhere.
+      const parsed = await readSiteContent<any>("events", { events: [], announcements: [] });
       const fallbackEvent = parsed.events?.[0];
       if (fallbackEvent) {
         return {
@@ -1395,7 +1407,7 @@ export async function getHomeLiveChampionshipDataAction(selectedEventId?: string
     } catch {
       // Fallback read error ignored
     }
-    return { success: false, error: err?.message || "Failed to fetch live championship data." };
+    return { success: false, error: errorMessage(err) || "Failed to fetch live championship data." };
   }
 }
 
@@ -1437,8 +1449,8 @@ export async function broadcastPlatformStageAction(
 
     broadcastLiveArenaUpdate("stage_update", payload, payload.meetId);
     return { success: true };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.warn("Failed to broadcast stage update:", err);
-    return { success: false, error: err?.message || "Failed to broadcast stage update." };
+    return { success: false, error: errorMessage(err) || "Failed to broadcast stage update." };
   }
 }

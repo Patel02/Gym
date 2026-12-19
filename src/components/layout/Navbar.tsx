@@ -29,7 +29,7 @@ const navItems: NavItem[] = [
     name: 'About',
     href: '/about',
     dropdown: [
-      { name: 'About Federation', href: '/about', desc: 'Estd. 1975 national governing body hub' },
+      { name: 'About Federation', href: '/about', desc: 'Who we are, office bearers and contact' },
       { name: 'Mission & Values', href: '/about/mission', desc: 'Core doctrine & clean sport policy' },
       { name: 'Historic Timeline', href: '/about/timeline', desc: 'Milestones from 1975 to 2026' },
       { name: 'Hall of Glory & Awards', href: '/about/honors', desc: '7 Arjuna & Dronacharya awardees' },

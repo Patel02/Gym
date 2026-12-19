@@ -1,4 +1,6 @@
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
+import { makePdfTextSafe } from "@/lib/pdf/pdf-safe";
+import { ORG } from "@/lib/org";
 import QRCode from "qrcode";
 
 export interface CompetitionCertificatePdfData {
@@ -49,6 +51,7 @@ export async function generateCompetitionCertificatePdf(
   const fontTimes = await pdfDoc.embedFont(StandardFonts.TimesRomanItalic);
   const fontTimesBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
   const fontMono = await pdfDoc.embedFont(StandardFonts.CourierBold);
+  makePdfTextSafe(page, [fontRegular, fontBold, fontTimes, fontTimesBold, fontMono]);
 
   // Generate QR Code PNG Buffer
   const qrBuffer = await QRCode.toBuffer(data.verificationUrl, {
@@ -115,7 +118,7 @@ export async function generateCompetitionCertificatePdf(
   page.drawLine({ start: { x: width - 25 - cornerSize, y: height - 25 }, end: { x: width - 25, y: height - 25 - cornerSize }, thickness: 2, color: gold });
 
   // 3. Federation Emblem & Title Header
-  const fedName = (data.federationName || "INDIAN POWERLIFTING FEDERATION").toUpperCase();
+  const fedName = (data.federationName || ORG.name).toUpperCase();
   page.drawText(fedName, {
     x: width / 2 - (fontBold.widthOfTextAtSize(fedName, 18) / 2),
     y: height - 68,
@@ -124,8 +127,9 @@ export async function generateCompetitionCertificatePdf(
     color: goldLight,
   });
 
-  const fedSub = "RECOGNIZED NATIONAL GOVERNING BODY • AFFILIATED TO INTERNATIONAL POWERLIFTING FEDERATION";
-  page.drawText(fedSub, {
+  // Affiliation line only when the association has configured one.
+  const fedSub = (ORG.affiliation || "").toUpperCase();
+  if (fedSub) page.drawText(fedSub, {
     x: width / 2 - (fontRegular.widthOfTextAtSize(fedSub, 8) / 2),
     y: height - 84,
     size: 8,
@@ -273,7 +277,7 @@ export async function generateCompetitionCertificatePdf(
   const signY = 110;
 
   // President
-  const presName = (data.presidentName || "Akash & Tanvi").toUpperCase();
+  const presName = (data.presidentName || ORG.presidentName || "").toUpperCase();
   page.drawLine({ start: { x: 90, y: signY + 30 }, end: { x: 230, y: signY + 30 }, thickness: 1, color: gold });
   page.drawText(presName, { x: 160 - (fontBold.widthOfTextAtSize(presName, 9.5) / 2), y: signY + 16, size: 9.5, font: fontBold, color: textWhite });
   page.drawText("PRESIDENT / CHIEF CONVENER", { x: 160 - (fontRegular.widthOfTextAtSize("PRESIDENT / CHIEF CONVENER", 7.5) / 2), y: signY + 4, size: 7.5, font: fontRegular, color: textGray });
@@ -282,11 +286,11 @@ export async function generateCompetitionCertificatePdf(
   const sealX = width / 2;
   page.drawCircle({ x: sealX, y: signY + 22, size: 30, color: rgb(0.12, 0.12, 0.16), borderColor: gold, borderWidth: 2 });
   page.drawCircle({ x: sealX, y: signY + 22, size: 24, borderColor: primaryOrange, borderWidth: 1 });
-  page.drawText("IPF RATIFIED", { x: sealX - (fontBold.widthOfTextAtSize("IPF RATIFIED", 6.5) / 2), y: signY + 24, size: 6.5, font: fontBold, color: gold });
+  page.drawText(ORG.shortName.toUpperCase(), { x: sealX - (fontBold.widthOfTextAtSize(ORG.shortName.toUpperCase(), 6.5) / 2), y: signY + 24, size: 6.5, font: fontBold, color: gold });
   page.drawText("OFFICIAL SEAL", { x: sealX - (fontRegular.widthOfTextAtSize("OFFICIAL SEAL", 5.5) / 2), y: signY + 14, size: 5.5, font: fontRegular, color: textWhite });
 
   // General Secretary
-  const secName = (data.secretaryName || "General Secretary").toUpperCase();
+  const secName = (data.secretaryName || ORG.secretaryName || "").toUpperCase();
   page.drawLine({ start: { x: width - 230, y: signY + 30 }, end: { x: width - 90, y: signY + 30 }, thickness: 1, color: gold });
   page.drawText(secName, { x: width - 160 - (fontBold.widthOfTextAtSize(secName, 9.5) / 2), y: signY + 16, size: 9.5, font: fontBold, color: textWhite });
   page.drawText("GENERAL SECRETARY / TECHNICAL DELEGATE", { x: width - 160 - (fontRegular.widthOfTextAtSize("GENERAL SECRETARY / TECHNICAL DELEGATE", 7.5) / 2), y: signY + 4, size: 7.5, font: fontRegular, color: textGray });

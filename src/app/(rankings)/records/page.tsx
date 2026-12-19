@@ -1,3 +1,4 @@
+import { errorMessage } from "@/lib/utils";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { Award, Trophy } from "lucide-react";
@@ -21,37 +22,10 @@ export default async function PublicRecordsPage() {
       },
       orderBy: { liftType: "asc" },
     });
-  } catch (err: any) {
-    console.warn("Could not query national records from database, using fallback:", err?.message || err);
-    records = [
-      {
-        id: "rec-01",
-        liftType: "DEADLIFT",
-        weightClass: "WC_83",
-        weight: 295,
-        athlete: { name: "Patel Rakesh", profile: { weightClass: "WC_83" } },
-        meet: { title: "Gujarat State Powerlifting Championship 2026" },
-        dateSet: new Date("2026-07-18"),
-      },
-      {
-        id: "rec-02",
-        liftType: "TOTAL",
-        weightClass: "WC_83",
-        weight: 705,
-        athlete: { name: "Patel Rakesh", profile: { weightClass: "WC_83" } },
-        meet: { title: "Gujarat State Powerlifting Championship 2026" },
-        dateSet: new Date("2026-07-18"),
-      },
-      {
-        id: "rec-03",
-        liftType: "BENCH",
-        weightClass: "WC_93",
-        weight: 175,
-        athlete: { name: "Bhavin Vyas", profile: { weightClass: "WC_93" } },
-        meet: { title: "All India Masters Championship 2025" },
-        dateSet: new Date("2025-11-20"),
-      },
-    ];
+  } catch (err: unknown) {
+    // Never show invented athletes or records: let the error page explain.
+    console.error("Database query failed:", errorMessage(err));
+    throw err;
   }
 
   return (

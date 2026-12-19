@@ -191,7 +191,7 @@ export function OfficialAttemptCardPrint({ tactics, setTactics }: OfficialAttemp
             <div className="flex items-center gap-2">
               <Shield className="h-5 w-5 text-gym-primary print:text-black" />
               <span className="text-xs font-bold uppercase tracking-widest text-gym-primary print:text-black">
-                INDIAN POWERLIFTING FEDERATION (ESTD. 1975)
+                WPI ASSOCIATION OF GUJARAT
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold uppercase tracking-wider font-heading text-white print:text-black">

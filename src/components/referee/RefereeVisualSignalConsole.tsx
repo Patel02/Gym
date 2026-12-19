@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage } from "@/lib/utils";
 import React, { useState } from "react";
 import { refereeVoice } from "@/lib/referee-voice-commands";
 import { reportLoaderWeightMismatchAction } from "@/actions/scoring.actions";
@@ -81,8 +82,8 @@ export function RefereeVisualSignalConsole({
 
       setHaltNotice(`⚠️ PLATFORM HALTED: Loading team error detected! Attempt clock reset to 60s per IPF Rule 8.4.`);
       setTimeout(() => setHaltNotice(null), 5000);
-    } catch (err: any) {
-      alert(err.message || "Failed to record loader error");
+    } catch (err: unknown) {
+      alert(errorMessage(err) || "Failed to record loader error");
     } finally {
       setIsHalting(false);
     }
@@ -119,7 +120,7 @@ export function RefereeVisualSignalConsole({
           {activeSignal ? (
             <div className="flex items-center gap-2">
               <span className="text-xl font-bold text-gym-primary font-heading animate-pulse">
-                🔊 "{activeSignal}!"
+                🔊 &quot;{activeSignal}!&quot;
               </span>
               <span className="text-xs text-white font-medium">
                 — {signalDescription}
@@ -168,7 +169,7 @@ export function RefereeVisualSignalConsole({
               >
                 <div>
                   <span className="text-xs font-bold uppercase text-amber-300 font-heading block">
-                    🔊 1. "SQUAT!" Command
+                    🔊 1. &quot;SQUAT!&quot; Command
                   </span>
                   <span className="text-[10px] text-zinc-400">
                     Downward arm signal when lifter is motionless with knees locked.
@@ -191,7 +192,7 @@ export function RefereeVisualSignalConsole({
               >
                 <div>
                   <span className="text-xs font-bold uppercase text-zinc-200 font-heading block">
-                    🔊 2. "RACK!" Command
+                    🔊 2. &quot;RACK!&quot; Command
                   </span>
                   <span className="text-[10px] text-zinc-400">
                     Backward arm signal when lifter locks out and stands fully erect.
@@ -218,7 +219,7 @@ export function RefereeVisualSignalConsole({
               >
                 <div>
                   <span className="text-xs font-bold uppercase text-blue-300 font-heading block">
-                    🔊 1. "START!" Command
+                    🔊 1. &quot;START!&quot; Command
                   </span>
                   <span className="text-[10px] text-zinc-400">
                     Given once bar is unracked and motionless over chest.
@@ -241,7 +242,7 @@ export function RefereeVisualSignalConsole({
               >
                 <div>
                   <span className="text-xs font-bold uppercase text-amber-300 font-heading block">
-                    🔊 2. "PRESS!" Command
+                    🔊 2. &quot;PRESS!&quot; Command
                   </span>
                   <span className="text-[10px] text-zinc-400">
                     Given after bar is held completely motionless on chest.
@@ -264,7 +265,7 @@ export function RefereeVisualSignalConsole({
               >
                 <div>
                   <span className="text-xs font-bold uppercase text-zinc-200 font-heading block">
-                    🔊 3. "RACK!" Command
+                    🔊 3. &quot;RACK!&quot; Command
                   </span>
                   <span className="text-[10px] text-zinc-400">
                     Given once both arms reach complete anatomical lockout over chest.
@@ -299,7 +300,7 @@ export function RefereeVisualSignalConsole({
               >
                 <div>
                   <span className="text-xs font-bold uppercase text-red-300 font-heading block">
-                    🔊 "DOWN!" Command + Arm Signal
+                    🔊 &quot;DOWN!&quot; Command + Arm Signal
                   </span>
                   <span className="text-[10px] text-zinc-400">
                     Given when knees locked and shoulders erect. Must lower with grip intact.

@@ -6,6 +6,8 @@ import {
   calculateIpfGl,
   calculateTotal,
   getBestAttempt,
+  officialGlPoints,
+  isBombedOut,
 } from "@/lib/calculations";
 import { broadcastLiveArenaUpdate } from "@/lib/live-stream-hub";
 import { revalidatePath, revalidateTag } from "next/cache";
@@ -207,17 +209,24 @@ export async function POST(req: NextRequest) {
         const bestSquat = getBestAttempt(sq1, sq2, sq3);
         const bestBench = getBestAttempt(bp1, bp2, bp3);
         const bestDeadlift = getBestAttempt(dl1, dl2, dl3);
-        const newTotal = calculateTotal(bestSquat, bestBench, bestDeadlift);
+        const bombedOut = isBombedOut({
+          squat1: sq1, squat2: sq2, squat3: sq3,
+          bench1: bp1, bench2: bp2, bench3: bp3,
+          deadlift1: dl1, deadlift2: dl2, deadlift3: dl3,
+        });
+        const newTotal = bombedOut ? 0 : calculateTotal(bestSquat, bestBench, bestDeadlift);
 
         const reg = await tx.meetRegistration.findUnique({
           where: {
             userId_eventId: { userId: existingResult.userId, eventId: existingResult.eventId },
           },
-          select: { bodyweight: true },
+          select: { bodyweight: true, equipment: true },
         });
         const bodyweight = reg?.bodyweight || 82.5;
         const gender = existingResult.user?.profile?.gender || "MALE";
-        const newGlPoints = calculateIpfGl(bodyweight, newTotal, gender);
+        const newGlPoints = officialGlPoints({
+          bestSquat, bestBench, bestDeadlift, total: newTotal, bodyweight, gender, equipment: reg?.equipment,
+        });
 
         await tx.result.update({
           where: { id: existingResult.id },

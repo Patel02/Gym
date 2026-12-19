@@ -5,7 +5,11 @@
 //   node scripts/cleanup-fake-results.mjs --apply   -> actually changes the database
 //
 // Take a database backup before running with --apply.
-import "dotenv/config";
+import { config as loadEnv } from "dotenv";
+
+// Same order as Next.js and prisma.config.ts: .env.local first, then .env.
+loadEnv({ path: ".env.local", quiet: true });
+loadEnv({ quiet: true });
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
@@ -41,6 +45,27 @@ async function main() {
   console.log(`\nResults belonging to staff accounts (admin/referee/etc.): ${staff.length}`);
   for (const r of staff) console.log(`  - ${r.user.name} [${r.user.role}] @ ${r.event.title}`);
 
+  // Old registration code copied planned openers into attempt 1 as if lifted.
+  const regs = await prisma.meetRegistration.findMany({ select: { userId: true, eventId: true, paymentRef: true } });
+  const openerMap = new Map();
+  for (const r of regs) {
+    try {
+      const m = JSON.parse(r.paymentRef || "{}");
+      if (m.squatOpener) openerMap.set(`${r.userId}:${r.eventId}`, m);
+    } catch {}
+  }
+  const openerRows = results.filter((r) => {
+    const m = openerMap.get(`${r.userId}:${r.eventId}`);
+    return (
+      m &&
+      !sampleKeys.has(key(r)) &&
+      r.squat1 === m.squatOpener && r.bench1 === m.benchOpener && r.deadlift1 === m.deadliftOpener &&
+      [r.squat2, r.squat3, r.bench2, r.bench3, r.deadlift2, r.deadlift3].every((v) => v === null)
+    );
+  });
+  console.log(`\nResults where planned openers were stored as lifts: ${openerRows.length}`);
+  for (const r of openerRows) console.log(`  - ${r.user.name} @ ${r.event.title}`);
+
   // Records that were set from fake results (same athlete, meet and weight).
   const records = await prisma.nationalRecord.findMany();
   const fakeRecords = records.filter((rec) =>
@@ -67,6 +92,16 @@ async function main() {
           squat1: null, squat2: null, squat3: null, bestSquat: null,
           bench1: null, bench2: null, bench3: null, bestBench: null,
           deadlift1: null, deadlift2: null, deadlift3: null, bestDeadlift: null,
+          total: 0, ipfGlPoints: 0, rank: null, version: { increment: 1 },
+        },
+      });
+    }
+    for (const r of openerRows) {
+      await tx.result.update({
+        where: { id: r.id },
+        data: {
+          squat1: null, bench1: null, deadlift1: null,
+          bestSquat: null, bestBench: null, bestDeadlift: null,
           total: 0, ipfGlPoints: 0, rank: null, version: { increment: 1 },
         },
       });
