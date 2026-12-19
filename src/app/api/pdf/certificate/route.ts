@@ -3,6 +3,7 @@ import { requireUserRole } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { generateCompetitionCertificatePdf } from "@/lib/pdf/certificate-pdf";
 import { generateSecuritySignature } from "@/lib/pdf/security-signer";
+import { getSiteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -112,7 +113,7 @@ export async function GET(req: NextRequest) {
       metadata: `${result?.total || 0}KG`,
     });
 
-    const baseUrl = process.env.NEXTAUTH_URL || process.env.APP_URL || "https://ipf-federation.in";
+    const baseUrl = process.env.NEXTAUTH_URL || process.env.APP_URL || getSiteUrl();
     const verificationUrl = `${baseUrl}/verify/${encodeURIComponent(cert.verificationCode)}`;
 
     const pdfBuffer = await generateCompetitionCertificatePdf({

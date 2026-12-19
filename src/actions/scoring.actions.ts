@@ -1,6 +1,7 @@
 "use server";
 
 import { auth } from "@/auth";
+import { requireUserRole } from "@/lib/authz";
 import {
   calculateIpfGl,
   calculateIpfGlPoints,
@@ -360,41 +361,27 @@ export async function autoEnrollActiveLiftersAction(
       return { success: false, error: "Unauthorized access." };
     }
 
-    const athletes = await prisma.user.findMany({
-      where: { role: { in: ["MEMBER", "ADMIN"] } },
-      include: { profile: true },
-      take: 20,
+    // Only lifters who registered for THIS meet and were approved get a
+    // scoring row. Staff accounts are never enrolled, and bodyweight is
+    // never invented: it comes from the weigh-in.
+    const approved = await prisma.meetRegistration.findMany({
+      where: {
+        eventId,
+        status: "APPROVED",
+        user: { role: "MEMBER", isActive: true },
+      },
+      select: { userId: true },
     });
 
-    if (athletes.length === 0) {
-      return { success: false, error: "No registered athletes found in database." };
+    if (approved.length === 0) {
+      return {
+        success: false,
+        error: "No approved registrations for this meet yet. Approve entries first.",
+      };
     }
 
     let count = 0;
-    for (const athlete of athletes) {
-      const defaultBw = athlete.profile?.gender === "FEMALE" ? 63.0 : 83.0;
-
-      await prisma.meetRegistration.upsert({
-        where: {
-          userId_eventId: {
-            userId: athlete.id,
-            eventId,
-          },
-        },
-        update: {
-          status: "APPROVED",
-          bodyweight: defaultBw,
-        },
-        create: {
-          userId: athlete.id,
-          eventId,
-          status: "APPROVED",
-          division: "OPEN",
-          equipment: "RAW",
-          bodyweight: defaultBw,
-        },
-      });
-
+    for (const athlete of approved.map((r) => ({ id: r.userId }))) {
       await prisma.result.upsert({
         where: {
           userId_eventId: {
@@ -1251,9 +1238,8 @@ async function queryHomeLiveChampionshipData(selectedEventId?: string) {
       where: { eventId: activeMeet.id },
     });
 
-    if (resultsCount === 0) {
-      await autoEnrollActiveLiftersAction(activeMeet.id);
-    }
+    // Read-only: a public page never enrolls lifters or writes results.
+    void resultsCount;
 
     // Fetch meet results
     const rawResults = await prisma.result.findMany({
@@ -1290,66 +1276,6 @@ async function queryHomeLiveChampionshipData(selectedEventId?: string) {
         equipment: r.equipment || "RAW",
       });
     });
-
-    // Seed default baseline attempts if all results are empty zeros
-    const allZero = rawResults.every((r) => !r.total || r.total === 0);
-    if (allZero && rawResults.length > 0) {
-      const sampleAttempts = [
-        { s1: 230, s2: 245, s3: -255, b1: 155, b2: 165, b3: -170, d1: 270, d2: 285, d3: 295 },
-        { s1: 215, s2: 230, s3: -240, b1: 140, b2: 150, b3: 155, d1: 250, d2: 270, d3: -280 },
-        { s1: 200, s2: 210, s3: 220, b1: 135, b2: -145, b3: 145, d1: 240, d2: 255, d3: 265 },
-        { s1: 145, s2: 155, s3: 162.5, b1: 85, b2: 92.5, b3: -97.5, d1: 175, d2: 185, d3: 195 },
-        { s1: 240, s2: 255, s3: 265, b1: 160, b2: 172.5, b3: -177.5, d1: 280, d2: 300, d3: -310 },
-      ];
-
-      for (let i = 0; i < rawResults.length; i++) {
-        const r = rawResults[i];
-        const att = sampleAttempts[i % sampleAttempts.length];
-        const bestSq = Math.max(att.s1, att.s2, att.s3 > 0 ? att.s3 : 0);
-        const bestBp = Math.max(att.b1, att.b2, att.b3 > 0 ? att.b3 : 0);
-        const bestDl = Math.max(att.d1, att.d2, att.d3 > 0 ? att.d3 : 0);
-        const tot = bestSq + bestBp + bestDl;
-        const gender = (r.user.profile?.gender as "MALE" | "FEMALE") || "MALE";
-        const bw = regMap.get(r.userId)?.bw || (gender === "FEMALE" ? 63 : 83);
-        const gl = calculateIpfGlPoints(bw, tot, gender, "RAW");
-
-        await prisma.result.update({
-          where: { id: r.id },
-          data: {
-            squat1: att.s1,
-            squat2: att.s2,
-            squat3: att.s3,
-            bestSquat: bestSq,
-            bench1: att.b1,
-            bench2: att.b2,
-            bench3: att.b3,
-            bestBench: bestBp,
-            deadlift1: att.d1,
-            deadlift2: att.d2,
-            deadlift3: att.d3,
-            bestDeadlift: bestDl,
-            total: tot,
-            ipfGlPoints: gl,
-          },
-        });
-
-        // Update local object
-        r.squat1 = att.s1;
-        r.squat2 = att.s2;
-        r.squat3 = att.s3;
-        r.bestSquat = bestSq;
-        r.bench1 = att.b1;
-        r.bench2 = att.b2;
-        r.bench3 = att.b3;
-        r.bestBench = bestBp;
-        r.deadlift1 = att.d1;
-        r.deadlift2 = att.d2;
-        r.deadlift3 = att.d3;
-        r.bestDeadlift = bestDl;
-        r.total = tot;
-        r.ipfGlPoints = gl;
-      }
-    }
 
     const topLifters: HomeLiveStandingDto[] = rawResults.map((r, idx) => {
       const reg = regMap.get(r.userId);
@@ -1496,6 +1422,19 @@ export async function broadcastPlatformStageAction(
   payload: BroadcastStagePayload
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    // Only meet officials may drive the public live arena / jumbotron.
+    const official = await requireUserRole("ADMIN", "SUPER_ADMIN", "REFEREE", "MEET_DIRECTOR");
+    if (!official) {
+      return { success: false, error: "Unauthorized access." };
+    }
+    if (!payload || typeof payload.meetId !== "string" || !payload.meetId) {
+      return { success: false, error: "A meet ID is required." };
+    }
+    const meetExists = await prisma.event.count({ where: { id: payload.meetId } });
+    if (!meetExists) {
+      return { success: false, error: "Meet not found." };
+    }
+
     broadcastLiveArenaUpdate("stage_update", payload, payload.meetId);
     return { success: true };
   } catch (err: any) {

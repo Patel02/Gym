@@ -6,6 +6,7 @@ import { generateCompetitionCertificatePdf } from "@/lib/pdf/certificate-pdf";
 import { generatePodiumBadgeSvg } from "@/lib/pdf/digital-badges";
 import { uploadCredentialToStorage } from "@/lib/pdf/storage-uploader";
 import { dispatchCertificateEmail } from "@/lib/pdf/email-dispatcher";
+import { getSiteUrl } from "@/lib/site";
 
 export const generateCompetitionCertificateFunction = inngest.createFunction(
   {
@@ -133,7 +134,7 @@ export const generateCompetitionCertificateFunction = inngest.createFunction(
       });
     });
 
-    const baseUrl = process.env.NEXTAUTH_URL || process.env.APP_URL || "https://ipf-federation.in";
+    const baseUrl = process.env.NEXTAUTH_URL || process.env.APP_URL || getSiteUrl();
     const verificationUrl = `${baseUrl}/verify/${encodeURIComponent(data.verificationCode)}`;
 
     // 3. Generate High-Res PDF & Vector Digital Podium Badge

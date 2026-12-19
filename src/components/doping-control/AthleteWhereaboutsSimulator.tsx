@@ -45,7 +45,7 @@ export default function AthleteWhereaboutsSimulator() {
       trainingGymAddress: trainingGym,
       emergencyContactPhone: phone,
       competitionCalendarNotes: notes,
-      adamsReceiptNumber: receipt || adamsReceipt || "ADAMS-IND-2026-884912",
+      adamsReceiptNumber: receipt || adamsReceipt || "PENDING",
       filingTimestamp: new Date().toISOString(),
     };
     setDossierData(data);
@@ -92,7 +92,7 @@ export default function AthleteWhereaboutsSimulator() {
           <div>
             <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-purple-400">
               <MapPin className="h-4 w-4" />
-              <span>WADA ADAMS System • Registered Testing Pool (RTP)</span>
+              <span>Internal copy only • Athletes must file in WADA ADAMS themselves</span>
             </div>
             <h2 className="text-2xl font-bold uppercase tracking-tight text-white mt-1">
               Athlete Whereabouts Quarterly Filing Simulator
@@ -107,7 +107,7 @@ export default function AthleteWhereaboutsSimulator() {
             className="flex items-center gap-2 self-start md:self-auto rounded-xl border border-purple-500/40 bg-purple-500/20 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-purple-300 hover:bg-purple-500/30 transition-all cursor-pointer shadow-md"
           >
             <Printer className="h-4 w-4 text-purple-400" />
-            <span>Print ADAMS Dossier (1-Page A4)</span>
+            <span>Print Internal Whereabouts Copy</span>
           </button>
         </div>
 
@@ -262,7 +262,7 @@ export default function AthleteWhereaboutsSimulator() {
               className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-purple-500/25 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 cursor-pointer transition-all"
             >
               <Send className="h-4 w-4" />
-              <span>{submitting ? "Submitting to ADAMS..." : "Submit Quarterly Whereabouts Filing"}</span>
+              <span>{submitting ? "Saving..." : "Submit Quarterly Whereabouts Filing"}</span>
             </button>
           </div>
         </form>
@@ -277,7 +277,7 @@ export default function AthleteWhereaboutsSimulator() {
             <div className="flex items-center justify-between">
               <span className="font-bold text-emerald-300 flex items-center gap-1.5 uppercase tracking-wider">
                 <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                ADAMS Whereabouts Receipt Issued
+                Internal Whereabouts Copy Saved
               </span>
               <span className="font-mono text-emerald-400 font-bold bg-emerald-900/60 border border-emerald-500/30 px-2 py-0.5 rounded">
                 {adamsReceipt}

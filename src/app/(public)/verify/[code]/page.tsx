@@ -29,7 +29,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { PageNavigation } from "@/components/ui/PageNavigation";
 import { SEED_CERTIFIED_COACHES, ISSUED_COACH_LICENSES } from "@/data/coaching-academy-data";
-import { SEED_CHAIN_OF_CUSTODY_RECORDS } from "@/data/doping-control-data";
+import { getSiteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -51,9 +51,9 @@ export async function generateMetadata({ params }: VerifyPageProps): Promise<Met
 export default async function VerifyCredentialPage({ params, searchParams }: VerifyPageProps) {
   const { code } = await params;
   const sp = searchParams ? await searchParams : {};
-  const queryCandidate = typeof sp.candidate === "string" ? sp.candidate : undefined;
-  const queryLevel = typeof sp.level === "string" ? (sp.level as "LEVEL_1" | "LEVEL_2") : undefined;
-  const queryScore = typeof sp.score === "string" ? sp.score : undefined;
+  // Credentials are verified ONLY from the database. URL query parameters are
+  // ignored: anyone can type them, so they must never appear as "verified".
+  void sp;
   const db = prisma as any;
 
   // CASE A: COACH ACCREDITATION LICENSE VERIFICATION (IPF-COACH-...)
@@ -63,18 +63,20 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
     );
     const memoryCoach = ISSUED_COACH_LICENSES.get(code.toUpperCase()) || ISSUED_COACH_LICENSES.get(code);
 
-    let candidateName = memoryCoach?.name || queryCandidate || seedCoach?.name || "Vikram Sharma";
-    let level = memoryCoach?.level || queryLevel || seedCoach?.level || "LEVEL_2";
+    void seedCoach; // demo data, never shown as a real licence
+    let foundInRegistry = Boolean(memoryCoach);
+    let candidateName = memoryCoach?.name || "";
+    let level = memoryCoach?.level || "LEVEL_2";
     let levelTitle =
       memoryCoach?.levelTitle ||
       (level === "LEVEL_1"
         ? "Club Strength & Conditioning Coach"
         : "National High-Performance & Championship Technical Coach");
-    let state = seedCoach?.state || "Maharashtra";
-    let city = seedCoach?.city || "Mumbai";
-    let club = seedCoach?.clubAffiliation || "A&T Fitness & Nutrition Barbell Academy";
-    let scoreText = memoryCoach?.score || (queryScore ? `${queryScore} (Examination Satisfied)` : "90% (Distinction • 80% Passing Mark Satisfied)");
-    let ratificationDate = memoryCoach?.ratificationDate || "2026-09-18";
+    const state = "Gujarat";
+    const city = "—";
+    const club = "—";
+    let scoreText = memoryCoach?.score || "—";
+    let ratificationDate = memoryCoach?.ratificationDate || "";
 
     try {
       // Fast query with 2s fallback timeout to prevent any connection lag from blocking UI
@@ -87,6 +89,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
 
       if (auditLog?.details) {
         const details = JSON.parse(auditLog.details);
+        foundInRegistry = true;
         if (details.candidate) candidateName = details.candidate;
         if (details.levelTitle) levelTitle = details.levelTitle;
         if (details.level) level = details.level;
@@ -97,7 +100,11 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
       console.warn("AuditLog lookup warning:", e);
     }
 
-    const qrDataUrl = await generateQrDataUrl(`https://ipf-federation.in/verify/${code}`, {
+    if (!foundInRegistry || !candidateName) {
+      return <InvalidCredential code={code} />;
+    }
+
+    const qrDataUrl = await generateQrDataUrl(`${getSiteUrl()}/verify/${code}`, {
       width: 280,
       margin: 1,
     });
@@ -110,7 +117,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
       `Examination: *${scoreText}*\n` +
       `Ratified by: *Coach Akash & Coach Tanvi (National Technical Directors)*\n` +
       `Status: *ACTIVE & LICENSED*\n\n` +
-      `Verify Authenticity Online: https://ipf-federation.in/verify/${code}`
+      `Verify Authenticity Online: ${getSiteUrl()}/verify/${code}`
     );
 
     return (
@@ -247,6 +254,10 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
         .catch(() => null),
     ]);
 
+    if (!refereeProfile) {
+      return <InvalidCredential code={code} />;
+    }
+
     const officialName = refereeProfile?.user?.name || "Accredited Technical Official";
     const categoryTitle =
       refereeProfile?.category === "IPF_INTERNATIONAL"
@@ -259,9 +270,9 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
 
     const stateAffiliation = refereeProfile?.stateAffiliation || "Gujarat State Powerlifting Association";
     const orgName = activeBranding?.organizationName || "Indian Powerlifting Federation";
-    const isActive = refereeProfile ? refereeProfile.isActive && new Date(refereeProfile.licenseValidUntil) > new Date() : true;
+    const isActive = refereeProfile.isActive && new Date(refereeProfile.licenseValidUntil) > new Date();
 
-    const qrDataUrl = await generateQrDataUrl(`https://ipf-federation.in/verify/${code}`, {
+    const qrDataUrl = await generateQrDataUrl(`${getSiteUrl()}/verify/${code}`, {
       width: 280,
       margin: 1,
     });
@@ -364,29 +375,34 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
   }
 
   // CASE C: NADA / WADA DOPING TEST CHAIN OF CUSTODY MANIFEST VERIFICATION (NADA-...)
-  if (code.toUpperCase().startsWith("NADA-")) {
-    const seedRecord = SEED_CHAIN_OF_CUSTODY_RECORDS.find(
-      (r) => r.testCode.toUpperCase() === code.toUpperCase()
-    );
+  if (code.toUpperCase().startsWith("NADA-") || code.toUpperCase().startsWith("WPIGJ-DCO-")) {
+    // Only samples actually logged by a doping control officer are verifiable.
+    const custodyLog = await db.auditLog
+      .findFirst({
+        where: { action: "DCO_CHAIN_OF_CUSTODY_BLOCK_SEALED", entityId: code },
+        orderBy: { createdAt: "desc" },
+      })
+      .catch(() => null);
+    let custody: Record<string, unknown> | null = null;
+    try {
+      custody = custodyLog?.details ? JSON.parse(custodyLog.details) : null;
+    } catch {
+      custody = null;
+    }
+    if (!custody) {
+      return <InvalidCredential code={code} />;
+    }
 
-    const queryAthlete = typeof sp.athlete === "string" ? sp.athlete : undefined;
-    const queryABarcode = typeof sp.aBarcode === "string" ? sp.aBarcode : undefined;
-    const queryBBarcode = typeof sp.bBarcode === "string" ? sp.bBarcode : undefined;
-    const queryVolume = typeof sp.volume === "string" ? sp.volume : undefined;
-    const querySg = typeof sp.sg === "string" ? sp.sg : undefined;
-    const queryDco = typeof sp.dco === "string" ? sp.dco : undefined;
-    const queryMeet = typeof sp.meet === "string" ? sp.meet : undefined;
+    const athleteName = String(custody.athlete || "—");
+    const meetTitle = String(custody.meetTitle || "—");
+    const aBarcode = String(custody.aSampleBarcode || "—");
+    const bBarcode = String(custody.bSampleBarcode || "—");
+    const volume = custody.volume ? `${custody.volume} mL` : "—";
+    const sg = typeof custody.sg === "number" ? custody.sg.toFixed(3) : String(custody.sg ?? "—");
+    const dcoName = String(custody.dco || "—");
+    const statusText = "SAMPLES SEALED (INTERNAL RECORD)";
 
-    const athleteName = queryAthlete || seedRecord?.athleteName || "Patel Rakesh";
-    const meetTitle = queryMeet || seedRecord?.meetTitle || "Indian National Senior Men & Women Powerlifting Championship 2026";
-    const aBarcode = queryABarcode || seedRecord?.aSampleBarcode || "A-NADA-88492-SEC";
-    const bBarcode = queryBBarcode || seedRecord?.bSampleBarcode || "B-NADA-88493-SEC";
-    const volume = queryVolume || (seedRecord ? `${seedRecord.sampleVolumeMl} mL` : "105 mL");
-    const sg = querySg || (seedRecord ? seedRecord.specificGravity.toFixed(3) : "1.018");
-    const dcoName = queryDco || seedRecord?.dcoOfficerName || "Dr. Arvind Rao, MD (Senior NADA DCO)";
-    const statusText = seedRecord?.status ? seedRecord.status.replace(/_/g, " ") : "SAMPLES SEALED & DISPATCHED";
-
-    const qrDataUrl = await generateQrDataUrl(`https://ipf-federation.in/verify/${code}`, {
+    const qrDataUrl = await generateQrDataUrl(`${getSiteUrl()}/verify/${code}`, {
       width: 280,
       margin: 1,
     });
@@ -461,7 +477,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
             value="Secure Lockbox #TLB-04 (2°C - 8°C Monitored)"
           />
           <CredentialField
-            label="Cryptographic Blockchain Ledger Status"
+            label="Audit Log Integrity"
             value="SHA-256 Chained • Immutable & Verifiable"
             valueClass="text-emerald-400 font-bold"
             icon={<ShieldCheck className="h-4 w-4 text-emerald-400" />}
@@ -501,121 +517,10 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
   }
 
   // CASE D: WADA ADAMS WHEREABOUTS FILING DOSSIER VERIFICATION (ADAMS-...)
-  if (code.toUpperCase().startsWith("ADAMS-")) {
-    const queryAthlete = typeof sp.athlete === "string" ? sp.athlete : undefined;
-    const queryFedId = typeof sp.fedId === "string" ? sp.fedId : undefined;
-    const queryQuarter = typeof sp.quarter === "string" ? sp.quarter : undefined;
-    const querySlot = typeof sp.slot === "string" ? sp.slot : undefined;
-    const queryResidence = typeof sp.residence === "string" ? sp.residence : undefined;
-    const queryGym = typeof sp.gym === "string" ? sp.gym : undefined;
-    const queryPhone = typeof sp.phone === "string" ? sp.phone : undefined;
-
-    const athleteName = queryAthlete || "Patel Rakesh";
-    const fedId = queryFedId || "FED-2026-8849";
-    const quarter = queryQuarter || "Q4 2026 (Oct 1 - Dec 31)";
-    const slotTime = querySlot || "06:00 AM - 07:00 AM";
-    const residence = queryResidence || "Flat 402, Shivam Enclave, Andheri West, Mumbai, Maharashtra 400053";
-    const gym = queryGym || "A&T High-Performance Barbell Academy, Bandra East, Mumbai";
-    const phone = queryPhone || "+91 98765 43210";
-
-    const qrDataUrl = await generateQrDataUrl(`https://ipf-federation.in/verify/${code}`, {
-      width: 280,
-      margin: 1,
-    });
-
-    return (
-      <VerificationShell>
-        <div className="flex items-center justify-center mb-6">
-          <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-purple-500/40 bg-purple-500/10 text-purple-400 shadow-[0_0_35px_rgba(168,85,247,0.3)]">
-            <MapPin className="h-12 w-12 text-purple-400" />
-            <span className="absolute -top-1 -right-1 flex h-4 w-4">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-purple-400 opacity-75" />
-              <span className="relative inline-flex h-4 w-4 rounded-full bg-purple-500" />
-            </span>
-          </div>
-        </div>
-
-        <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-purple-500/40 bg-purple-500/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-purple-300">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          <span>WADA ADAMS Clearinghouse • Official Whereabouts Filing Dossier</span>
-        </div>
-
-        <h1 className="mt-2 font-heading text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-wider text-white">
-          {athleteName}
-        </h1>
-
-        <p className="mt-1 font-bold uppercase tracking-widest text-purple-400 text-xs sm:text-sm max-w-xl mx-auto">
-          Registered Testing Pool (RTP) • {quarter}
-        </p>
-
-        <div className="mt-4 flex justify-center">
-          <span className="rounded-full border border-emerald-500/40 bg-emerald-500/20 px-4 py-1 text-xs font-bold uppercase tracking-widest text-emerald-300 shadow-sm">
-            ★ ACTIVE ADAMS QUARTERLY FILING ★
-          </span>
-        </div>
-
-        <div className="mt-8 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 text-left">
-          <CredentialField label="ADAMS Clearinghouse Receipt" value={code} mono />
-          <CredentialField
-            label="Athlete License ID"
-            value={fedId}
-            mono
-            valueClass="text-purple-300 font-bold"
-          />
-          <CredentialField
-            label="Mandatory 60-Minute Daily Window"
-            value={slotTime}
-            valueClass="text-emerald-400 font-bold"
-            icon={<Clock className="h-4 w-4 text-emerald-400" />}
-          />
-          <CredentialField
-            label="Overnight Primary Residence"
-            value={residence}
-            icon={<MapPin className="h-4 w-4 text-purple-400" />}
-          />
-          <CredentialField
-            label="Primary Training Gym Facility"
-            value={gym}
-          />
-          <CredentialField
-            label="24/7 DCO Emergency Contact"
-            value={phone}
-          />
-          <CredentialField
-            label="WADA Strict Liability Policy"
-            value="3-Strike Rule Monitored (Article 2.4)"
-            icon={<ShieldCheck className="h-4 w-4 text-emerald-400" />}
-          />
-          <CredentialField
-            label="Testing Jurisdiction"
-            value="NADA India &amp; International Powerlifting Federation"
-          />
-        </div>
-
-        <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-white/10 bg-black/40 p-4 text-left">
-          <div className="flex items-center gap-3">
-            <div className="h-16 w-16 bg-white p-1 rounded-lg border border-white/20 shrink-0">
-              <img src={qrDataUrl} alt="QR" className="h-full w-full object-contain" />
-            </div>
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-white">
-                Permanent ADAMS Clearinghouse Dossier
-              </div>
-              <div className="text-[11px] text-gray-400">
-                Official out-of-competition testing availability record lodged in Montreal central registry.
-              </div>
-            </div>
-          </div>
-
-          <Link
-            href="/doping-control"
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-md hover:brightness-110 transition-all shrink-0"
-          >
-            <span>Doping Control Portal</span>
-          </Link>
-        </div>
-      </VerificationShell>
-    );
+  if (code.toUpperCase().startsWith("ADAMS-") || code.toUpperCase().startsWith("WPIGJ-WHR-")) {
+    // Whereabouts hold home address, phone and daily schedule. They are private
+    // and are never shown on a public page.
+    return <InvalidCredential code={code} />;
   }
 
   const [certificate, membership, meetRegistration, activeBranding] = await Promise.all([
@@ -668,7 +573,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
   // CASE 1: ATHLETE MEMBERSHIP ID CARD VERIFICATION
   if (membership) {
     const isActive = membership.status === "ACTIVE" && new Date(membership.endDate) > new Date();
-    const qrDataUrl = await generateQrDataUrl(`https://ipf-federation.in/verify/${membership.cardNumber}`, {
+    const qrDataUrl = await generateQrDataUrl(`${getSiteUrl()}/verify/${membership.cardNumber}`, {
       width: 280,
       margin: 1,
     });
@@ -797,7 +702,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
       }
     } catch {}
 
-    const qrDataUrl = await generateQrDataUrl(`https://ipf-federation.in/verify/${code}`, {
+    const qrDataUrl = await generateQrDataUrl(`${getSiteUrl()}/verify/${code}`, {
       width: 280,
       margin: 1,
     });
@@ -921,7 +826,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
     }),
   ]);
 
-  const qrDataUrl = await generateQrDataUrl(`https://ipf-federation.in/verify/${certificate!.verificationCode}`, {
+  const qrDataUrl = await generateQrDataUrl(`${getSiteUrl()}/verify/${certificate!.verificationCode}`, {
     width: 280,
     margin: 1,
   });

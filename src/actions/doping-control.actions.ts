@@ -3,6 +3,23 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { randomBytes, randomInt } from "crypto";
+
+// Internal reference numbers issued by this app. These are NOT NADA, NDTL or
+// WADA ADAMS numbers; those can only come from the agencies themselves.
+function internalRef(kind: string): string {
+  return `WPIGJ-${kind}-${new Date().getFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
+}
+
+// Unbiased Fisher-Yates shuffle using a cryptographically secure RNG.
+function secureShuffle<T>(items: T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
 import { 
   DopingTestDrawCandidate, 
   DopingChainOfCustodyRecord,
@@ -67,9 +84,9 @@ export async function generateDopingTestDrawAction(params: DrawGenerationParams)
       },
     });
 
-    const meetTitle = event?.title || "Indian National Senior Men & Women Powerlifting Championship 2026";
+    const meetTitle = event?.title || "Unnamed meet";
     const sampleCount = params.sampleCount || 4;
-    const chaperone = params.assignedChaperone || "Officer Suresh Deshmukh (NADA Accredited Chaperone)";
+    const chaperone = params.assignedChaperone || "To be assigned";
     const nowStr = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
 
     // Map athletes from registrations or fallback list
@@ -100,17 +117,12 @@ export async function generateDopingTestDrawAction(params: DrawGenerationParams)
       });
     }
 
-    // High-quality deterministic fallback pool if no registrations seeded
+    // Never draw from invented athletes.
     if (pool.length === 0) {
-      pool = [
-        { userId: "ath-01", name: "Patel Rakesh", weightClass: "83 KG", division: "OPEN RAW", clubOrState: "Maharashtra Powerlifting", lotNumber: 12, total: 680, isRecordBreaker: true },
-        { userId: "ath-02", name: "Vikramjit Singh", weightClass: "93 KG", division: "OPEN RAW", clubOrState: "Punjab Police Sports", lotNumber: 45, total: 720, isRecordBreaker: true },
-        { userId: "ath-03", name: "Ananya Deshmukh", weightClass: "63 KG", division: "OPEN RAW", clubOrState: "Iron Foundry Pune", lotNumber: 7, total: 435, isRecordBreaker: false },
-        { userId: "ath-04", name: "Karan Johar Sharma", weightClass: "74 KG", division: "JUNIOR RAW", clubOrState: "Delhi Barbell Guild", lotNumber: 88, total: 590, isRecordBreaker: false },
-        { userId: "ath-05", name: "Sunil Narang", weightClass: "105 KG", division: "OPEN RAW", clubOrState: "Haryana State Powerlifting", lotNumber: 23, total: 765, isRecordBreaker: true },
-        { userId: "ath-06", name: "Pooja Radhakrishnan", weightClass: "57 KG", division: "OPEN RAW", clubOrState: "Kerala Powerlifting", lotNumber: 31, total: 410, isRecordBreaker: false },
-        { userId: "ath-07", name: "Amitabh Banerjee", weightClass: "120 KG", division: "OPEN RAW", clubOrState: "Eastern Railways", lotNumber: 64, total: 785, isRecordBreaker: false },
-      ];
+      return {
+        success: false,
+        error: "No registered lifters for this meet yet. The draw needs real entries.",
+      };
     }
 
     const candidates: DopingTestDrawCandidate[] = [];
@@ -131,17 +143,17 @@ export async function generateDopingTestDrawAction(params: DrawGenerationParams)
           lotNumber: ath.lotNumber,
           flight: idx % 2 === 0 ? "Flight A" : "Flight B",
           reasonForSelection: idx === 0 ? "PODIUM_GOLD" : "NATIONAL_RECORD",
-          notificationSlipNumber: `NADA-DCN-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+          notificationSlipNumber: internalRef("DCN"),
           chaperoneAssigned: chaperone,
           notificationTimestamp: nowStr,
-          selectionConfidenceScore: 99.4,
+          selectionConfidenceScore: 100,
         });
       });
     }
 
     // 2. Random lottery selection for the remainder
     const remainingAthletes = pool.filter((ath) => !candidates.some((c) => c.name === ath.name));
-    const shuffled = [...remainingAthletes].sort(() => 0.5 - Math.random());
+    const shuffled = secureShuffle(remainingAthletes);
     const randomCount = Math.max(1, sampleCount - candidates.length);
 
     shuffled.slice(0, randomCount).forEach((ath, idx) => {
@@ -154,10 +166,10 @@ export async function generateDopingTestDrawAction(params: DrawGenerationParams)
         lotNumber: ath.lotNumber,
         flight: idx % 2 === 0 ? "Flight B" : "Flight C",
         reasonForSelection: "RANDOM_LOTTERY",
-        notificationSlipNumber: `NADA-DCN-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+        notificationSlipNumber: internalRef("DCN"),
         chaperoneAssigned: chaperone,
         notificationTimestamp: nowStr,
-        selectionConfidenceScore: 88.0,
+        selectionConfidenceScore: 100,
       });
     });
 
@@ -233,7 +245,7 @@ export async function submitChainOfCustodyAction(params: SubmitChainOfCustodyPar
       };
     }
 
-    const trackingRef = `NDTL-SHIPMENT-${Math.floor(100000 + Math.random() * 900000)}`;
+    const trackingRef = internalRef("SHIP");
 
     const newRecord: DopingChainOfCustodyRecord = {
       id: `coc-${Date.now()}`,
@@ -299,6 +311,7 @@ export async function submitChainOfCustodyAction(params: SubmitChainOfCustodyPar
             previousBlockHash: newBlock.previousBlockHash,
             merkleRoot: newBlock.merkleRoot,
             athlete: params.athleteName,
+            meetTitle: params.meetTitle,
             aSampleBarcode: params.aSampleBarcode,
             bSampleBarcode: params.bSampleBarcode,
             volume: params.sampleVolumeMl,
@@ -434,7 +447,7 @@ export async function submitWhereaboutsFilingAction(params: WhereaboutsFilingPar
   filingTimestamp?: string;
 }> {
   try {
-    const receiptNum = `ADAMS-IND-2026-${Math.floor(100000 + Math.random() * 900000)}`;
+    const receiptNum = internalRef("WHR");
     const timestamp = new Date().toISOString();
 
     try {

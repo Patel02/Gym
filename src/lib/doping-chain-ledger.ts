@@ -318,8 +318,8 @@ export function createNextDopingBlock(
   const timestamp = new Date().toISOString();
   const previousBlockHash = previousBlock.blockHash;
 
-  const aBottleSealCode = payload.aBottleSealCode || `SEAL-A-${Math.floor(10000 + Math.random() * 90000)}`;
-  const bBottleSealCode = payload.bBottleSealCode || `SEAL-B-${Math.floor(10000 + Math.random() * 90000)}`;
+  const aBottleSealCode = payload.aBottleSealCode || `SEAL-A-${crypto.randomInt(10000, 100000)}`;
+  const bBottleSealCode = payload.bBottleSealCode || `SEAL-B-${crypto.randomInt(10000, 100000)}`;
 
   // Generate cryptographic signature hashes from signature data or parameters
   const dcoSignatureRaw = payload.dcoSignatureDataUrl || `${payload.dcoName}:${payload.dcoLicenseNumber}:${timestamp}`;

@@ -32,9 +32,9 @@ export default function DopingControlMaster({ events }: DopingControlMasterProps
   const tabs = [
     { id: "draw", label: "Meet Doping Draw Machine", icon: Dices, badge: "Live Draw" },
     { id: "custody", label: "Chain of Custody & A/B Bottles", icon: FlaskConical, badge: "DCO Desk" },
-    { id: "ledger", label: "Blockchain Immutable Ledger", icon: ShieldCheck, badge: "Court Proof" },
+    { id: "ledger", label: "Tamper-Evident Audit Log", icon: ShieldCheck, badge: "Hash-Chained" },
     { id: "substances", label: "WADA Prohibited Substance Matrix", icon: Pill, badge: "30+ Drugs" },
-    { id: "whereabouts", label: "ADAMS Whereabouts Filing", icon: MapPin, badge: "RTP 60-Min" },
+    { id: "whereabouts", label: "Whereabouts (Internal Copy)", icon: MapPin, badge: "Not ADAMS" },
   ] as const;
 
   return (
@@ -65,7 +65,7 @@ export default function DopingControlMaster({ events }: DopingControlMasterProps
             </h1>
 
             <p className="text-sm sm:text-base text-gray-400 leading-relaxed">
-              Official Indian Powerlifting Federation testing administration portal. Conduct sanctioned meet random & targeted doping draws, seal tamper-evident A/B security bottles, verify banned substances, and file quarterly ADAMS whereabouts.
+              WPI Association of Gujarat meet doping-control desk. Official testing is run by NADA; this tool keeps the association\u2019s own records. Conduct sanctioned meet random & targeted doping draws, seal tamper-evident A/B security bottles, verify banned substances, and file quarterly ADAMS whereabouts.
             </p>
           </div>
 

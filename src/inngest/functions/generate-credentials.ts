@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { DEFAULT_FEDERATION_LOGO, resolveBrandingLogo } from "@/lib/branding-logo";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
+import { getSiteUrl } from "@/lib/site";
 
 const credentialEventSchema = z
   .object({
@@ -99,7 +100,7 @@ export const generateCredentialsWorker = inngest.createFunction(
           month: "long",
           year: "numeric",
         }),
-        verificationUrl: `https://ipf-federation.in/verify/${cardNumber}`,
+        verificationUrl: `${getSiteUrl()}/verify/${cardNumber}`,
         signatories: {
           president: branding.presidentName,
           secretary: branding.secretaryName,

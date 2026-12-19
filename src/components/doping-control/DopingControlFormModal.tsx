@@ -16,6 +16,7 @@ import {
 import { DopingChainOfCustodyRecord } from "@/data/doping-control-data";
 import { generateQrDataUrl } from "@/lib/qr-generator";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
+import { getSiteUrl } from "@/lib/site";
 
 interface DopingControlFormModalProps {
   isOpen: boolean;
@@ -73,7 +74,7 @@ export default function DopingControlFormModal({
     const origin =
       typeof window !== "undefined" && window.location.origin
         ? window.location.origin
-        : "https://ipf-federation.in";
+        : getSiteUrl();
 
     const params = new URLSearchParams({
       athlete: record.athleteName,

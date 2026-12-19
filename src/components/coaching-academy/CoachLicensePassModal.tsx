@@ -17,6 +17,7 @@ import {
 import Image from "next/image";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import { generateQrDataUrl } from "@/lib/qr-generator";
+import { getSiteUrl } from "@/lib/site";
 
 interface CoachLicensePassModalProps {
   isOpen: boolean;
@@ -45,7 +46,7 @@ export default function CoachLicensePassModal({
   const [copied, setCopied] = useState<boolean>(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>(initialQrDataUrl || "");
   const [verificationUrl, setVerificationUrl] = useState<string>(
-    `https://ipf-federation.in/verify/${licenseCode}`
+    `${getSiteUrl()}/verify/${licenseCode}`
   );
 
   useEffect(() => {
@@ -53,7 +54,7 @@ export default function CoachLicensePassModal({
     const origin =
       typeof window !== "undefined" && window.location.origin
         ? window.location.origin
-        : "https://ipf-federation.in";
+        : getSiteUrl();
     const params = new URLSearchParams({
       candidate: candidateName,
       level,

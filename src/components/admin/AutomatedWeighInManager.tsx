@@ -77,7 +77,7 @@ export function AutomatedWeighInManager({
   const handleBiometricComplete = (updated: {
     registrationId: string;
     verified: boolean;
-    confidence: number;
+    confidence: number | null;
     proofHash: string;
     photoUrl?: string;
   }) => {
@@ -364,10 +364,10 @@ export function AutomatedWeighInManager({
                 if (target) setBiometricTarget(target);
               }}
               className="flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-950/30 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-cyan-300 hover:text-white hover:bg-cyan-900/50 transition-colors shadow-sm"
-              title="Open Facial Biometric & Anti-Proxy Check-In Desk"
+              title="Open Weigh-In Identity Check"
             >
               <Scan className="h-3.5 w-3.5 text-cyan-400" />
-              <span>Biometric Check-In</span>
+              <span>ID Check-In</span>
             </button>
 
             <a
@@ -474,7 +474,7 @@ export function AutomatedWeighInManager({
             <thead className="border-b border-white/10 bg-zinc-900 text-[10px] font-black uppercase tracking-wider text-zinc-400">
               <tr>
                 <th className="px-4 py-3.5">Athlete &amp; Team</th>
-                <th className="px-3 py-3.5">Biometric Gate</th>
+                <th className="px-3 py-3.5">ID Check</th>
                 <th className="px-3 py-3.5">Reg. Class</th>
                 <th className="px-4 py-3.5">Scale BW (kg)</th>
                 <th className="px-4 py-3.5">IPF Auto-Classification</th>
@@ -572,7 +572,7 @@ export function AutomatedWeighInManager({
                             title="Facial biometric match confirmed. Click to view scan audit."
                           >
                             <ShieldCheck className="w-3 h-3" />
-                            <span>Verified ({athlete.biometricConfidence ?? 96}%)</span>
+                            <span>ID Confirmed</span>
                           </button>
                         ) : (
                           <button

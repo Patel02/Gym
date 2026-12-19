@@ -5,6 +5,7 @@ import { generateAthleteIdCardPdf } from "@/lib/pdf/id-card-pdf";
 import { generateAthleteBadgeSvg } from "@/lib/pdf/digital-badges";
 import { uploadCredentialToStorage } from "@/lib/pdf/storage-uploader";
 import { dispatchIdCardEmail } from "@/lib/pdf/email-dispatcher";
+import { getSiteUrl } from "@/lib/site";
 
 export const generateAthleteIdCardFunction = inngest.createFunction(
   {
@@ -86,7 +87,7 @@ export const generateAthleteIdCardFunction = inngest.createFunction(
       });
     });
 
-    const baseUrl = process.env.NEXTAUTH_URL || process.env.APP_URL || "https://ipf-federation.in";
+    const baseUrl = process.env.NEXTAUTH_URL || process.env.APP_URL || getSiteUrl();
     const verificationUrl = `${baseUrl}/verify/${encodeURIComponent(data.cardNumber)}`;
 
     // 3. Generate High-Res PDF and Vector Digital Badge

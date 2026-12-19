@@ -24,7 +24,7 @@ import {
   verifyAthleteBiometricsAction,
   flagSuspectedProxyLifterAction,
 } from "@/actions/biometric-verification.actions";
-import type { BiometricMatchResult } from "@/lib/facial-biometric-engine";
+import type { IdentityCheckResult } from "@/lib/identity-check";
 
 export interface BiometricAthleteTarget {
   id: string; // registrationId
@@ -45,7 +45,7 @@ interface FacialBiometricScannerModalProps {
   onVerificationComplete: (updated: {
     registrationId: string;
     verified: boolean;
-    confidence: number;
+    confidence: number | null;
     proofHash: string;
     photoUrl?: string;
   }) => void;
@@ -65,7 +65,7 @@ export default function FacialBiometricScannerModal({
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
 
   const [isPending, startTransition] = useTransition();
-  const [matchResult, setMatchResult] = useState<BiometricMatchResult | null>(null);
+  const [matchResult, setMatchResult] = useState<IdentityCheckResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copiedHash, setCopiedHash] = useState(false);
 
@@ -149,26 +149,7 @@ export default function FacialBiometricScannerModal({
   // Capture frame from video stream onto canvas
   const handleCapturePhoto = () => {
     if (!videoRef.current || !canvasRef.current) {
-      // Fallback generator for environments without webcam
-      const fallbackCanvas = document.createElement("canvas");
-      fallbackCanvas.width = 320;
-      fallbackCanvas.height = 320;
-      const ctx = fallbackCanvas.getContext("2d");
-      if (ctx) {
-        ctx.fillStyle = "#1e1026";
-        ctx.fillRect(0, 0, 320, 320);
-        ctx.fillStyle = "#e6501b";
-        ctx.beginPath();
-        ctx.arc(160, 140, 60, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 14px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(`LIVE CAPTURE: ${athlete.name}`, 160, 240);
-        const dataUrl = fallbackCanvas.toDataURL("image/jpeg", 0.85);
-        setCapturedImage(dataUrl);
-        handleAnalyzeBiometrics(dataUrl);
-      }
+      setErrorMessage("Camera not available. Compare the lifter with their photo ID directly.");
       return;
     }
 
@@ -183,10 +164,8 @@ export default function FacialBiometricScannerModal({
     // Draw video frame to canvas
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+    // Snapshot is only shown on screen for side-by-side comparison; it is not uploaded.
     setCapturedImage(dataUrl);
-
-    // Run verification immediately
-    handleAnalyzeBiometrics(dataUrl);
   };
 
   // Upload fallback photo
@@ -198,48 +177,42 @@ export default function FacialBiometricScannerModal({
     reader.onload = (event) => {
       const dataUrl = event.target?.result as string;
       setCapturedImage(dataUrl);
-      handleAnalyzeBiometrics(dataUrl);
     };
     reader.readAsDataURL(file);
   };
 
-  // Run Biometric Analysis Action
-  const handleAnalyzeBiometrics = (captureBase64: string) => {
+  // Marshal confirms the lifter matches their registered photo / photo ID.
+  const handleConfirmIdentity = () => {
     setErrorMessage(null);
 
     startTransition(async () => {
       try {
-        const isEnrollment = !athlete.photoUrl;
-        const res = await verifyAthleteBiometricsAction(athlete.id, captureBase64, {
-          isEnrollment,
+        const res = await verifyAthleteBiometricsAction(athlete.id, "", {
+          marshalConfirmed: true,
         });
 
         if (res.success && res.result) {
           setMatchResult(res.result);
-          if (res.result.isMatch) {
-            playAudioChime("success");
-            onVerificationComplete({
-              registrationId: athlete.id,
-              verified: true,
-              confidence: res.result.similarityPercentage,
-              proofHash: res.result.proofHash,
-              photoUrl: res.athlete?.photoUrl || captureBase64,
-            });
-          } else {
-            playAudioChime("alert");
-          }
+          playAudioChime("success");
+          onVerificationComplete({
+            registrationId: athlete.id,
+            verified: true,
+            confidence: null,
+            proofHash: res.result.proofHash,
+            photoUrl: res.athlete?.photoUrl || undefined,
+          });
         } else {
-          setErrorMessage(res.error || "Failed to analyze biometric data.");
+          setErrorMessage(res.error || "Could not record the identity check.");
         }
       } catch (err: any) {
-        setErrorMessage(err?.message || "Biometric matching error.");
+        setErrorMessage(err?.message || "Could not record the identity check.");
       }
     });
   };
 
   // Flag as suspected proxy
   const handleFlagProxy = () => {
-    const reason = prompt("Enter Chief Referee Reason for Flagging Suspected Proxy Competitor:", "Visual identity discrepancy with Aadhaar/Profile photo");
+    const reason = prompt("Enter Chief Referee Reason for Flagging Suspected Proxy Competitor:", "Lifter does not match registered photo / photo ID");
     if (!reason) return;
 
     startTransition(async () => {
@@ -271,14 +244,14 @@ export default function FacialBiometricScannerModal({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-heading text-lg sm:text-xl font-bold uppercase tracking-wider text-white">
-                  Facial Biometric &amp; Check-In Verification
+                  Weigh-In Identity Check
                 </h3>
                 <span className="rounded-full bg-cyan-500/20 border border-cyan-500/40 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-cyan-300">
-                  ANTI-PROXY SHIELD
+                  MARSHAL CHECK
                 </span>
               </div>
               <p className="text-xs text-zinc-400">
-                Official weigh-in desk identity gate • Live camera match against verified federation profile
+                Compare the lifter in front of you with their registered photo and photo ID, then confirm or flag.
               </p>
             </div>
           </div>
@@ -309,7 +282,7 @@ export default function FacialBiometricScannerModal({
             {athlete.biometricVerified ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-bold">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Previously Verified ({athlete.biometricConfidence}%)</span>
+                <span>Identity Already Confirmed</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-bold">
@@ -328,7 +301,7 @@ export default function FacialBiometricScannerModal({
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
                 <UserCheck className="w-4 h-4 text-purple-400" />
-                <span>1. Registered Baseline ID Photo</span>
+                <span>1. Registered Photo</span>
               </span>
               <span className="text-[10px] font-mono text-zinc-500">Official Database</span>
             </div>
@@ -343,9 +316,9 @@ export default function FacialBiometricScannerModal({
               ) : (
                 <div className="text-center p-6 space-y-2">
                   <UserX className="h-12 w-12 text-zinc-600 mx-auto" />
-                  <p className="text-xs font-bold text-zinc-300">No Previous Photo Enrolled</p>
+                  <p className="text-xs font-bold text-zinc-300">No Profile Photo On File</p>
                   <p className="text-[11px] text-zinc-500">
-                    Live capture will be certified as this competitor&apos;s immutable baseline photo.
+                    Check the lifter&apos;s government photo ID instead.
                   </p>
                 </div>
               )}
@@ -353,7 +326,7 @@ export default function FacialBiometricScannerModal({
               {/* Verified Ribbon */}
               {athlete.photoUrl && (
                 <div className="absolute top-2 left-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-lg border border-purple-500/40 text-[10px] font-mono text-purple-300">
-                  Federation Verified
+                  Registered Photo
                 </div>
               )}
             </div>
@@ -368,7 +341,7 @@ export default function FacialBiometricScannerModal({
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
                 <Camera className="w-4 h-4 text-cyan-400" />
-                <span>2. Live Weigh-In Desk Camera</span>
+                <span>2. Desk Camera (optional, not saved)</span>
               </span>
               <span className="flex items-center gap-1 text-[10px] font-mono text-emerald-400">
                 <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -459,87 +432,38 @@ export default function FacialBiometricScannerModal({
                   className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-cyan-900/30 transition-all flex items-center justify-center gap-2"
                 >
                   <Camera className="w-4 h-4" />
-                  <span>Capture &amp; Analyze Biometrics</span>
+                  <span>Take Snapshot To Compare</span>
                 </button>
               )}
             </div>
           </div>
         </div>
 
-        {/* ── BIOMETRIC RESULT & AUDIT BADGE ── */}
+        {/* ── IDENTITY CHECK RECORD ── */}
         {matchResult && (
           <div className="mt-6 rounded-2xl border p-5 space-y-4 animate-in slide-in-from-bottom-2 duration-300 bg-black/80 border-white/15">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
-              <div className="flex items-center gap-3">
-                {matchResult.isMatch ? (
-                  <div className="p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400">
-                    <CheckCircle2 className="w-6 h-6" />
-                  </div>
-                ) : (
-                  <div className="p-2.5 rounded-xl bg-red-500/20 border border-red-500/40 text-red-400">
-                    <AlertTriangle className="w-6 h-6" />
-                  </div>
-                )}
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-heading font-black text-lg uppercase tracking-wider text-white">
-                      {matchResult.status === "BASELINE_ENROLLED"
-                        ? "Baseline Facial Profile Certified"
-                        : matchResult.isMatch
-                        ? "100% Identity Verified • Original Competitor"
-                        : "Security Warning • Suspected Proxy Competitor"}
-                    </h4>
-                  </div>
-                  <p className="text-xs text-zinc-400">
-                    {matchResult.isMatch
-                      ? "Biometric similarity meets strict IPF Championship security threshold (>=75%)."
-                      : "Visual identity mismatch detected. Do not permit athlete onto calibrated scale."}
-                  </p>
-                </div>
+            <div className="flex items-center gap-3 border-b border-white/10 pb-4">
+              <div className="p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400">
+                <CheckCircle2 className="w-6 h-6" />
               </div>
-
-              {/* Confidence Score Big Badge */}
-              <div className="text-right sm:border-l sm:border-white/10 sm:pl-5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 block">
-                  Match Confidence
-                </span>
-                <span
-                  className={`font-mono text-2xl font-black ${
-                    matchResult.isMatch ? "text-emerald-400" : "text-red-400"
-                  }`}
-                >
-                  {matchResult.similarityPercentage}%
-                </span>
+              <div>
+                <h4 className="font-heading font-black text-lg uppercase tracking-wider text-white">
+                  Identity Confirmed By Marshal
+                </h4>
+                <p className="text-xs text-zinc-400">
+                  {matchResult.status === "NO_REFERENCE_PHOTO_ID_CHECKED"
+                    ? "No profile photo on file; confirmed against photo ID"
+                    : "Confirmed against registered photo"}{" "}
+                  by {matchResult.verifiedBy} at {new Date(matchResult.verifiedAt).toLocaleTimeString()}.
+                </p>
               </div>
             </div>
 
-            {/* Telemetry Details */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                <span className="text-zinc-500 text-[10px] uppercase font-bold block">Confidence Grade</span>
-                <span className="font-mono font-bold text-white">{matchResult.confidenceGrade}</span>
-              </div>
-              <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                <span className="text-zinc-500 text-[10px] uppercase font-bold block">Structural Match</span>
-                <span className="font-mono font-bold text-white">{matchResult.details.structuralSimilarity}%</span>
-              </div>
-              <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                <span className="text-zinc-500 text-[10px] uppercase font-bold block">Liveness Entropy</span>
-                <span className="font-mono font-bold text-white">{matchResult.details.livenessEntropyScore}%</span>
-              </div>
-              <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                <span className="text-zinc-500 text-[10px] uppercase font-bold block">Anti-Spoofing</span>
-                <span className="font-mono font-bold text-emerald-400">
-                  {matchResult.details.antiSpoofingStatus === "GENUINE_LIVE_PERSON" ? "Live Human Pass" : "Check Paper/Screen"}
-                </span>
-              </div>
-            </div>
-
-            {/* Cryptographic Proof Hash */}
+            {/* Audit reference */}
             <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-black border border-white/10 text-xs font-mono">
               <div className="flex items-center gap-2 overflow-hidden text-zinc-400 truncate">
                 <Lock className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                <span className="text-[10px] text-zinc-500 uppercase">SHA-256 Proof:</span>
+                <span className="text-[10px] text-zinc-500 uppercase">Audit Ref:</span>
                 <span className="text-cyan-300 truncate text-[11px]">{matchResult.proofHash}</span>
               </div>
               <button
@@ -569,7 +493,7 @@ export default function FacialBiometricScannerModal({
             onClick={handleFlagProxy}
             className="px-4 py-2 rounded-xl border border-red-500/40 text-red-400 hover:bg-red-950/40 text-xs font-bold transition-colors"
           >
-            Flag Discrepancy to Jury
+            Doesn&apos;t Match — Flag To Jury
           </button>
 
           <div className="flex items-center gap-3">
@@ -580,6 +504,18 @@ export default function FacialBiometricScannerModal({
             >
               Close Window
             </button>
+
+            {!matchResult && (
+              <button
+                type="button"
+                onClick={handleConfirmIdentity}
+                disabled={isPending}
+                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-black uppercase tracking-wider transition-all shadow-lg shadow-emerald-900/30 flex items-center gap-2"
+              >
+                <UserCheck className="w-4 h-4" />
+                <span>{isPending ? "Saving…" : "Same Person — Confirm"}</span>
+              </button>
+            )}
 
             {matchResult?.isMatch && (
               <button

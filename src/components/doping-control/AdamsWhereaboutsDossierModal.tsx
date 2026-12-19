@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { generateQrDataUrl } from "@/lib/qr-generator";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
+import { getSiteUrl } from "@/lib/site";
 
 export interface WhereaboutsDossierData {
   athleteName: string;
@@ -61,7 +62,7 @@ export default function AdamsWhereaboutsDossierModal({
     const origin =
       typeof window !== "undefined" && window.location.origin
         ? window.location.origin
-        : "https://ipf-federation.in";
+        : getSiteUrl();
 
     const params = new URLSearchParams({
       athlete: data.athleteName,
@@ -103,7 +104,7 @@ export default function AdamsWhereaboutsDossierModal({
 
   const handleWhatsAppShare = () => {
     const text =
-      `📍 *WADA ADAMS ATHLETE WHEREABOUTS QUARTERLY FILING DOSSIER*\n\n` +
+      `📍 *WPI GUJARAT INTERNAL WHEREABOUTS COPY (not an ADAMS filing)*\n\n` +
       `*Receipt Number:* ${data.adamsReceiptNumber}\n` +
       `*Athlete:* ${data.athleteName} (${data.athleteFederationId})\n` +
       `*Quarter:* ${data.quarter}\n` +
@@ -190,7 +191,7 @@ export default function AdamsWhereaboutsDossierModal({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-white">
-                  Official WADA ADAMS Whereabouts Dossier
+                  Internal Whereabouts Copy
                 </span>
                 <span className="rounded bg-purple-500/20 border border-purple-500/30 px-2 py-0.5 font-mono text-[10px] font-bold text-purple-300">
                   {data.adamsReceiptNumber}
@@ -264,10 +265,10 @@ export default function AdamsWhereaboutsDossierModal({
               <div className="flex items-center justify-between">
                 <div className="text-left">
                   <div className="text-[10px] font-semibold uppercase tracking-widest text-slate-600 font-mono">
-                    WORLD ANTI-DOPING AGENCY (WADA) • ADAMS CLEARINGHOUSE
+                    WPI ASSOCIATION OF GUJARAT • INTERNAL RECORD
                   </div>
                   <div className="text-lg sm:text-xl font-bold uppercase tracking-tight text-slate-950 font-serif">
-                    ANTI-DOPING ADMINISTRATION &amp; MANAGEMENT SYSTEM (ADAMS)
+                    NOT AN OFFICIAL WADA ADAMS FILING • ATHLETES MUST FILE IN ADAMS DIRECTLY
                   </div>
                   <div className="text-[10px] font-mono text-slate-600">
                     Joint Custody with National Anti-Doping Agency (NADA India) • Registered Testing Pool (RTP)
@@ -280,7 +281,7 @@ export default function AdamsWhereaboutsDossierModal({
                     <span>RTP TIER 1 CLASSIFIED</span>
                   </div>
                   <div className="text-[11px] font-mono font-bold text-slate-900 mt-1">
-                    DOSSIER CODE: WADA-ADAMS-RTP-2026-IND
+                    RECORD TYPE: INTERNAL WHEREABOUTS COPY
                   </div>
                   <div className="text-[9px] font-mono text-slate-600">
                     Clearinghouse Receipt: <strong className="text-slate-900">{data.adamsReceiptNumber}</strong>
@@ -439,7 +440,7 @@ export default function AdamsWhereaboutsDossierModal({
 
                 <div className="border border-slate-300 rounded p-2 bg-slate-50">
                   <span className="text-[8px] font-mono uppercase text-slate-500 block">
-                    ADAMS Central Clearinghouse Security Hash
+                    Record Integrity Hash
                   </span>
                   <div className="h-9 border-b border-slate-400 flex items-end pb-0.5">
                     <span className="font-mono text-[9px] text-slate-700 truncate">
@@ -459,7 +460,7 @@ export default function AdamsWhereaboutsDossierModal({
                 <div className="flex items-center gap-3">
                   <div className="h-16 w-16 bg-white p-1 rounded border border-white/20 shrink-0 flex items-center justify-center">
                     {qrDataUrl ? (
-                      <img src={qrDataUrl} alt="ADAMS QR Verification" className="h-full w-full object-contain" />
+                      <img src={qrDataUrl} alt="Record QR" className="h-full w-full object-contain" />
                     ) : (
                       <div className="h-14 w-14 bg-slate-200 animate-pulse" />
                     )}
@@ -468,7 +469,7 @@ export default function AdamsWhereaboutsDossierModal({
                   <div>
                     <div className="text-[9px] font-mono uppercase text-purple-400 font-black tracking-wider flex items-center gap-1">
                       <Lock className="h-3 w-3" />
-                      <span>WADA ADAMS CENTRAL CLEARINGHOUSE CERTIFIED</span>
+                      <span>INTERNAL COPY • NOT ISSUED BY WADA</span>
                     </div>
                     <div className="text-xs font-bold text-white mt-0.5">
                       Registered Testing Pool (RTP) Dossier Entry
@@ -484,7 +485,7 @@ export default function AdamsWhereaboutsDossierModal({
 
                 <div className="text-right shrink-0">
                   <div className="text-[8px] font-mono uppercase text-slate-400">
-                    ADAMS Verification Reference
+                    Internal Reference
                   </div>
                   <div className="text-xs font-mono font-bold text-purple-300">
                     {data.adamsReceiptNumber}
@@ -501,7 +502,7 @@ export default function AdamsWhereaboutsDossierModal({
 
             {/* Document Footer */}
             <div className="mt-2.5 pt-1 border-t border-slate-300 flex items-center justify-between text-[7.5px] font-mono text-slate-500">
-              <span>WADA ADAMS FORM RTP-2026/V2 • CONFIDENTIAL ATHLETE SCHEDULE</span>
+              <span>INTERNAL RECORD • CONFIDENTIAL ATHLETE SCHEDULE</span>
               <span>1-PAGE A4 OFFICIAL RATIFIED LEGAL DOSSIER</span>
               <span>PAGE 1 OF 1</span>
             </div>

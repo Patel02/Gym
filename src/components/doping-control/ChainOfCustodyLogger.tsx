@@ -37,11 +37,11 @@ export default function ChainOfCustodyLogger() {
   const [dcoName, setDcoName] = useState("Dr. Arvind Rao, MD (Senior NADA DCO)");
   const [dcoLicense, setDcoLicense] = useState("DCO-NADA-IND-042");
   const [chaperoneName, setChaperoneName] = useState("Inspector Rajesh Kumar");
-  const [declaration, setDeclaration] = useState("Asthalin Inhaler (Salbutamol 200mcg - Approved TUE #TUE-2026-081), Creatine Monohydrate 5g, Electrolyte Drink.");
+  const [declaration, setDeclaration] = useState("");
 
-  // Deterministic live barcodes
-  const [aBarcode, setABarcode] = useState(`A-NADA-${Math.floor(80000 + Math.random() * 9000)}-SEC`);
-  const [bBarcode, setBBarcode] = useState(`B-NADA-${Math.floor(80000 + Math.random() * 9000)}-SEC`);
+  // Barcodes are typed/scanned from the physical sample kit, never generated.
+  const [aBarcode, setABarcode] = useState("");
+  const [bBarcode, setBBarcode] = useState("");
   
   // Mandatory Legal Consent Checkmarks (WADA Article 5.4)
   const [consentWitnessed, setConsentWitnessed] = useState(true);
@@ -71,6 +71,10 @@ export default function ChainOfCustodyLogger() {
   const allConsentGiven = consentWitnessed && consentBottlesChosen && consentBarcodesMatch && consentNoTampering;
 
   const handleSealAndSubmit = async () => {
+    if (!aBarcode.trim() || !bBarcode.trim()) {
+      alert("Enter the A and B bottle barcodes exactly as printed on the sample kit.");
+      return;
+    }
     if (!allConsentGiven) {
       alert("All 4 WADA Athlete Legal Consent items must be verified before sealing samples.");
       return;
@@ -80,7 +84,9 @@ export default function ChainOfCustodyLogger() {
     setNotification(null);
 
     try {
-      const testCode = `NADA-2026-IND-${Math.floor(1000 + Math.random() * 9000)}`;
+      const rand = new Uint32Array(1);
+      crypto.getRandomValues(rand);
+      const testCode = `WPIGJ-DCO-${new Date().getFullYear()}-${rand[0].toString(16).toUpperCase().padStart(8, "0")}`;
       const res = await submitChainOfCustodyAction({
         testCode,
         athleteName,
@@ -112,11 +118,11 @@ export default function ChainOfCustodyLogger() {
         setIsDcfOpen(true);
         setNotification({
           type: "success",
-          message: `Chain of Custody sealed & mined into Immutable Blockchain Ledger! Tracking Reference: ${res.trackingReference}`,
+          message: `Chain of custody sealed and added to the tamper-evident audit log. Internal reference: ${res.trackingReference}`,
         });
         // Generate next pair of barcodes
-        setABarcode(`A-NADA-${Math.floor(80000 + Math.random() * 9000)}-SEC`);
-        setBBarcode(`B-NADA-${Math.floor(80000 + Math.random() * 9000)}-SEC`);
+        setABarcode("");
+        setBBarcode("");
       } else {
         setNotification({
           type: "error",
@@ -147,7 +153,7 @@ export default function ChainOfCustodyLogger() {
               Sample Collection, Digital Signature &amp; A/B Sealing
             </h2>
             <p className="text-xs text-gray-400 mt-1 max-w-2xl">
-              Strict liability testing protocol. Athlete and DCO execute digital signatures, verify barcode integrity, and seal security caps into the blockchain-style immutable audit trail.
+              Strict liability testing protocol. Athlete and DCO execute digital signatures, verify barcode integrity, and seal security caps. Each record is hash-chained in the audit log so later edits are detectable.
             </p>
           </div>
 
@@ -427,7 +433,7 @@ export default function ChainOfCustodyLogger() {
               className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-blue-600 py-3 text-xs font-black uppercase tracking-wider text-white shadow-lg shadow-emerald-500/20 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer transition-all"
             >
               <Lock className="h-4 w-4" />
-              <span>{isSubmitting ? "Mining Blockchain Block..." : "Seal A/B Bottles & Mine Blockchain Block"}</span>
+              <span>{isSubmitting ? "Saving Record..." : "Seal A/B Bottles & Save Record"}</span>
             </button>
           </div>
         </div>

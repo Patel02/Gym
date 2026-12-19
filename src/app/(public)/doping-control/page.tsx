@@ -5,7 +5,7 @@ import DopingControlMaster from "@/components/doping-control/DopingControlMaster
 export const metadata: Metadata = {
   title: "Official NADA & WADA Anti-Doping Control & Whereabouts Portal | Indian Powerlifting Federation",
   description:
-    "Official Indian Powerlifting Federation Anti-Doping Administration Portal. Meet test draw machine, Chain of Custody sample logging, WADA prohibited substances database, and ADAMS whereabouts filing.",
+    "WPI Association of Gujarat doping-control desk (internal records; official testing is run by NADA). Meet test draw machine, Chain of Custody sample logging, WADA prohibited substances database, and ADAMS whereabouts filing.",
   alternates: { canonical: "/doping-control" },
   openGraph: {
     title: "Official NADA & WADA Anti-Doping Control & Whereabouts Portal",

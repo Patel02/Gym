@@ -13,6 +13,7 @@ import {
 } from "@/data/coaching-academy-data";
 import { generateQrDataUrl } from "@/lib/qr-generator";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { getSiteUrl } from "@/lib/site";
 
 export interface SubmitExamParams {
   candidateName: string;
@@ -192,7 +193,7 @@ export async function submitCoachCertificationExamAction(
       score: `${percentage}%`,
     });
     const verificationUrl = licenseCode
-      ? `https://ipf-federation.in/verify/${licenseCode}?${searchParams.toString()}`
+      ? `${getSiteUrl()}/verify/${licenseCode}?${searchParams.toString()}`
       : undefined;
     let qrDataUrl: string | undefined = undefined;
     if (verificationUrl) {

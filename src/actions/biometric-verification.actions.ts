@@ -4,9 +4,9 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import {
-  executeFacialBiometricVerification,
-  type BiometricMatchResult,
-} from "@/lib/facial-biometric-engine";
+  recordMarshalIdentityCheck,
+  type IdentityCheckResult,
+} from "@/lib/identity-check";
 
 const db = prisma as any;
 
@@ -20,15 +20,20 @@ async function ensureWeighInMarshalAccess() {
 }
 
 /**
- * Execute Biometric Facial Match at Weigh-In Desk
+ * Record the weigh-in marshal's identity confirmation.
+ *
+ * There is no automated face matching: the marshal compares the lifter with
+ * their registered photo and photo ID, then confirms. A mismatch is reported
+ * with flagSuspectedProxyLifterAction instead. The desk snapshot is only shown
+ * on screen for comparison and is never stored.
  */
 export async function verifyAthleteBiometricsAction(
   registrationId: string,
-  liveCaptureBase64: string,
-  options?: { isEnrollment?: boolean }
+  _liveCaptureBase64: string,
+  options?: { isEnrollment?: boolean; marshalConfirmed?: boolean }
 ): Promise<{
   success: boolean;
-  result?: BiometricMatchResult;
+  result?: IdentityCheckResult;
   athlete?: {
     id: string;
     name: string;
@@ -54,16 +59,22 @@ export async function verifyAthleteBiometricsAction(
       return { success: false, error: "Competitor registration record not found." };
     }
 
+    if (options?.marshalConfirmed !== true) {
+      return {
+        success: false,
+        error: "Compare the lifter with their photo and photo ID, then confirm the match.",
+      };
+    }
+
     const athleteName = registration.user?.name || registration.user?.email || "Competitor";
     const referencePhoto = registration.user?.image || null;
+    const marshal = caller.name || caller.email || "Weigh-in Marshal";
 
-    // Run facial matching engine
-    const matchResult = executeFacialBiometricVerification({
+    const checkResult = recordMarshalIdentityCheck({
+      registrationId,
       athleteId: registration.userId,
-      athleteName,
-      referenceImage: referencePhoto,
-      liveCaptureImage: liveCaptureBase64,
-      isEnrollment: options?.isEnrollment,
+      marshal,
+      hasReferencePhoto: Boolean(referencePhoto),
     });
 
     // Parse existing metadata in paymentRef
@@ -76,29 +87,21 @@ export async function verifyAthleteBiometricsAction(
       meta = {};
     }
 
-    // Merge updated biometric verification payload
+    // Drop any score fields left by the old automated matcher.
+    delete meta.biometricConfidence;
+    delete meta.biometricConfidenceGrade;
+
     const updatedMeta = {
       ...meta,
-      biometricVerified: matchResult.isMatch,
-      biometricConfidence: matchResult.similarityPercentage,
-      biometricConfidenceGrade: matchResult.confidenceGrade,
-      biometricStatus: matchResult.status,
-      biometricVerifiedAt: matchResult.verifiedAt,
-      biometricVerifiedBy: caller.name || caller.email || "Weigh-in Marshal",
-      biometricProofHash: matchResult.proofHash,
-      isProxyFlagged: !matchResult.isMatch,
+      biometricVerified: true,
+      biometricStatus: checkResult.status,
+      biometricVerifiedAt: checkResult.verifiedAt,
+      biometricVerifiedBy: marshal,
+      biometricProofHash: checkResult.proofHash,
+      isProxyFlagged: false,
     };
 
     await db.$transaction(async (tx: any) => {
-      // 1. If baseline enrollment or athlete had no photo, update user profile photo
-      if ((options?.isEnrollment || !registration.user?.image) && liveCaptureBase64) {
-        await tx.user.update({
-          where: { id: registration.userId },
-          data: { image: liveCaptureBase64 },
-        });
-      }
-
-      // 2. Persist biometric metadata in registration
       await tx.meetRegistration.update({
         where: { id: registrationId },
         data: {
@@ -106,24 +109,19 @@ export async function verifyAthleteBiometricsAction(
         },
       });
 
-      // 3. Write immutable audit log for Technical Jury verification
       await tx.auditLog.create({
         data: {
           adminId: caller.id,
-          action: matchResult.isMatch
-            ? "BIOMETRIC_CHECKIN_VERIFIED"
-            : "BIOMETRIC_PROXY_ALERT_FLAGGED",
+          action: "WEIGHIN_IDENTITY_CONFIRMED_BY_MARSHAL",
           entityType: "MEET_REGISTRATION",
           entityId: registrationId,
           details: JSON.stringify({
             athleteName,
             athleteId: registration.userId,
-            similarityPercentage: matchResult.similarityPercentage,
-            confidenceGrade: matchResult.confidenceGrade,
-            status: matchResult.status,
-            proofHash: matchResult.proofHash,
-            marshal: caller.name || caller.email,
-            timestamp: matchResult.verifiedAt,
+            status: checkResult.status,
+            proofHash: checkResult.proofHash,
+            marshal,
+            timestamp: checkResult.verifiedAt,
           }),
         },
       });
@@ -135,17 +133,17 @@ export async function verifyAthleteBiometricsAction(
 
     return {
       success: true,
-      result: matchResult,
+      result: checkResult,
       athlete: {
         id: registration.userId,
         name: athleteName,
         weightClass: registration.user?.profile?.weightClass || "WC_83",
-        photoUrl: registration.user?.image || liveCaptureBase64,
+        photoUrl: referencePhoto,
       },
     };
   } catch (err: any) {
     console.error("Biometric verification error:", err);
-    return { success: false, error: err.message || "Facial biometric matching failed." };
+    return { success: false, error: err.message || "Could not record the identity check." };
   }
 }
 
@@ -236,6 +234,7 @@ export async function resetAthleteBiometricStateAction(
     delete meta.biometricStatus;
     delete meta.biometricVerifiedAt;
     delete meta.biometricProofHash;
+    delete meta.biometricVerifiedBy;
     delete meta.isProxyFlagged;
     delete meta.proxyReason;
 

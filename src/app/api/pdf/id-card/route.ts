@@ -3,6 +3,7 @@ import { requireUserRole } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { generateAthleteIdCardPdf } from "@/lib/pdf/id-card-pdf";
 import { generateSecuritySignature } from "@/lib/pdf/security-signer";
+import { getSiteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +78,7 @@ export async function GET(req: NextRequest) {
       metadata: membership.planType,
     });
 
-    const baseUrl = process.env.NEXTAUTH_URL || process.env.APP_URL || "https://ipf-federation.in";
+    const baseUrl = process.env.NEXTAUTH_URL || process.env.APP_URL || getSiteUrl();
     const verificationUrl = `${baseUrl}/verify/${encodeURIComponent(membership.cardNumber)}`;
 
     const clubOrState = membership.user.profile?.club?.state || membership.user.profile?.club?.name || "National";
