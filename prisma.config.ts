@@ -1,5 +1,5 @@
 import { config as loadEnv } from 'dotenv';
-import { defineConfig, env } from '@prisma/config';
+import { defineConfig } from '@prisma/config';
 
 loadEnv({ path: '.env.local' });
 loadEnv();
@@ -7,6 +7,8 @@ loadEnv();
 export default defineConfig({
   schema: './prisma/schema.prisma',
   datasource: {
-    url: process.env.DIRECT_URL?.trim() || env('DATABASE_URL'),
+    // `prisma generate` (run on npm install) needs no database, so a missing
+    // URL must not break installs. Migrations still fail loudly without one.
+    url: process.env.DIRECT_URL?.trim() || process.env.DATABASE_URL?.trim() || '',
   },
 });
