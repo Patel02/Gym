@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
+import { ORG } from "@/lib/org";
 
 export default function Footer() {
   const pathname = usePathname();
@@ -180,11 +181,11 @@ export default function Footer() {
               </li>
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gym-primary" />
-                <span>WPI Association of Gujarat • World Powerlifting India State Portal</span>
+                <span>{ORG.name}{ORG.affiliation ? ` • ${ORG.affiliation}` : ""}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-gym-primary" />
-                <span>contact@wpigujarat.in</span>
+                <span>{ORG.email}</span>
               </li>
             </ul>
           </div>
@@ -192,11 +193,19 @@ export default function Footer() {
 
         <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-4 border-t border-white/5 pt-8 md:flex-row">
           <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
-            &copy; {new Date().getFullYear()} WPI Association of Gujarat • World Powerlifting India. All Rights Reserved.
+            &copy; {new Date().getFullYear()} {ORG.name}{ORG.affiliation ? ` • ${ORG.affiliation}` : ""}. All Rights Reserved.
           </p>
-          <p className="text-xs font-bold uppercase tracking-widest text-gray-600">
-            Strength • Integrity • Platform Excellence
-          </p>
+          <div className="flex flex-wrap items-center justify-center gap-5 text-xs font-bold uppercase tracking-wider text-gray-500">
+            <Link href="/privacy" className="hover:text-gym-primary transition-colors">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-gym-primary transition-colors">
+              Terms
+            </Link>
+            <Link href="/refund-policy" className="hover:text-gym-primary transition-colors">
+              Refund Policy
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

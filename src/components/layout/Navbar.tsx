@@ -47,7 +47,7 @@ const navItems: NavItem[] = [
       { name: 'Bodybuilding & Hypertrophy', href: '/coaching/bodybuilding', desc: 'Muscle sculpting splits & macro plans' },
       { name: 'Fat Loss & Recomposition', href: '/coaching/fat-loss', desc: 'Sustainable deficits with zero starvation' },
       { name: 'Clean Muscle Gain', href: '/coaching/muscle-gain', desc: 'Lean surplus & progressive overload' },
-      { name: 'PCOS & Clinical Nutrition', href: '/coaching/clinical', desc: 'Hormonal & metabolic lifestyle support' },
+      { name: "Women's Fitness & Lifestyle", href: '/coaching/clinical', desc: 'Hormonal & metabolic lifestyle training alongside physician advice' },
       { name: 'Full Coaching Hub', href: '/coaching', desc: 'All 14 goals & interactive programs' },
     ],
   },

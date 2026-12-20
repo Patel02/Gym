@@ -33,6 +33,9 @@ const PUBLIC_ROUTES = [
   "/tools/warmup-calculator",
   "/tools/weigh-in-planner",
   "/verify",
+  "/privacy",
+  "/terms",
+  "/refund-policy",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

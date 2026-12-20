@@ -41,7 +41,7 @@ function InstagramIcon({ className = "h-4 w-4" }: { className?: string }) {
 
 export const metadata: Metadata = {
   title: "Online Coaching Plans & Pricing | A&T Fitness & Nutrition",
-  description: "Explore all online coaching plans, starting from ₹699/month. Personalized workout & diet plans, powerlifting, bodybuilding, fat loss, muscle gain, and PCOS/Thyroid clinical nutrition support by Coaches Akash & Tanvi.",
+  description: "Explore all online coaching plans, starting from ₹699/month. Personalized workout & diet plans, powerlifting, bodybuilding, fat loss, muscle gain, and lifestyle wellness fitness by Coaches Akash & Tanvi.",
   alternates: { canonical: "/coaching" },
 };
 
@@ -59,7 +59,7 @@ const coachingGoals = [
   { id: 9, title: "Weekly Progress Tracking", category: "Accountability", startPrice: "Included", range: "Included in Plans", desc: "Weekly weight logs, progress pictures, measurement audits, and program tweaks." },
   { id: 10, title: "Diabetes Fitness & Nutrition", category: "Clinical Support", startPrice: "₹999/mo", range: "₹999 – ₹1,999", desc: "Low-glycemic nutritional strategies, insulin sensitivity conditioning (alongside doctor's advice)." },
   { id: 11, title: "Thyroid Support Program", category: "Clinical Support", startPrice: "₹999/mo", range: "₹999 – ₹1,999", desc: "Metabolic rate optimization, balanced micronutrients, energy balance & stamina." },
-  { id: 12, title: "PCOD / PCOS Support", category: "Clinical Support", startPrice: "₹999/mo", range: "₹999 – ₹1,999", desc: "Hormone-supportive anti-inflammatory diet strategies, resistance training, cycle awareness." },
+  { id: 12, title: "Women's Lifestyle Fitness", category: "Lifestyle Wellness", startPrice: "₹999/mo", range: "₹999 – ₹1,999", desc: "Hormone-supportive anti-inflammatory lifestyle nutrition, resistance training & physician-aligned fitness habits." },
   { id: 13, title: "Posture & Mobility Guidance", category: "Wellness", startPrice: "₹699/mo", range: "₹699 – ₹1,499", desc: "Joint mobility, postural correction, desk-worker stiffness relief." },
   { id: 14, title: "1-to-1 Online Personal Coaching", category: "VIP High-Touch", startPrice: "₹1,999/mo", range: "₹1,999/mo", desc: "Daily monitoring, video check-ins, direct coach call access, priority support." },
 ];
@@ -354,20 +354,20 @@ export default function CoachingDirectoryPage() {
                   <Sparkles className="h-6 w-6" />
                 </div>
                 <h3 className="font-heading text-2xl font-bold uppercase text-white group-hover:text-purple-400 transition-colors">
-                  PCOS & Clinical Support
+                  Women&apos;s Fitness &amp; Wellness
                 </h3>
               </div>
               <p className="text-xs text-gray-400 leading-relaxed mb-5">
-                Anti-inflammatory nutrition, resistance training for insulin sensitivity, and cycle-synced lifestyle guidance.
+                Anti-inflammatory lifestyle nutrition, resistance training for insulin sensitivity, and cycle-synced training — designed to complement your doctor&apos;s guidance.
               </p>
               <div className="flex flex-col gap-2 border-t border-white/5 pt-4 text-xs text-gray-300 mb-6">
-                <span className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-purple-400" /> Insulin & Low-GI Nutrition</span>
+                <span className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-purple-400" /> Insulin &amp; Low-GI Lifestyle Habits</span>
                 <span className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-purple-400" /> Cycle-Phase Training Loads</span>
-                <span className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-purple-400" /> Works with Physician Advice</span>
+                <span className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-purple-400" /> Non-Medical Coaching &bull; Work with Your Doctor</span>
               </div>
             </div>
             <div className="flex items-center justify-between pt-4 border-t border-white/10 text-xs font-bold text-purple-400 group-hover:text-white transition-colors">
-              <span>View Clinical & PCOS Page</span>
+              <span>View Women&apos;s Wellness Page</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </div>
           </Link>

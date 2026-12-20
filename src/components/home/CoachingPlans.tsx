@@ -297,7 +297,7 @@ export default function CoachingPlans() {
                 : "text-gray-400 hover:text-white"
             }`}
           >
-            PCOS & Clinical Support
+            Women&apos;s Fitness &amp; Lifestyle
           </button>
         </div>
       </div>
@@ -469,22 +469,22 @@ export default function CoachingPlans() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gym-primary/15 border border-gym-primary/30 text-gym-primary mb-4">
                   <Sparkles className="h-5 w-5" />
                 </div>
-                <h4 className="text-lg font-bold text-white mb-2">PCOD / PCOS Support</h4>
+                <h4 className="text-lg font-bold text-white mb-2">Women&apos;s Fitness &amp; Hormonal Lifestyle</h4>
                 <p className="text-xs text-gray-300 leading-relaxed">
-                  Hormone-supportive anti-inflammatory diet strategies, strength training to counter insulin resistance, and cycle awareness.
+                  Hormone-supportive anti-inflammatory lifestyle nutrition, strength training, and cycle awareness — fitness guidance only; always work alongside your physician.
                 </p>
               </div>
             </div>
 
             <div className="mt-8 text-center">
               <a
-                href={`https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent("Hi Akash & Tanvi, I would like to consult regarding Special Nutrition & Fitness Support (Diabetes/Thyroid/PCOS).")}`}
+                href={`https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent("Hi Akash & Tanvi, I would like to consult regarding Women's Lifestyle Fitness & Wellness Nutrition.")}`}
                 target="_blank"
                 rel="noreferrer"
                 className="group inline-flex items-center gap-2.5 rounded-xl bg-gym-primary px-8 py-4 text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(230,80,27,0.5)] hover:brightness-110 transition-all"
               >
                 <WhatsAppIcon variant="white" className="h-4 w-4" />
-                <span>Consult on WhatsApp for Clinical Support</span>
+                <span>Consult on WhatsApp for Lifestyle Fitness</span>
               </a>
             </div>
           </div>
