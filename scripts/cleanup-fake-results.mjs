@@ -14,10 +14,21 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 const APPLY = process.argv.includes("--apply");
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) throw new Error("DATABASE_URL must be set.");
+const rawConnectionString = process.env.DATABASE_URL;
+if (!rawConnectionString) throw new Error("DATABASE_URL must be set.");
 
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+const databaseUrl = new URL(rawConnectionString);
+const sslMode = (databaseUrl.searchParams.get("sslmode") || "").toLowerCase();
+databaseUrl.searchParams.delete("sslmode");
+const isLocalHost = ["localhost", "127.0.0.1", "::1"].includes(databaseUrl.hostname);
+const useSsl = sslMode ? sslMode !== "disable" : !isLocalHost;
+
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({
+    connectionString: databaseUrl.toString(),
+    ssl: useSsl ? { rejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED === "true" } : false,
+  }),
+});
 
 // The exact attempt sets the old seeder wrote (squat1..3, bench1..3, deadlift1..3).
 const SAMPLE_ATTEMPTS = [
