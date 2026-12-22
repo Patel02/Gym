@@ -1,7 +1,8 @@
 "use client";
 
 import { errorMessage } from "@/lib/utils";
-import React, { useState, useEffect, useTransition } from "react";
+import React, { useState, useEffect, useTransition, useCallback } from "react";
+import type { WhatsappQueueAlertLog } from "@prisma/client";
 import {
   MessageSquare,
   Zap,
@@ -9,7 +10,6 @@ import {
   ShieldCheck,
   AlertTriangle,
   RefreshCw,
-  PhoneCall,
   CheckCircle2,
   XCircle,
   ExternalLink,
@@ -17,12 +17,9 @@ import {
   EyeOff,
   Radio,
   Sliders,
-  LifeBuoy,
-  UserCheck,
   Sparkles,
   Search,
   Phone,
-  User,
   Edit3,
   X,
   Users,
@@ -50,7 +47,7 @@ export default function WhatsappSaaSManager() {
 
   const [showAuthToken, setShowAuthToken] = useState(false);
   const [authTokenInput, setAuthTokenInput] = useState("");
-  const [logs, setLogs] = useState<any[]>([]);
+  const [logs, setLogs] = useState<WhatsappQueueAlertLog[]>([]);
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
   const [isSavingConfig, startSaveConfig] = useTransition();
   const [isTesting, startTestSend] = useTransition();
@@ -67,10 +64,22 @@ export default function WhatsappSaaSManager() {
   } | null>(null);
 
   // Directory & Override state
-  const [directoryUsers, setDirectoryUsers] = useState<any[]>([]);
+  interface DirectoryUserItem {
+    id: string;
+    name: string | null;
+    email: string | null;
+    role: string;
+    phone?: string | null;
+    profile?: {
+      phoneNumber?: string | null;
+      coachPhone?: string | null;
+      coachName?: string | null;
+    } | null;
+  }
+  const [directoryUsers, setDirectoryUsers] = useState<DirectoryUserItem[]>([]);
   const [directoryQuery, setDirectoryQuery] = useState("");
   const [isLoadingDirectory, setIsLoadingDirectory] = useState(false);
-  const [editingDirectoryUser, setEditingDirectoryUser] = useState<any | null>(null);
+  const [editingDirectoryUser, setEditingDirectoryUser] = useState<DirectoryUserItem | null>(null);
   const [overridePhone, setOverridePhone] = useState("");
   const [overrideCoachPhone, setOverrideCoachPhone] = useState("");
   const [overrideCoachName, setOverrideCoachName] = useState("");
@@ -98,7 +107,7 @@ export default function WhatsappSaaSManager() {
     }
   };
 
-  const fetchDirectoryUsers = async (query = "") => {
+  const fetchDirectoryUsers = useCallback(async (query = "") => {
     setIsLoadingDirectory(true);
     try {
       const res = await searchAllSystemUsersForPhoneAction(query);
@@ -113,7 +122,7 @@ export default function WhatsappSaaSManager() {
     } finally {
       setIsLoadingDirectory(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     async function loadData() {
@@ -138,10 +147,10 @@ export default function WhatsappSaaSManager() {
     }
 
     loadData();
-  }, []);
+  }, [fetchDirectoryUsers]);
 
 
-  const openOverrideModal = (user: any) => {
+  const openOverrideModal = (user: DirectoryUserItem) => {
     setEditingDirectoryUser(user);
     setOverridePhone(user.phone || user.profile?.phoneNumber || "");
     setOverrideCoachPhone(user.profile?.coachPhone || "");
@@ -174,7 +183,13 @@ export default function WhatsappSaaSManager() {
 
   const handleSaveConfig = () => {
     startSaveConfig(async () => {
-      const payload: any = {
+      const payload: {
+        twilioAccountSid: string;
+        twilioPhoneNumber: string;
+        isAutoDispatchEnabled: boolean;
+        alertCurtainMinutes: number;
+        twilioAuthToken?: string;
+      } = {
         twilioAccountSid: config.twilioAccountSid.trim(),
         twilioPhoneNumber: config.twilioPhoneNumber.trim(),
         isAutoDispatchEnabled: config.isAutoDispatchEnabled,
@@ -536,7 +551,9 @@ export default function WhatsappSaaSManager() {
                   </label>
                   <select
                     value={testPosition}
-                    onChange={(e) => setTestPosition(e.target.value as any)}
+                    onChange={(e) =>
+                      setTestPosition(e.target.value as "ON_PLATFORM" | "IN_HOLE" | "IN_RACK")
+                    }
                     className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-bold text-white focus:border-emerald-500 focus:outline-none transition-colors"
                   >
                     <option value="ON_PLATFORM">1. NOW ON PLATFORM (Urgent call to chalk box)</option>

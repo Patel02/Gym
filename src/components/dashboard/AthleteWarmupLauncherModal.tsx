@@ -2,9 +2,9 @@
 
 import { useHydrated } from "@/lib/use-hydrated";
 import { WarmupCalculatorApp } from "@/components/tools/WarmupCalculatorApp";
-import { Dumbbell, ExternalLink, Flame, X } from "lucide-react";
+import { Dumbbell, ExternalLink, X } from "lucide-react";
 import Link from "next/link";
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { createPortal } from "react-dom";
 
 interface AthleteWarmupLauncherModalProps {
@@ -23,8 +23,6 @@ export function AthleteWarmupLauncherModal({
   athleteName = "Athlete",
   bodyweight = 83,
   initialSquatOpener = 210,
-  initialBenchOpener = 140,
-  initialDeadliftOpener = 230,
 }: AthleteWarmupLauncherModalProps) {
   const mounted = useHydrated();
 

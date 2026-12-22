@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { UploadButton } from "@uploadthing/react";
 import type { OurFileRouter } from "@/app/api/uploadthing/core";
 import { Loader2, User } from "lucide-react";
@@ -34,7 +35,7 @@ export function ProfileImageUpload({ currentImage }: { currentImage?: string | n
     <div className="flex items-center gap-6 bg-[#111] border border-white/10 p-6 rounded-xl">
       <div className="relative w-20 h-20 rounded-full overflow-hidden bg-[#1a1a1a] border border-white/20 flex items-center justify-center shrink-0">
         {imageUrl ? (
-          <img src={imageUrl} alt="Profile" className="w-full h-full object-cover" />
+          <Image src={imageUrl} alt="Profile" width={80} height={80} unoptimized className="w-full h-full object-cover" />
         ) : (
           <User className="w-8 h-8 text-gray-500" />
         )}

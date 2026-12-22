@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
-import { Crown, ShieldCheck, KeyRound, ArrowRight, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Crown, ShieldCheck, ArrowRight, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { initializeFirstSuperAdminAction } from "@/actions/super-admin.actions";
 import { signIn } from "next-auth/react";
 

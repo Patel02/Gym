@@ -6,13 +6,11 @@ import {
   Crown,
   Shield,
   ShieldCheck,
-  ShieldAlert,
   UserPlus,
   Users,
   KeyRound,
   Trash2,
   Edit3,
-  RefreshCw,
   Search,
   Check,
   Copy,
@@ -23,24 +21,22 @@ import {
   Lock,
   Unlock,
   CheckCircle2,
-  XCircle,
   Settings,
   X,
-  UserX,
-  UserCheck,
   Eye,
   EyeOff,
   Sparkles,
   Layers,
   Award,
-  Calendar,
-  Flame,
   CreditCard,
   MessageSquare,
   Phone,
 } from "lucide-react";
-import SubscriptionsBillingManager from "./SubscriptionsBillingManager";
-import TenantBrandingsManager from "./TenantBrandingsManager";
+import SubscriptionsBillingManager, {
+  type SubscriptionItem,
+  type UnsubscribedAdminItem,
+} from "./SubscriptionsBillingManager";
+import TenantBrandingsManager, { type TenantBrandingItem } from "./TenantBrandingsManager";
 import WhatsappSaaSManager from "./WhatsappSaaSManager";
 import { PageNavigation } from "@/components/ui/PageNavigation";
 import {
@@ -80,7 +76,7 @@ interface SuperAdminDashboardMasterProps {
       permissions: string[];
       isActive: boolean;
       createdAt: Date | string;
-      updatedAt: Date | string;
+      updatedAt?: Date | string;
       _count: { auditLogs: number };
     }>;
     recentAuditLogs: Array<{
@@ -99,8 +95,8 @@ interface SuperAdminDashboardMasterProps {
     }>;
     availablePermissions: readonly PermissionType[];
     subscriptionsData?: {
-      subscriptions: any[];
-      adminsWithoutSub: any[];
+      subscriptions: SubscriptionItem[];
+      adminsWithoutSub: UnsubscribedAdminItem[];
       metrics: {
         totalMRR: number;
         activeSubsCount: number;
@@ -109,9 +105,12 @@ interface SuperAdminDashboardMasterProps {
         totalTenants: number;
       };
     };
-    brandings?: any[];
+    brandings?: TenantBrandingItem[];
   };
 }
+
+type AdminAccountRow = SuperAdminDashboardMasterProps["initialData"]["admins"][number];
+type SuperAdminSelfProfile = SuperAdminDashboardMasterProps["initialData"]["currentSuperAdmin"];
 
 const PERMISSION_LABELS: Record<PermissionType, { title: string; desc: string }> = {
   MANAGE_MEETS: {
@@ -144,7 +143,7 @@ export default function SuperAdminDashboardMaster({
   >("admins");
 
   const [adminsList, setAdminsList] = useState(initialData.admins);
-  const [auditLogs, setAuditLogs] = useState(initialData.recentAuditLogs);
+  const [auditLogs] = useState(initialData.recentAuditLogs);
   const [stats, setStats] = useState(initialData.stats);
   const [superAdminProfile, setSuperAdminProfile] = useState(
     initialData.currentSuperAdmin
@@ -162,9 +161,9 @@ export default function SuperAdminDashboardMaster({
 
   // Modals state
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [editingAdmin, setEditingAdmin] = useState<any | null>(null);
-  const [passwordResetAdmin, setPasswordResetAdmin] = useState<any | null>(null);
-  const [deletingAdmin, setDeletingAdmin] = useState<any | null>(null);
+  const [editingAdmin, setEditingAdmin] = useState<AdminAccountRow | null>(null);
+  const [passwordResetAdmin, setPasswordResetAdmin] = useState<AdminAccountRow | null>(null);
+  const [deletingAdmin, setDeletingAdmin] = useState<AdminAccountRow | null>(null);
 
   const showToast = (type: "success" | "error", text: string) => {
     setToastMessage({ type, text });
@@ -195,7 +194,7 @@ export default function SuperAdminDashboardMaster({
   });
 
   // Handle Toggle Status (Suspend / Reactivate)
-  const handleToggleStatus = (admin: any) => {
+  const handleToggleStatus = (admin: AdminAccountRow) => {
     if (admin.role === "SUPER_ADMIN") {
       showToast("error", "The Master Super Admin account cannot be suspended.");
       return;
@@ -228,7 +227,7 @@ export default function SuperAdminDashboardMaster({
   };
 
   // Handle Delete Admin
-  const handleDeleteAdmin = (admin: any) => {
+  const handleDeleteAdmin = (admin: AdminAccountRow) => {
     if (admin.role === "SUPER_ADMIN") {
       showToast("error", "Security Violation: Master Super Admin cannot be deleted.");
       return;
@@ -1173,7 +1172,7 @@ function CreateAdminModal({
 }: {
   availablePermissions: readonly PermissionType[];
   onClose: () => void;
-  onCreated: (newAdmin: any) => void;
+  onCreated: (newAdmin: AdminAccountRow) => void;
   showToast: (type: "success" | "error", text: string) => void;
 }) {
   const [name, setName] = useState("");
@@ -1299,7 +1298,7 @@ function CreateAdminModal({
               </label>
               <select
                 value={role}
-                onChange={(e) => setRole(e.target.value as any)}
+                onChange={(e) => setRole(e.target.value as "ADMIN" | "MEET_DIRECTOR")}
                 className="w-full bg-[#1e293b] border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
               >
                 <option value="ADMIN">Administrator (Full Federation Operations)</option>
@@ -1401,17 +1400,19 @@ function EditAdminModal({
   onUpdated,
   showToast,
 }: {
-  admin: any;
+  admin: AdminAccountRow;
   availablePermissions: readonly PermissionType[];
   onClose: () => void;
-  onUpdated: (updated: any) => void;
+  onUpdated: (updated: AdminAccountRow) => void;
   showToast: (type: "success" | "error", text: string) => void;
 }) {
   const [name, setName] = useState(admin.name || "");
   const [phone, setPhone] = useState(admin.phone || "");
-  const [role, setRole] = useState(admin.role);
+  const [role, setRole] = useState<"ADMIN" | "MEET_DIRECTOR">(
+    admin.role === "MEET_DIRECTOR" ? "MEET_DIRECTOR" : "ADMIN"
+  );
   const [selectedPermissions, setSelectedPermissions] = useState<PermissionType[]>(
-    admin.permissions || []
+    (admin.permissions || []) as PermissionType[]
   );
   const [isPending, startTransition] = useTransition();
 
@@ -1434,7 +1435,7 @@ function EditAdminModal({
 
       if (res.success) {
         onUpdated({
-          id: admin.id,
+          ...admin,
           name,
           phone,
           role,
@@ -1496,7 +1497,7 @@ function EditAdminModal({
             </label>
             <select
               value={role}
-              onChange={(e) => setRole(e.target.value)}
+              onChange={(e) => setRole(e.target.value as "ADMIN" | "MEET_DIRECTOR")}
               className="w-full bg-[#1e293b] border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
             >
               <option value="ADMIN">Administrator</option>
@@ -1568,7 +1569,7 @@ function ResetPasswordModal({
   onClose,
   showToast,
 }: {
-  admin: any;
+  admin: AdminAccountRow;
   onClose: () => void;
   showToast: (type: "success" | "error", text: string) => void;
 }) {
@@ -1699,8 +1700,8 @@ function SuperAdminSecuritySettings({
   onProfileUpdated,
   showToast,
 }: {
-  currentSuperAdmin: any;
-  onProfileUpdated: (updated: any) => void;
+  currentSuperAdmin: SuperAdminSelfProfile;
+  onProfileUpdated: (updated: SuperAdminSelfProfile) => void;
   showToast: (type: "success" | "error", text: string) => void;
 }) {
   const [name, setName] = useState(currentSuperAdmin.name || "");
