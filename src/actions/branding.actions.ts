@@ -5,6 +5,13 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
 import { DEFAULT_FEDERATION_LOGO, resolveBrandingLogo } from "@/lib/branding-logo";
+import {
+  computeBrandingDiff,
+  isValidHexColor,
+  requireSuperAdminSession,
+  validateTenantSlug,
+  withTenantScope,
+} from "@/lib/tenant-context";
 
 export interface TenantBrandingData {
   id?: string;
@@ -57,8 +64,8 @@ export async function getTenantBrandingAction(targetUserId?: string): Promise<{
       };
     }
 
-    const brandingRecord = await prisma.tenantBranding.findUnique({
-      where: { userId: effectiveUserId },
+    const brandingRecord = await prisma.tenantBranding.findFirst({
+      where: withTenantScope(effectiveUserId),
     });
 
     if (!brandingRecord) {
@@ -122,6 +129,7 @@ export async function updateTenantBrandingAction(data: {
   presidentSignUrl?: string;
   secretaryName?: string;
   secretarySignUrl?: string;
+  isApproved?: boolean;
 }) {
   try {
     const session = await auth();
@@ -135,9 +143,12 @@ export async function updateTenantBrandingAction(data: {
     }
 
     // If caller is normal ADMIN, they can only edit their own branding
+    const isSuperAdmin = session.user.role === "SUPER_ADMIN";
     let targetUserId = session.user.id;
-    if (data.userId && session.user.role === "SUPER_ADMIN") {
+    if (data.userId && isSuperAdmin) {
       targetUserId = data.userId;
+    } else if (data.userId && data.userId !== session.user.id && !isSuperAdmin) {
+      return { success: false, error: "Cross-tenant branding edits require Super Admin privileges." };
     }
 
     const orgName = data.organizationName.trim();
@@ -145,52 +156,106 @@ export async function updateTenantBrandingAction(data: {
       return { success: false, error: "Federation / Gym Name is required." };
     }
 
-    // Auto-generate clean slug if not given
-    const generatedSlug = (data.slug || orgName)
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)+/g, "");
+    const primaryColor = (data.primaryColor || "#e6501b").trim();
+    const secondaryColor = (data.secondaryColor || "#0a0a0a").trim();
+    if (!isValidHexColor(primaryColor) || !isValidHexColor(secondaryColor)) {
+      return { success: false, error: "Primary and secondary colors must be valid 6-digit hex values (e.g. #e6501b)." };
+    }
+
+    // Validate tenant slug cleanly and protect reserved subdomains
+    const slugCheck = validateTenantSlug(data.slug || orgName);
+    if (!slugCheck.ok) {
+      return { success: false, error: slugCheck.error };
+    }
+    const generatedSlug = slugCheck.slug;
+
+    // Prevent slug collision with a different tenant
+    const slugOwner = await prisma.tenantBranding.findUnique({
+      where: { slug: generatedSlug },
+      select: { id: true, userId: true },
+    });
+    if (slugOwner && slugOwner.userId !== targetUserId) {
+      return { success: false, error: `The tenant slug "${generatedSlug}" is already assigned to another organization.` };
+    }
+
+    const scopedWhere = withTenantScope(targetUserId);
+    const existing = await prisma.tenantBranding.findFirst({
+      where: scopedWhere,
+    });
+
+    const nextApproval =
+      isSuperAdmin && typeof data.isApproved === "boolean"
+        ? data.isApproved
+        : existing?.isApproved ?? true;
+
+    const nextFields = {
+      organizationName: orgName,
+      tagline: data.tagline?.trim() || null,
+      slug: generatedSlug,
+      logoUrl: data.logoUrl?.trim() || null,
+      primaryColor,
+      secondaryColor,
+      sealText: data.sealText?.trim() || null,
+      presidentName: data.presidentName?.trim() || null,
+      presidentSignUrl: data.presidentSignUrl?.trim() || null,
+      secretaryName: data.secretaryName?.trim() || null,
+      secretarySignUrl: data.secretarySignUrl?.trim() || null,
+      isApproved: nextApproval,
+    };
 
     const updated = await prisma.tenantBranding.upsert({
-      where: { userId: targetUserId },
-      update: {
-        organizationName: orgName,
-        tagline: data.tagline?.trim() || null,
-        slug: generatedSlug,
-        logoUrl: data.logoUrl?.trim() || null,
-        primaryColor: data.primaryColor || "#e6501b",
-        secondaryColor: data.secondaryColor || "#0a0a0a",
-        sealText: data.sealText?.trim() || null,
-        presidentName: data.presidentName?.trim() || null,
-        presidentSignUrl: data.presidentSignUrl?.trim() || null,
-        secretaryName: data.secretaryName?.trim() || null,
-        secretarySignUrl: data.secretarySignUrl?.trim() || null,
-      },
+      where: { userId: scopedWhere.userId },
+      update: nextFields,
       create: {
-        userId: targetUserId,
-        organizationName: orgName,
-        tagline: data.tagline?.trim() || null,
-        slug: generatedSlug,
-        logoUrl: data.logoUrl?.trim() || null,
-        primaryColor: data.primaryColor || "#e6501b",
-        secondaryColor: data.secondaryColor || "#0a0a0a",
-        sealText: data.sealText?.trim() || null,
-        presidentName: data.presidentName?.trim() || null,
-        presidentSignUrl: data.presidentSignUrl?.trim() || null,
-        secretaryName: data.secretaryName?.trim() || null,
-        secretarySignUrl: data.secretarySignUrl?.trim() || null,
+        userId: scopedWhere.userId,
+        ...nextFields,
       },
     });
 
-    // Also sync organizationName with their FederationSubscription if present
+    // Sync organizationName with their FederationSubscription if present
     await prisma.federationSubscription.updateMany({
-      where: { userId: targetUserId },
+      where: withTenantScope(targetUserId),
       data: { organizationName: orgName },
     });
+
+    // Record exact field-level AuditLog diff for compliance
+    const diff = computeBrandingDiff(
+      existing,
+      nextFields,
+      [
+        "organizationName",
+        "tagline",
+        "slug",
+        "logoUrl",
+        "primaryColor",
+        "secondaryColor",
+        "sealText",
+        "presidentName",
+        "secretaryName",
+        "isApproved",
+      ] as const
+    );
+
+    if (Object.keys(diff).length > 0) {
+      await prisma.auditLog.create({
+        data: {
+          adminId: session.user.id,
+          action: existing ? "UPDATE_BRANDING" : "CREATE_BRANDING",
+          entityType: "TENANT_BRANDING",
+          entityId: updated.id,
+          details: JSON.stringify({
+            targetUserId,
+            diff,
+            timestamp: new Date().toISOString(),
+          }),
+        },
+      });
+    }
 
     revalidatePath("/admin/branding");
     revalidatePath("/admin");
     revalidatePath("/super-admin");
+    revalidatePath("/super-admin/white-label");
     revalidatePath("/");
 
     return {
@@ -207,8 +272,8 @@ export async function updateTenantBrandingAction(data: {
 // 3. Super Admin Action: List all Tenant Brandings
 export async function superAdminListAllTenantBrandingsAction() {
   try {
-    const session = await auth();
-    if (!session?.user?.id || session.user.role !== "SUPER_ADMIN") {
+    const guard = await requireSuperAdminSession();
+    if (!guard.ok) {
       return { success: false, error: "Exclusive Super Admin access required." };
     }
 
@@ -233,14 +298,70 @@ export async function superAdminListAllTenantBrandingsAction() {
   }
 }
 
+// 3B. Super Admin Action: Full White-Label Workspace Data (Brandings + Tenant Admins + Branding Audit Trail)
+export async function superAdminGetWhiteLabelWorkspaceAction() {
+  try {
+    const guard = await requireSuperAdminSession();
+    if (!guard.ok) {
+      return { success: false, error: "Exclusive Super Admin access required." };
+    }
+
+    const [brandings, tenantAdmins, recentLogs] = await Promise.all([
+      prisma.tenantBranding.findMany({
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              role: true,
+              subscription: true,
+            },
+          },
+        },
+        orderBy: { updatedAt: "desc" },
+      }),
+      prisma.user.findMany({
+        where: {
+          role: { in: ["ADMIN", "MEET_DIRECTOR", "SUPER_ADMIN"] },
+          isActive: true,
+        },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          subscription: { select: { organizationName: true, status: true } },
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.auditLog.findMany({
+        where: { entityType: "TENANT_BRANDING" },
+        include: { admin: { select: { name: true, email: true } } },
+        orderBy: { timestamp: "desc" },
+        take: 15,
+      }),
+    ]);
+
+    return {
+      success: true,
+      brandings,
+      tenantAdmins,
+      recentLogs,
+    };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "Failed to load white-label workspace." };
+  }
+}
+
 // 4. Super Admin Action: Toggle Tenant Branding Approval
 export async function superAdminToggleBrandingApprovalAction(
   brandingId: string,
   isApproved: boolean
 ) {
   try {
-    const session = await auth();
-    if (!session?.user?.id || session.user.role !== "SUPER_ADMIN") {
+    const guard = await requireSuperAdminSession();
+    if (!guard.ok) {
       return { success: false, error: "Exclusive Super Admin access required." };
     }
 
@@ -251,7 +372,7 @@ export async function superAdminToggleBrandingApprovalAction(
 
     await prisma.auditLog.create({
       data: {
-        adminId: session.user.id,
+        adminId: guard.userId,
         action: isApproved ? "APPROVE_BRANDING" : "SUSPEND_BRANDING",
         entityType: "TENANT_BRANDING",
         entityId: brandingId,
@@ -264,6 +385,7 @@ export async function superAdminToggleBrandingApprovalAction(
     });
 
     revalidatePath("/super-admin");
+    revalidatePath("/super-admin/white-label");
     revalidatePath("/admin/branding");
     revalidatePath("/championships");
     revalidatePath("/");

@@ -831,10 +831,30 @@ export default function SuperAdminDashboardMaster({
         {/* TAB: WHITE-LABEL BRANDINGS                                                */}
         {/* ========================================================================= */}
         {activeTab === "brandings" && (
-          <TenantBrandingsManager
-            initialBrandings={initialData.brandings || []}
-            showToast={showToast}
-          />
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-purple-500/30 bg-purple-950/20 px-5 py-3.5">
+              <div>
+                <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                  Multi-Tenant Subdomain &amp; Audit Studio
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Provision new white-label tenant slugs, toggle Draft/Published status, and inspect AuditLog diffs.
+                </p>
+              </div>
+              <Link
+                href="/super-admin/white-label"
+                className="inline-flex items-center gap-2 rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-purple-500 transition-colors"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Open /super-admin/white-label</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <TenantBrandingsManager
+              initialBrandings={initialData.brandings || []}
+              showToast={showToast}
+            />
+          </div>
         )}
 
         {/* ========================================================================= */}
