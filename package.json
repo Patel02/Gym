@@ -12,7 +12,8 @@
     "setup:superadmin": "node scripts/setup-super-admin.mjs",
     "sync": "node scripts/git-sync.mjs",
     "push": "node scripts/git-sync.mjs",
-    "test": "node --experimental-strip-types --no-warnings --test tests/*.test.ts"
+    "test": "node --experimental-strip-types --no-warnings --test tests/*.test.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
@@ -39,6 +40,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@prisma/config": "7.10.1",
     "@tailwindcss/postcss": "^4",
     "@types/bcryptjs": "^2.4.6",
