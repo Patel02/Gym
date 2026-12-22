@@ -176,9 +176,15 @@ export function useOfflineRefereeSync(
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.ready.then((reg) => {
         if ("sync" in reg) {
-          (reg as any).sync.register("wpi-offline-queue").catch(() => {
-            sendSWMessage({ type: "FORCE_SYNC" });
-          });
+          (
+            reg as ServiceWorkerRegistration & {
+              sync: { register: (tag: string) => Promise<void> };
+            }
+          ).sync
+            .register("wpi-offline-queue")
+            .catch(() => {
+              sendSWMessage({ type: "FORCE_SYNC" });
+            });
         } else {
           sendSWMessage({ type: "FORCE_SYNC" });
         }

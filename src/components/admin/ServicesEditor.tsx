@@ -2,25 +2,21 @@
 
 import { errorMessage as getErrorMessage } from "@/lib/utils";
 import { useState } from "react";
-import { 
-  Briefcase, 
-  Plus, 
-  Trash2, 
-  Edit3, 
-  Save, 
-  RotateCcw, 
-  Loader2, 
-  CheckCircle2, 
-  ExternalLink, 
-  X, 
-  Sparkles, 
-  Check, 
-  Clock, 
-  MessageSquare, 
-  Layers, 
+import {
+  Briefcase,
+  Plus,
+  Trash2,
+  Edit3,
+  Save,
+  Loader2,
+  CheckCircle2,
+  ExternalLink,
+  X,
+  Sparkles,
+  Clock,
+  Layers,
   HelpCircle,
-  FileCheck2,
-  AlertCircle
+  AlertCircle,
 } from "lucide-react";
 import Link from "next/link";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
@@ -59,7 +55,9 @@ export default function ServicesEditor({ initialData }: { initialData: ServicesD
 
   const playSuccessChime = () => {
     try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof window.AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
       const osc = ctx.createOscillator();
@@ -317,7 +315,7 @@ export default function ServicesEditor({ initialData }: { initialData: ServicesD
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {data.services.map((serv, index) => (
+            {data.services.map((serv) => (
               <div
                 key={serv.id}
                 className="group relative rounded-3xl border border-white/10 bg-[#120402]/80 p-6 backdrop-blur-xl hover:border-gym-primary/50 transition-all duration-300 flex flex-col justify-between shadow-xl"

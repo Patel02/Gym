@@ -4,7 +4,6 @@ import {
   getUserCompetitionHistoryAction,
   type AthleteCompetitionSummary,
   type CompetitionHistoryItem,
-  type MissedAttemptDiagnostic,
 } from "@/actions/athlete-competition.actions";
 import {
   getAthleteCertificatesAction,
@@ -14,12 +13,10 @@ import { CompetitionCertificateModal } from "@/components/credentials/Competitio
 import { AthleteWarmupLauncherModal } from "@/components/dashboard/AthleteWarmupLauncherModal";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import {
-  AlertTriangle,
   ArrowRight,
   Award,
   BarChart3,
   CheckCircle2,
-  ChevronDown,
   Dumbbell,
   Flame,
   Lightbulb,
@@ -29,7 +26,6 @@ import {
   Sparkles,
   Target,
   Trophy,
-  UserCheck,
   XCircle,
   Zap,
 } from "lucide-react";
@@ -51,7 +47,6 @@ export function AthleteCompetitionHistory({
   const [selectedCompId, setSelectedCompId] = useState<string>(
     initialSummary.competitions.length > 0 ? initialSummary.competitions[0].id : ""
   );
-  const [lastSyncedTime, setLastSyncedTime] = useState<string>("Just now");
   const [activeTab, setActiveTab] = useState<"SCOREBOARD" | "COACH_ANALYSIS">("SCOREBOARD");
   const [selectedCert, setSelectedCert] = useState<CompetitionCertificatePayload | null>(null);
   const [isCertModalOpen, setIsCertModalOpen] = useState<boolean>(false);
@@ -181,7 +176,6 @@ export function AthleteCompetitionHistory({
       const res = await getUserCompetitionHistoryAction();
       if (res.success && res.summary) {
         setSummary(res.summary);
-        setLastSyncedTime(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
       }
     } catch (err) {
       console.warn("Manual sync error:", err);
@@ -201,13 +195,6 @@ export function AthleteCompetitionHistory({
         const fresh = res.summary;
         setSummary((prev) => {
           if (JSON.stringify(prev) !== JSON.stringify(fresh)) {
-            setLastSyncedTime(
-              new Date().toLocaleTimeString("en-IN", {
-                hour: "2-digit",
-                minute: "2-digit",
-                second: "2-digit",
-              })
-            );
             return fresh;
           }
           return prev;

@@ -3,17 +3,15 @@
 import { useHydrated } from "@/lib/use-hydrated";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { 
-  Award, 
-  Printer, 
-  Share2, 
-  CheckCircle2, 
-  Sparkles, 
+import {
+  Award,
+  Printer,
+  CheckCircle2,
   X,
   ExternalLink,
   ShieldCheck,
   Check,
-  Copy
+  Copy,
 } from "lucide-react";
 import Image from "next/image";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
@@ -366,9 +364,12 @@ export default function CoachLicensePassModal({
                 <div className="flex items-center gap-3 text-left">
                   <div className="h-16 w-16 sm:h-18 sm:w-18 bg-white p-1 rounded-lg border-2 border-amber-400/80 shadow-md shrink-0 flex items-center justify-center">
                     {qrDataUrl ? (
-                      <img
+                      <Image
                         src={qrDataUrl}
                         alt={`QR Code verification for ${licenseCode}`}
+                        width={64}
+                        height={64}
+                        unoptimized
                         className="h-full w-full object-contain"
                       />
                     ) : (

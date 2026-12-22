@@ -13,15 +13,12 @@ import {
   Check,
   CheckCircle2,
   Clock,
-  Dumbbell,
   Eye,
   EyeOff,
   Key,
   Lock,
   Mail,
   RefreshCw,
-  Shield,
-  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -74,7 +71,9 @@ interface UserProfileEditorProps {
 // Synthesized audio feedback
 function playSuccessChime() {
   try {
-    const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+    const AudioContext =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof window.AudioContext }).webkitAudioContext;
     if (!AudioContext) return;
     const ctx = new AudioContext();
     const now = ctx.currentTime;

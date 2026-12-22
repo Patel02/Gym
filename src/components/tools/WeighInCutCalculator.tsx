@@ -13,10 +13,7 @@ import {
   Droplets,
   Activity,
   Sparkles,
-  Info,
-  CheckCircle2,
   AlertCircle,
-  HelpCircle,
 } from "lucide-react";
 
 interface WeighInCutCalculatorProps {

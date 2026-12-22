@@ -2,26 +2,17 @@
 
 import { errorMessage } from "@/lib/utils";
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { 
-  FlaskConical, 
-  Barcode, 
-  ShieldCheck, 
-  AlertCircle, 
-  CheckCircle2, 
-  Printer, 
-  Send, 
-  FileCheck2, 
-  Scale, 
-  Thermometer, 
+import {
+  FlaskConical,
+  Barcode,
+  ShieldCheck,
+  AlertCircle,
+  CheckCircle2,
+  FileCheck2,
+  Scale,
   Lock,
   Clock,
-  Sparkles,
-  Fingerprint,
   UserCheck,
-  Check,
-  Layers,
-  Copy
 } from "lucide-react";
 import { DopingChainOfCustodyRecord, SEED_CHAIN_OF_CUSTODY_RECORDS } from "@/data/doping-control-data";
 import { submitChainOfCustodyAction } from "@/actions/doping-control.actions";
@@ -30,14 +21,14 @@ import DopingControlFormModal from "./DopingControlFormModal";
 
 export default function ChainOfCustodyLogger() {
   const [athleteName, setAthleteName] = useState("Patel Rakesh");
-  const [athleteId, setAthleteId] = useState("cmu3n9gdd0004toa6di565n31");
-  const [meetTitle, setMeetTitle] = useState("Indian National Senior Men & Women Powerlifting Championship 2026");
+  const [athleteId] = useState("cmu3n9gdd0004toa6di565n31");
+  const [meetTitle] = useState("Indian National Senior Men & Women Powerlifting Championship 2026");
   const [sampleVolume, setSampleVolume] = useState<number>(100);
   const [specificGravity, setSpecificGravity] = useState<number>(1.020);
-  const [samplePh, setSamplePh] = useState<number>(6.5);
+  const [samplePh] = useState<number>(6.5);
   const [dcoName, setDcoName] = useState("Dr. Arvind Rao, MD (Senior NADA DCO)");
-  const [dcoLicense, setDcoLicense] = useState("DCO-NADA-IND-042");
-  const [chaperoneName, setChaperoneName] = useState("Inspector Rajesh Kumar");
+  const [dcoLicense] = useState("DCO-NADA-IND-042");
+  const [chaperoneName] = useState("Inspector Rajesh Kumar");
   const [declaration, setDeclaration] = useState("");
 
   // Barcodes are typed/scanned from the physical sample kit, never generated.
@@ -60,7 +51,6 @@ export default function ChainOfCustodyLogger() {
   const [isDcfOpen, setIsDcfOpen] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notification, setNotification] = useState<{ type: "success" | "error"; message: string } | null>(null);
-  const [copiedHash, setCopiedHash] = useState(false);
 
   const openDcf = (rec: DopingChainOfCustodyRecord) => {
     setSelectedRecordForDcf(rec);

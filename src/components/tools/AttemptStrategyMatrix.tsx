@@ -1,11 +1,8 @@
 "use client";
 
 import { calculateIpfGl, type Equipment, type Gender } from "@/lib/calculations";
-import {
-  calculateAttemptStrategies,
-  type AttemptJumpPlan,
-} from "@/lib/plate-calculator";
-import { ArrowUpRight, Award, ShieldAlert, Sparkles, Target, Trophy } from "lucide-react";
+import { calculateAttemptStrategies } from "@/lib/plate-calculator";
+import { ArrowUpRight, Target, Trophy } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
 interface AttemptStrategyMatrixProps {

@@ -2,23 +2,20 @@
 
 import { errorMessage as getErrorMessage } from "@/lib/utils";
 import { useState } from "react";
-import { 
-  Building2, 
-  Plus, 
-  Trash2, 
-  Edit3, 
-  Save, 
-  Loader2, 
-  CheckCircle2, 
-  ExternalLink, 
-  X, 
-  Sparkles, 
-  Clock, 
-  MapPin, 
-  Layers, 
+import {
+  Building2,
+  Plus,
+  Trash2,
+  Edit3,
+  Save,
+  Loader2,
+  CheckCircle2,
+  ExternalLink,
+  X,
+  Clock,
+  Layers,
   CreditCard,
-  Flame,
-  AlertCircle
+  AlertCircle,
 } from "lucide-react";
 import Link from "next/link";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
@@ -75,7 +72,9 @@ export default function FacilityEditor({ initialData }: { initialData: FacilityD
 
   const playSuccessChime = () => {
     try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof window.AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
       const osc = ctx.createOscillator();

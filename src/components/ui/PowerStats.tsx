@@ -85,7 +85,7 @@ export default function PowerStats({ initialStats }: { initialStats?: StatItem[]
             setStats(data.stats);
           }
         }
-      } catch (err) {
+      } catch {
         // graceful fallback to initial/default
       }
     }

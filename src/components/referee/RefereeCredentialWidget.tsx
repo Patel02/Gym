@@ -4,10 +4,6 @@ import React from "react";
 import Link from "next/link";
 import {
   Award,
-  ShieldCheck,
-  CheckCircle2,
-  Sparkles,
-  ChevronRight,
   ExternalLink,
 } from "lucide-react";
 

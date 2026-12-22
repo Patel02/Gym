@@ -6,14 +6,11 @@ import { AthleteWarmupLauncherModal } from "@/components/dashboard/AthleteWarmup
 import {
   Calendar,
   CheckCircle2,
-  Clock,
   Dumbbell,
   MapPin,
   QrCode,
   Scale,
-  Sparkles,
   Trophy,
-  User,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";

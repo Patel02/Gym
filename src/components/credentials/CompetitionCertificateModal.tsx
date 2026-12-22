@@ -7,20 +7,20 @@ import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import {
   Award,
   Check,
-  CheckCircle2,
   Copy,
   Download,
-  ExternalLink,
   Printer,
   QrCode,
-  Share2,
   ShieldCheck,
   Sparkles,
   Trophy,
   X,
 } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import {
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { DEFAULT_CLUB_LOGO, resolveBrandingLogo } from "@/lib/branding-logo";
 
@@ -189,9 +189,12 @@ export function CompetitionCertificateModal({
                 {/* Federation Logo */}
                 <div className="flex items-center gap-2.5">
                   <div className="relative h-12 w-12 rounded-full overflow-hidden border-2 border-[#b8860b] shadow-sm bg-black">
-                    <img
+                    <Image
                       src={resolveBrandingLogo(certificate.logoUrl, DEFAULT_CLUB_LOGO)}
                       alt="Federation Logo"
+                      width={48}
+                      height={48}
+                      unoptimized
                       className="h-full w-full object-cover"
                     />
                   </div>
@@ -316,9 +319,12 @@ export function CompetitionCertificateModal({
               {/* Dynamic QR Verification Block */}
               <div className="flex items-center gap-3">
                 <div className="h-16 w-16 bg-white p-1 rounded-lg border border-zinc-300 shadow-sm shrink-0">
-                  <img
+                  <Image
                     src={certificate.qrDataUrl}
                     alt="Certificate QR Verification"
+                    width={64}
+                    height={64}
+                    unoptimized
                     className="h-full w-full object-contain"
                   />
                 </div>

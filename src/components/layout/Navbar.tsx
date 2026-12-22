@@ -6,7 +6,13 @@ import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown, Globe, MapPin, Menu, MessageCircle, ShieldCheck, Sparkles, X } from 'lucide-react'
+import {
+  ChevronDown,
+  Globe,
+  Menu,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { LogoutButton } from '@/components/auth/LogoutButton'
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon'
 import { useLanguage, type AppLocale } from '@/components/providers/LanguageProvider'

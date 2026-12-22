@@ -6,14 +6,10 @@ import { refereeVoice } from "@/lib/referee-voice-commands";
 import { reportLoaderWeightMismatchAction } from "@/actions/scoring.actions";
 import {
   Mic,
-  Volume2,
   AlertOctagon,
-  CheckCircle,
-  HelpCircle,
   ArrowDown,
   ArrowUp,
   RotateCcw,
-  Sparkles,
   Info,
 } from "lucide-react";
 

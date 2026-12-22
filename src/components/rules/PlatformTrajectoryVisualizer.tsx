@@ -2,7 +2,12 @@
 
 import { motion } from "framer-motion";
 import { RefereeCase } from "@/data/referee-exam-cases";
-import { AlertCircle, CheckCircle2, Eye, ShieldAlert, Sparkles } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  ShieldAlert,
+} from "lucide-react";
 
 interface TrajectoryVisualizerProps {
   scenario: RefereeCase;

@@ -11,9 +11,6 @@ import {
   VolumeX,
   Bell,
   Clock,
-  Flame,
-  CheckCircle,
-  AlertCircle,
 } from "lucide-react";
 
 interface PlatformTimerDeskProps {
@@ -27,10 +24,6 @@ interface PlatformTimerDeskProps {
 }
 
 export function PlatformTimerDesk({
-  athleteName,
-  discipline,
-  attemptNumber,
-  declaredWeight,
   onTimeExpired,
   externalResetSignal,
   onTimerEvent,

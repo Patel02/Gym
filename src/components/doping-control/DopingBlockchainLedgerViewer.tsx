@@ -6,19 +6,14 @@ import {
   Lock,
   Link as LinkIcon,
   CheckCircle2,
-  AlertTriangle,
   Copy,
   Check,
   Search,
   RefreshCw,
-  FileText,
-  ExternalLink,
   Barcode,
-  Layers,
   Fingerprint,
   Calendar,
   UserCheck,
-  Sparkles,
 } from "lucide-react";
 import { DopingLedgerBlock, getInitialLedgerChain, verifyLedgerChain } from "@/lib/doping-chain-ledger";
 import { getDopingBlockchainLedgerAction } from "@/actions/doping-control.actions";
@@ -27,9 +22,10 @@ interface DopingBlockchainLedgerViewerProps {
   onOpenDcfModal?: (testCode: string) => void;
 }
 
-export default function DopingBlockchainLedgerViewer({
-  onOpenDcfModal,
-}: DopingBlockchainLedgerViewerProps) {
+export default function DopingBlockchainLedgerViewer(
+  props: DopingBlockchainLedgerViewerProps
+) {
+  void props;
   const [chain, setChain] = useState<DopingLedgerBlock[]>(() => getInitialLedgerChain());
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedHash, setCopiedHash] = useState<string | null>(null);
@@ -187,7 +183,7 @@ export default function DopingBlockchainLedgerViewer({
 
       {/* ── THE BLOCKCHAIN-STYLE CHRONOLOGICAL LEDGER ── */}
       <div className="space-y-4">
-        {filteredBlocks.map((block, index) => {
+        {filteredBlocks.map((block) => {
           const isGenesis = block.blockHeight === 0;
 
           return (

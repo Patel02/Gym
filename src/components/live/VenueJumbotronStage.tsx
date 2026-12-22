@@ -12,14 +12,9 @@ import {
   Dumbbell,
   Maximize2,
   Minimize2,
-  Radio,
-  RefreshCw,
   Scale,
-  ShieldCheck,
-  Trophy,
   Volume2,
   VolumeX,
-  Zap,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -31,7 +26,7 @@ interface VenueJumbotronStageProps {
 
 export function VenueJumbotronStage({ initialData }: VenueJumbotronStageProps) {
   const [data, setData] = useState<PublicLiveArenaData>(initialData);
-  const [selectedMeetId, setSelectedMeetId] = useState<string>(initialData.selectedMeetId);
+  const [selectedMeetId] = useState<string>(initialData.selectedMeetId);
   const [isAudioEnabled, setIsAudioEnabled] = useState<boolean>(true);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [sseConnected, setSseConnected] = useState<boolean>(false);

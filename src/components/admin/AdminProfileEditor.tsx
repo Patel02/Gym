@@ -2,12 +2,10 @@
 
 import { errorMessage } from "@/lib/utils";
 import React, { useState, useRef, useEffect } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowLeft,
   Camera,
   Check,
   CheckCircle2,
@@ -55,7 +53,9 @@ interface AdminProfileEditorProps {
 // Web Audio API chime helper for celebration feedback
 function playSuccessChime() {
   try {
-    const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+    const AudioContext =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof window.AudioContext }).webkitAudioContext;
     if (!AudioContext) return;
     const ctx = new AudioContext();
 

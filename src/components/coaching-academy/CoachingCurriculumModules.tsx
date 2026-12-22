@@ -2,18 +2,16 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  BookOpen, 
-  Clock, 
-  GraduationCap, 
-  CheckCircle2, 
-  ChevronDown, 
-  Sparkles, 
-  Award, 
+import {
+  BookOpen,
+  Clock,
+  CheckCircle2,
+  ChevronDown,
   Quote,
-  FileText
 } from "lucide-react";
-import { ACADEMY_CURRICULUM, AcademyModule } from "@/data/coaching-academy-data";
+import {
+  ACADEMY_CURRICULUM,
+} from "@/data/coaching-academy-data";
 
 export default function CoachingCurriculumModules() {
   const [activeLevel, setActiveLevel] = useState<"ALL" | "LEVEL_1" | "LEVEL_2">("ALL");

@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "lint:strict": "eslint src/actions src/lib src/inngest src/app --max-warnings=0",
+    "lint:all-strict": "eslint . --max-warnings=0",
     "type-check": "tsc --noEmit",
     "setup:superadmin": "node scripts/setup-super-admin.mjs",
     "sync": "node scripts/git-sync.mjs",

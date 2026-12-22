@@ -5,10 +5,8 @@ import { ShopProduct } from "@/data/shop-products";
 import {
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Eye,
   Check,
-  Tag,
   Dumbbell,
 } from "lucide-react";
 

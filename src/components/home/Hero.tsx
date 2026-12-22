@@ -13,10 +13,6 @@ import {
   Medal,
   ShieldCheck,
   ChevronRight,
-  Flame,
-  Award,
-  Sparkles,
-  Zap,
 } from "lucide-react";
 
 const slides = [

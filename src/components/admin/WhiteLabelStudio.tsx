@@ -1,26 +1,19 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   Palette,
   Shield,
-  Award,
-  Crown,
-  Sparkles,
   CheckCircle2,
   AlertTriangle,
-  Upload,
   Eye,
-  CreditCard,
   Building2,
-  FileCheck,
   ArrowLeft,
   Stamp,
-  PenTool,
   Save,
   RotateCcw,
-  ExternalLink,
 } from "lucide-react";
 import { updateTenantBrandingAction, TenantBrandingData } from "@/actions/branding.actions";
 
@@ -40,7 +33,6 @@ const COLOR_PRESETS = [
 
 export default function WhiteLabelStudio({
   initialBranding,
-  isSuperAdmin = false,
 }: WhiteLabelStudioProps) {
   // Form states
   const [orgName, setOrgName] = useState(initialBranding.organizationName || "State Powerlifting Association");
@@ -50,9 +42,9 @@ export default function WhiteLabelStudio({
   const [primaryColor, setPrimaryColor] = useState(initialBranding.primaryColor || "#e6501b");
   const [sealText, setSealText] = useState(initialBranding.sealText || "OFFICIAL RATIFIED SEAL");
   const [presidentName, setPresidentName] = useState(initialBranding.presidentName || "Dr. Rajesh Kumar");
-  const [presidentSignUrl, setPresidentSignUrl] = useState(initialBranding.presidentSignUrl || "");
+  const [presidentSignUrl] = useState(initialBranding.presidentSignUrl || "");
   const [secretaryName, setSecretaryName] = useState(initialBranding.secretaryName || "");
-  const [secretarySignUrl, setSecretarySignUrl] = useState(initialBranding.secretarySignUrl || "");
+  const [secretarySignUrl] = useState(initialBranding.secretarySignUrl || "");
 
   // Preview tab: 'certificate' | 'idcard' | 'banner'
   const [previewTab, setPreviewTab] = useState<"certificate" | "idcard" | "banner">("certificate");
@@ -426,7 +418,7 @@ export default function WhiteLabelStudio({
                         style={{ backgroundColor: primaryColor }}
                       >
                         {logoUrl ? (
-                          <img src={logoUrl} alt="Logo" className="w-full h-full object-cover" />
+                          <Image src={logoUrl} alt="Logo" width={48} height={48} unoptimized className="w-full h-full object-cover" />
                         ) : (
                           <Building2 className="w-6 h-6 text-white" />
                         )}
@@ -539,7 +531,7 @@ export default function WhiteLabelStudio({
                         className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs text-white"
                         style={{ backgroundColor: primaryColor }}
                       >
-                        {logoUrl ? <img src={logoUrl} alt="Logo" className="w-full h-full object-cover" /> : "F"}
+                        {logoUrl ? <Image src={logoUrl} alt="Logo" width={28} height={28} unoptimized className="w-full h-full object-cover" /> : "F"}
                       </div>
                       <div className="text-[10px] font-extrabold uppercase text-white truncate max-w-[150px]">
                         {orgName}
@@ -619,7 +611,7 @@ export default function WhiteLabelStudio({
                       className="w-14 h-14 rounded-2xl flex items-center justify-center font-bold text-white shadow-lg"
                       style={{ backgroundColor: primaryColor }}
                     >
-                      {logoUrl ? <img src={logoUrl} alt="Logo" className="w-full h-full object-cover" /> : <Building2 className="w-8 h-8 text-white" />}
+                      {logoUrl ? <Image src={logoUrl} alt="Logo" width={56} height={56} unoptimized className="w-full h-full object-cover" /> : <Building2 className="w-8 h-8 text-white" />}
                     </div>
                     <div>
                       <h2 className="text-lg font-black uppercase text-white tracking-wide">{orgName}</h2>

@@ -2,15 +2,13 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { 
-  Users, 
-  Search, 
-  Award, 
-  ShieldCheck, 
-  MapPin, 
-  Building2, 
-  Sparkles,
-  CheckCircle2
+import {
+  Users,
+  Search,
+  Award,
+  MapPin,
+  Building2,
+  CheckCircle2,
 } from "lucide-react";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import type { CertifiedCoachRecord } from "@/data/coaching-academy-data";

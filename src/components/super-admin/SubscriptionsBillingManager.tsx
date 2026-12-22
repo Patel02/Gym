@@ -8,20 +8,11 @@ import {
   Clock,
   Sparkles,
   Calendar,
-  Layers,
-  ArrowUpRight,
   TrendingUp,
-  RefreshCw,
   Search,
-  Check,
   X,
-  Plus,
-  ShieldCheck,
   Building2,
-  Lock,
-  Unlock,
   Coins,
-  FileCheck,
 } from "lucide-react";
 import {
   assignPlanToAdminAction,
@@ -30,9 +21,45 @@ import {
   superAdminExtendThirtyDaysAction,
 } from "@/actions/super-admin.actions";
 
+export type PlanTierOption = "FREE" | "MONTHLY" | "SIX_MONTH" | "YEARLY" | "ENTERPRISE";
+
+export interface SubscriptionItem {
+  id: string;
+  userId: string;
+  organizationName: string | null;
+  planType: PlanTierOption;
+  status: string;
+  effectiveStatus?: string;
+  daysRemaining: number;
+  monthlyEventQuota: number;
+  extraEventCredits: number;
+  endDate: Date | string;
+  paymentUtr?: string | null;
+  contactPhone?: string | null;
+  reactivationPlanType?: PlanTierOption | null;
+  reactivationNotes?: string | null;
+  user?: {
+    id?: string;
+    name: string | null;
+    email: string | null;
+    branding?: unknown;
+  } | null;
+}
+
+export interface UnsubscribedAdminItem {
+  id: string;
+  name: string | null;
+  email: string | null;
+  subscription?: {
+    id?: string;
+    organizationName?: string | null;
+    planType?: PlanTierOption;
+  } | null;
+}
+
 interface SubscriptionsBillingManagerProps {
-  initialSubscriptions: any[];
-  adminsWithoutSub: any[];
+  initialSubscriptions: SubscriptionItem[];
+  adminsWithoutSub: UnsubscribedAdminItem[];
   initialMetrics: {
     totalMRR: number;
     activeSubsCount: number;
@@ -49,8 +76,8 @@ export default function SubscriptionsBillingManager({
   initialMetrics,
   showToast,
 }: SubscriptionsBillingManagerProps) {
-  const [subscriptions, setSubscriptions] = useState(initialSubscriptions);
-  const [unsubscribedAdmins, setUnsubscribedAdmins] = useState(adminsWithoutSub);
+  const [subscriptions, setSubscriptions] = useState<SubscriptionItem[]>(initialSubscriptions);
+  const [unsubscribedAdmins, setUnsubscribedAdmins] = useState<UnsubscribedAdminItem[]>(adminsWithoutSub);
   const [metrics, setMetrics] = useState(initialMetrics);
   const [searchQuery, setSearchQuery] = useState("");
   const [planFilter, setPlanFilter] = useState("ALL");
@@ -59,8 +86,8 @@ export default function SubscriptionsBillingManager({
   const [isPending, startTransition] = useTransition();
 
   // Modals state
-  const [assignModalAdmin, setAssignModalAdmin] = useState<any | null>(null);
-  const [rejectUtrSub, setRejectUtrSub] = useState<any | null>(null);
+  const [assignModalAdmin, setAssignModalAdmin] = useState<UnsubscribedAdminItem | null>(null);
+  const [rejectUtrSub, setRejectUtrSub] = useState<SubscriptionItem | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
   const filteredSubscriptions = subscriptions.filter((sub) => {
@@ -86,7 +113,7 @@ export default function SubscriptionsBillingManager({
   );
 
   // Handle Approve UTR
-  const handleApproveUtr = (sub: any) => {
+  const handleApproveUtr = (sub: SubscriptionItem) => {
     startTransition(async () => {
       const res = await superAdminApprovePaymentUtrAction({
         subscriptionId: sub.id,
@@ -156,7 +183,7 @@ export default function SubscriptionsBillingManager({
   };
 
   // Handle Extend 30 Days
-  const handleExtendThirtyDays = (sub: any) => {
+  const handleExtendThirtyDays = (sub: SubscriptionItem) => {
     startTransition(async () => {
       const res = await superAdminExtendThirtyDaysAction(sub.id);
       if (res.success) {
@@ -397,7 +424,6 @@ export default function SubscriptionsBillingManager({
                 filteredSubscriptions.map((sub) => {
                   const isActive = sub.effectiveStatus === "ACTIVE";
                   const isPendingStatus = sub.effectiveStatus === "PENDING_APPROVAL";
-                  const isExpired = sub.effectiveStatus === "EXPIRED";
 
                   return (
                     <tr
@@ -534,8 +560,8 @@ export default function SubscriptionsBillingManager({
                             onClick={() =>
                               setAssignModalAdmin({
                                 id: sub.userId,
-                                name: sub.user?.name,
-                                email: sub.user?.email,
+                                name: sub.user?.name ?? null,
+                                email: sub.user?.email ?? null,
                                 subscription: sub,
                               })
                             }
@@ -634,23 +660,21 @@ function AssignPlanModal({
   onSuccess,
   showToast,
 }: {
-  admin: any;
+  admin: UnsubscribedAdminItem;
   onClose: () => void;
-  onSuccess: (sub: any) => void;
+  onSuccess: (sub: SubscriptionItem) => void;
   showToast: (type: "success" | "error", text: string) => void;
 }) {
   const currentSub = admin.subscription;
   const [orgName, setOrgName] = useState(
     currentSub?.organizationName || "State Powerlifting Association"
   );
-  const [planType, setPlanType] = useState<
-    "FREE" | "MONTHLY" | "SIX_MONTH" | "YEARLY" | "ENTERPRISE"
-  >(currentSub?.planType || "MONTHLY");
+  const [planType, setPlanType] = useState<PlanTierOption>(currentSub?.planType || "MONTHLY");
   const [durationDays, setDurationDays] = useState(30);
   const [extraCredits, setExtraCredits] = useState(0);
   const [isPending, startTransition] = useTransition();
 
-  const handlePlanChange = (plan: any) => {
+  const handlePlanChange = (plan: PlanTierOption) => {
     setPlanType(plan);
     if (plan === "FREE") setDurationDays(365);
     else if (plan === "MONTHLY") setDurationDays(30);
@@ -728,13 +752,15 @@ function AssignPlanModal({
               Subscription Plan Tier
             </label>
             <div className="grid grid-cols-2 gap-2">
-              {[
-                { id: "FREE", name: "Free Tier", price: "₹0 / Free" },
-                { id: "MONTHLY", name: "Monthly", price: "₹2,999 / mo" },
-                { id: "SIX_MONTH", name: "6-Month", price: "₹14,999" },
-                { id: "YEARLY", name: "Yearly Pro", price: "₹26,999 / yr" },
-                { id: "ENTERPRISE", name: "Enterprise", price: "₹49,999 / yr" },
-              ].map((p) => (
+              {(
+                [
+                  { id: "FREE", name: "Free Tier", price: "₹0 / Free" },
+                  { id: "MONTHLY", name: "Monthly", price: "₹2,999 / mo" },
+                  { id: "SIX_MONTH", name: "6-Month", price: "₹14,999" },
+                  { id: "YEARLY", name: "Yearly Pro", price: "₹26,999 / yr" },
+                  { id: "ENTERPRISE", name: "Enterprise", price: "₹49,999 / yr" },
+                ] as const
+              ).map((p) => (
                 <button
                   type="button"
                   key={p.id}

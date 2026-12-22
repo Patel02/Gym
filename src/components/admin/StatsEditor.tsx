@@ -3,7 +3,6 @@
 import { errorMessage as getErrorMessage } from "@/lib/utils";
 import { useState } from "react";
 import { Check, Loader2, RotateCcw, Save, Sparkles, TrendingUp } from "lucide-react";
-import Link from "next/link";
 
 interface StatItem {
   id: string;

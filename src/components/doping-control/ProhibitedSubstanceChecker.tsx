@@ -2,19 +2,14 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Search, 
-  Pill, 
-  AlertTriangle, 
-  ShieldAlert, 
-  Clock, 
-  Info, 
-  Sparkles, 
-  CheckCircle2, 
+import {
+  Search,
+  AlertTriangle,
+  ShieldAlert,
+  Clock,
+  CheckCircle2,
   XCircle,
-  ExternalLink,
   ChevronRight,
-  Filter
 } from "lucide-react";
 import { WADA_PROHIBITED_SUBSTANCES, ProhibitedSubstance } from "@/data/doping-control-data";
 

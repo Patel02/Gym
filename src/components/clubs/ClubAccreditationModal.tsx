@@ -3,18 +3,13 @@
 import { errorMessage } from "@/lib/utils";
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { 
-  Building2, 
-  CheckCircle2, 
-  ChevronRight, 
-  Dumbbell, 
-  Loader2, 
-  MapPin, 
-  Phone, 
-  ShieldCheck, 
-  Sparkles, 
-  User, 
-  X 
+import {
+  CheckCircle2,
+  ChevronRight,
+  Loader2,
+  ShieldCheck,
+  Sparkles,
+  X,
 } from "lucide-react";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import { applyClubAccreditationAction, ClubApplicationInput } from "@/actions/club-affiliation.actions";

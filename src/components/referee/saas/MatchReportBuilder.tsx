@@ -9,16 +9,12 @@ import {
   FileText,
   Save,
   CheckCircle2,
-  AlertTriangle,
   Send,
   Printer,
   Sparkles,
   Wifi,
   WifiOff,
-  RotateCcw,
-  Clock,
   ShieldAlert,
-  Scale,
   Award,
 } from "lucide-react";
 
@@ -65,9 +61,9 @@ export function MatchReportBuilder({
   const [chiefReferee, setChiefReferee] = useState(
     initialReport?.chiefReferee || "Official Chief Technical Referee"
   );
-  const [totalAttempts, setTotalAttempts] = useState(initialReport?.totalAttempts ?? 42);
-  const [goodLifts, setGoodLifts] = useState(initialReport?.goodLifts ?? 34);
-  const [noLifts, setNoLifts] = useState(initialReport?.noLifts ?? 8);
+  const [totalAttempts] = useState(initialReport?.totalAttempts ?? 42);
+  const [goodLifts] = useState(initialReport?.goodLifts ?? 34);
+  const [noLifts] = useState(initialReport?.noLifts ?? 8);
   const [stateRecordsWitnessed, setStateRecordsWitnessed] = useState(
     initialReport?.stateRecordsWitnessed || "2 Records (Squat 245kg Patel Rakesh, Total 705kg)"
   );
@@ -75,7 +71,7 @@ export function MatchReportBuilder({
     initialReport?.disciplinaryIncidents ||
       "None. Minor verbal advisory given to Baroda coach regarding coaching box perimeter during Flight B Deadlift 3."
   );
-  const [equipmentMalfunctions, setEquipmentMalfunctions] = useState(
+  const [equipmentMalfunctions] = useState(
     initialReport?.equipmentMalfunctions ||
       "None. Combo rack pin lubricated before Flight A. All lights functional."
   );
@@ -131,7 +127,7 @@ export function MatchReportBuilder({
         setLastSavedTime(
           new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
         );
-      } catch (e) {
+      } catch {
         setSaveStatus("IDLE");
       }
     }, 600);

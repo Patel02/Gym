@@ -1,28 +1,23 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { 
-  Users, 
-  Search, 
-  Plus, 
-  Trash2, 
-  Edit3, 
-  X, 
-  Check, 
-  AlertTriangle, 
-  ShieldCheck, 
-  CreditCard, 
-  Dumbbell, 
-  Calendar, 
-  Mail, 
-  User as UserIcon, 
-  Lock, 
-  Eye, 
-  EyeOff, 
-  Sparkles, 
+import {
+  Users,
+  Search,
+  Plus,
+  Trash2,
+  Edit3,
+  X,
+  Check,
+  AlertTriangle,
+  ShieldCheck,
+  Mail,
+  User as UserIcon,
+  Lock,
+  Eye,
+  EyeOff,
   RefreshCw,
-  Award,
-  Phone
+  Phone,
 } from "lucide-react";
 import { Gender, UserRole, WeightClass } from "@prisma/client";
 import { 

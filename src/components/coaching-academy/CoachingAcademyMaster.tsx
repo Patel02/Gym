@@ -3,18 +3,13 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import Image from "next/image";
-import { 
-  GraduationCap, 
-  BookOpen, 
-  Users, 
-  Award, 
-  ShieldCheck, 
-  Sparkles, 
-  CheckCircle2,
+import {
+  GraduationCap,
+  BookOpen,
+  Users,
+  Award,
+  Sparkles,
   ChevronRight,
-  ExternalLink,
-  Flame,
-  Stethoscope
 } from "lucide-react";
 import CoachingCurriculumModules from "./CoachingCurriculumModules";
 import CoachingCertificationExam from "./CoachingCertificationExam";
@@ -132,7 +127,7 @@ export default function CoachingAcademyMaster() {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2.5 rounded-xl px-4 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer ${
                 isActive
                   ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-zinc-950 shadow-lg shadow-amber-500/25 scale-[1.02]"

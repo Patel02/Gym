@@ -1,20 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Dices, 
-  ShieldCheck, 
-  Timer, 
-  UserCheck, 
-  Printer, 
-  AlertTriangle, 
-  Award, 
-  Sparkles, 
-  FileText, 
+import {
+  motion,
+} from "framer-motion";
+import {
+  Dices,
+  ShieldCheck,
+  Printer,
+  Sparkles,
+  FileText,
   CheckCircle2,
   RefreshCw,
-  Clock
+  Clock,
 } from "lucide-react";
 import { DopingTestDrawCandidate } from "@/data/doping-control-data";
 import { generateDopingTestDrawAction } from "@/actions/doping-control.actions";
@@ -113,7 +111,14 @@ export default function DopingTestDrawGenerator({ events }: DopingTestDrawGenera
             </label>
             <select
               value={strategy}
-              onChange={(e) => setStrategy(e.target.value as any)}
+              onChange={(e) =>
+                setStrategy(
+                  e.target.value as
+                    | "ALL_PODIUM_AND_RECORDS"
+                    | "RANDOM_FLIGHT_LOTTERY"
+                    | "COMBINED_HYBRID"
+                )
+              }
               className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
             >
               <option value="COMBINED_HYBRID" className="bg-zinc-950 text-white">

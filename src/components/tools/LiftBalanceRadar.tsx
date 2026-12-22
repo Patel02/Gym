@@ -1,7 +1,7 @@
 "use client";
 
 import { LiftBalanceAnalysis } from "@/lib/powerlifting-math";
-import { Scale, Dumbbell, Compass, Lightbulb, CheckCircle2 } from "lucide-react";
+import { Scale, Lightbulb } from "lucide-react";
 
 interface LiftBalanceRadarProps {
   squat: number;
@@ -15,7 +15,6 @@ export default function LiftBalanceRadar({
   squat,
   bench,
   deadlift,
-  total,
   analysis,
 }: LiftBalanceRadarProps) {
   const { squatPercent, benchPercent, deadliftPercent, archetype, coachTip } = analysis;

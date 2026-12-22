@@ -1,21 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { 
-  GraduationCap, 
-  CheckCircle2, 
-  XCircle, 
-  AlertCircle, 
-  Sparkles, 
-  RefreshCw, 
-  Award, 
-  HelpCircle,
-  Clock,
+import {
+  motion,
+} from "framer-motion";
+import {
+  GraduationCap,
+  AlertCircle,
+  Sparkles,
+  RefreshCw,
+  Award,
   Send,
-  FileCheck2
 } from "lucide-react";
-import { COACHING_EXAM_QUESTIONS, ExamQuestion } from "@/data/coaching-academy-data";
+import {
+  COACHING_EXAM_QUESTIONS,
+} from "@/data/coaching-academy-data";
 import { submitCoachCertificationExamAction, ExamResultResponse } from "@/actions/coaching-academy.actions";
 import CoachLicensePassModal from "./CoachLicensePassModal";
 
@@ -122,7 +121,7 @@ export default function CoachingCertificationExam() {
             </label>
             <select
               value={level}
-              onChange={(e) => setLevel(e.target.value as any)}
+              onChange={(e) => setLevel(e.target.value as "LEVEL_1" | "LEVEL_2")}
               className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-semibold text-white focus:border-purple-500 focus:outline-none"
             >
               <option value="LEVEL_1" className="bg-zinc-950 text-white">Level 1: Club & Regional Strength Coach</option>

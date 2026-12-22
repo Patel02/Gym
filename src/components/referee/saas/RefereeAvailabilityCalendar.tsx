@@ -4,23 +4,11 @@ import React, { useState } from "react";
 import { saveRefereeAvailabilityAction } from "@/actions/referee-saas.actions";
 import {
   Calendar as CalendarIcon,
-  ChevronLeft,
-  ChevronRight,
   CheckCircle2,
-  Clock,
-  Sparkles,
-  AlertCircle,
   Save,
-  Share2,
 } from "lucide-react";
 
 type AvailabilityStatus = "AVAILABLE" | "UNAVAILABLE" | "PARTIAL";
-
-interface DayData {
-  day: number;
-  status: AvailabilityStatus;
-  notes?: string;
-}
 
 interface RefereeAvailabilityCalendarProps {
   initialDays?: Record<number, AvailabilityStatus> | null;

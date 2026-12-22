@@ -11,12 +11,10 @@ import {
   ArrowLeft,
   CheckCircle2,
   Clock,
-  Dumbbell,
   Mail,
   RefreshCw,
   ShieldAlert,
   Trash2,
-  User,
   X,
 } from "lucide-react";
 import {

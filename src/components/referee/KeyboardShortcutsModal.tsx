@@ -1,7 +1,10 @@
 "use client";
 
 import React from "react";
-import { Keyboard, X, Sparkles, Command } from "lucide-react";
+import {
+  Keyboard,
+  X,
+} from "lucide-react";
 
 interface KeyboardShortcutsModalProps {
   isOpen: boolean;

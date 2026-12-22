@@ -2,16 +2,11 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  FileCheck2, 
-  Stethoscope, 
-  AlertCircle, 
-  CheckCircle2, 
-  Printer, 
-  Download, 
-  HelpCircle,
+import {
+  Stethoscope,
+  Printer,
   ShieldCheck,
-  ClipboardList
+  ClipboardList,
 } from "lucide-react";
 
 export default function TueApplicationGuideModal() {

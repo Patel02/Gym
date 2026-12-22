@@ -7,14 +7,9 @@ import {
   ShieldAlert,
   AlertTriangle,
   Ban,
-  UserX,
-  UserCheck,
   CheckCircle2,
   FileWarning,
-  Scale,
-  Award,
   Shirt,
-  HelpCircle,
   History,
   Send,
 } from "lucide-react";
@@ -68,7 +63,6 @@ const COMMON_CONDUCT_INFRACTIONS = [
 
 export function RefereeConductDesk({
   currentAthleteName,
-  refereeName = "Chief Technical Referee",
 }: RefereeConductDeskProps) {
   // Uniform & Neutrality Compliance Checklist state
   const [uniformChecks, setUniformChecks] = useState({

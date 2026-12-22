@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import {
   MeetTacticsState,
   LiftDiscipline,
@@ -9,8 +9,6 @@ import {
   NoLiftReason,
   evaluateContingency,
   ContingencyAdvice,
-  roundToIpfIncrement,
-  calculateMeetDiagnostics,
 } from "@/lib/attempt-tactics";
 import { meetTimerAudio } from "@/lib/meet-timer-audio";
 import {
@@ -22,12 +20,7 @@ import {
   Pause,
   CheckCircle2,
   XCircle,
-  AlertTriangle,
   Lightbulb,
-  ArrowRight,
-  Sparkles,
-  ShieldAlert,
-  Dumbbell,
   Check,
 } from "lucide-react";
 
@@ -170,9 +163,6 @@ export function MeetDayLiveCockpit({ tactics, setTactics }: MeetDayLiveCockpitPr
     setAppliedNotice(`Attempt ${activeAttemptNum + 1} updated to ${weight} KG!`);
     setTimeout(() => setAppliedNotice(null), 3000);
   };
-
-  // Overall meet stats
-  const diagnostics = calculateMeetDiagnostics(tactics);
 
   // Percentage of timer progress
   const timerPercentage = (timeLeft / 60) * 100;

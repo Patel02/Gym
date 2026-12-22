@@ -3,23 +3,16 @@
 import React, { useState, useTransition } from "react";
 import {
   ShieldCheck,
-  Calendar,
   AlertTriangle,
   CheckCircle2,
   Clock,
-  Zap,
   ArrowRight,
   Sparkles,
   Phone,
-  MessageCircle,
   CreditCard,
-  QrCode,
   Lock,
-  Unlock,
-  ChevronRight,
   RefreshCw,
   PlusCircle,
-  HelpCircle,
 } from "lucide-react";
 import {
   PlanType,

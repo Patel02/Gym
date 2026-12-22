@@ -4,20 +4,14 @@ import { parseMeetStartDate } from "@/lib/meet-dates";
 import { useHydrated } from "@/lib/use-hydrated";
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Calendar,
   MapPin,
-  Clock,
   Radio,
   Trophy,
-  ArrowRight,
-  Zap,
   ShieldCheck,
   ChevronRight,
   Flame,
-  Users,
-  Award,
 } from "lucide-react";
 
 export interface TickerMeet {
@@ -175,7 +169,7 @@ export function LiveMeetCountdownTicker({ initialEvents = [] }: LiveMeetCountdow
                   { label: "HOURS", value: timeLeft.hours },
                   { label: "MINS", value: timeLeft.minutes },
                   { label: "SECS", value: timeLeft.seconds },
-                ].map((block, i) => (
+                ].map((block) => (
                   <div
                     key={block.label}
                     className="flex flex-col items-center justify-center rounded-2xl border border-white/15 bg-gradient-to-b from-white/10 to-black/60 px-3 sm:px-4 py-2 min-w-[56px] sm:min-w-[64px] shadow-lg backdrop-blur-md"

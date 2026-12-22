@@ -1,6 +1,6 @@
 import React from "react";
-import { resolveBrandingLogo } from "@/lib/branding-logo";
 import Image from "next/image";
+import { resolveBrandingLogo } from "@/lib/branding-logo";
 import { Award, ShieldCheck, Printer } from "lucide-react";
 
 export interface OfficialCertificateViewProps {
@@ -69,9 +69,12 @@ export function OfficialCertificateView({
           {/* Background Association Logo Watermark */}
           <div className="absolute inset-0 flex items-center justify-center opacity-6 pointer-events-none select-none">
             {logoUrl ? (
-              <img
+              <Image
                 src={resolveBrandingLogo(logoUrl)}
                 alt="Association Watermark"
+                width={520}
+                height={520}
+                unoptimized
                 className="w-[520px] h-[520px] object-contain grayscale"
               />
             ) : (
@@ -85,9 +88,12 @@ export function OfficialCertificateView({
           <div className="relative z-10 flex items-center justify-between border-b-2 border-[#C9A227]/50 pb-5">
             <div className="flex items-center gap-4">
               <div className="relative h-16 w-16 rounded-full border-2 border-[#C9A227] bg-black p-1 shadow-lg shrink-0">
-                <img
+                <Image
                   src={resolveBrandingLogo(logoUrl)}
                   alt="Association Logo"
+                  width={64}
+                  height={64}
+                  unoptimized
                   className="w-full h-full object-contain"
                 />
               </div>

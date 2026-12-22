@@ -1,6 +1,7 @@
 "use client";
 
 import { useHydrated } from "@/lib/use-hydrated";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -16,8 +17,6 @@ import {
   Home,
   Building2,
   PhoneCall,
-  Calendar,
-  CheckCircle2,
   Lock,
 } from "lucide-react";
 import { generateQrDataUrl } from "@/lib/qr-generator";
@@ -440,7 +439,7 @@ export default function AdamsWhereaboutsDossierModal({
                 <div className="flex items-center gap-3">
                   <div className="h-16 w-16 bg-white p-1 rounded border border-white/20 shrink-0 flex items-center justify-center">
                     {qrDataUrl ? (
-                      <img src={qrDataUrl} alt="Record QR" className="h-full w-full object-contain" />
+                      <Image src={qrDataUrl} alt="Record QR" width={64} height={64} unoptimized className="h-full w-full object-contain" />
                     ) : (
                       <div className="h-14 w-14 bg-slate-200 animate-pulse" />
                     )}

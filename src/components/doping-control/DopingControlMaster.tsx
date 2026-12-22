@@ -2,18 +2,12 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { 
-  ShieldCheck, 
-  Dices, 
-  FlaskConical, 
-  Pill, 
-  MapPin, 
-  Award, 
-  CheckCircle2, 
-  AlertTriangle,
-  FileCheck2,
-  Lock,
-  ExternalLink
+import {
+  ShieldCheck,
+  Dices,
+  FlaskConical,
+  Pill,
+  MapPin,
 } from "lucide-react";
 import DopingTestDrawGenerator from "./DopingTestDrawGenerator";
 import ChainOfCustodyLogger from "./ChainOfCustodyLogger";
@@ -117,7 +111,7 @@ export default function DopingControlMaster({ events }: DopingControlMasterProps
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2.5 rounded-xl px-4 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer ${
                 isActive
                   ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-zinc-950 shadow-lg shadow-emerald-500/25 scale-[1.02]"

@@ -1,27 +1,22 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { 
-  Activity, 
-  Apple, 
-  ArrowLeft, 
-  ArrowRight, 
-  Check, 
-  ChevronLeft, 
-  ChevronRight, 
-  Dumbbell, 
-  Flame, 
-  HeartPulse, 
-  MessageCircle, 
-  Pause, 
-  Pill, 
-  Play, 
-  Scale, 
-  Sparkles, 
-  TrendingUp, 
-  Trophy, 
-  UserCheck, 
-  Zap 
+import {
+  Activity,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Dumbbell,
+  Flame,
+  HeartPulse,
+  Pause,
+  Pill,
+  Play,
+  Scale,
+  Sparkles,
+  TrendingUp,
+  Trophy,
+  UserCheck,
 } from "lucide-react";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 
@@ -34,7 +29,7 @@ interface ProgramCardItem {
   title: string;
   price: string;
   subtitle: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
   accentGradient: string;
   features: string[];
   waMessage: string;

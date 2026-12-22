@@ -1,17 +1,12 @@
 "use client";
 
 import { useHydrated } from "@/lib/use-hydrated";
-import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  ShieldCheck,
   Printer,
   X,
   Clock,
-  UserCheck,
-  AlertTriangle,
   FileText,
-  Building2,
 } from "lucide-react";
 import { DopingTestDrawCandidate } from "@/data/doping-control-data";
 
@@ -26,7 +21,6 @@ export default function DopingNotificationSlipModal({
   isOpen,
   onClose,
   athletes,
-  meetTitle,
 }: DopingNotificationSlipModalProps) {
   const mounted = useHydrated();
 

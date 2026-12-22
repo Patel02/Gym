@@ -6,15 +6,7 @@ import {
   Search,
   CheckCircle2,
   XCircle,
-  AlertTriangle,
-  HelpCircle,
-  Compass,
   Eye,
-  Info,
-  Layers,
-  ArrowDown,
-  ArrowUp,
-  Volume2,
 } from "lucide-react";
 
 interface RuleInfraction {

@@ -7,19 +7,10 @@ import {
 } from "@/actions/referee-saas.actions";
 import {
   CheckCircle2,
-  AlertTriangle,
-  Scale,
   Shield,
-  Dumbbell,
-  Clock,
-  Video,
-  HeartPulse,
-  Sparkles,
-  Printer,
   FileCheck,
   RotateCcw,
   CheckSquare,
-  Square,
 } from "lucide-react";
 
 interface ChecklistItem {
@@ -139,7 +130,7 @@ export function PreMatchChecklistDesk({
       return match ? { ...def, checked: match.checked, notes: match.notes } : def;
     });
   });
-  const [inspectorName, setInspectorName] = useState(
+  const [inspectorName] = useState(
     initialChecklist?.inspectorName || defaultInspectorName
   );
   const [isCertified, setIsCertified] = useState(Boolean(initialChecklist?.certifiedAt));

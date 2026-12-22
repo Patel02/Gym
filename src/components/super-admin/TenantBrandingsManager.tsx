@@ -7,26 +7,42 @@ import {
   CheckCircle2,
   AlertTriangle,
   Search,
-  ExternalLink,
   ShieldCheck,
   ShieldAlert,
   Award,
   CreditCard,
-  Copy,
   Check,
   Eye,
   X,
-  Building2,
-  Calendar,
-  Layers,
   Palette,
   Stamp,
-  Users,
 } from "lucide-react";
 import { superAdminToggleBrandingApprovalAction } from "@/actions/branding.actions";
 
+export interface TenantBrandingItem {
+  id: string;
+  userId?: string;
+  organizationName: string;
+  tagline?: string | null;
+  slug?: string | null;
+  logoUrl?: string | null;
+  primaryColor: string;
+  secondaryColor: string;
+  sealText?: string | null;
+  presidentName?: string | null;
+  secretaryName?: string | null;
+  isApproved: boolean;
+  user?: {
+    id?: string;
+    name: string | null;
+    email: string | null;
+    role?: string;
+    subscription?: unknown;
+  };
+}
+
 interface TenantBrandingsManagerProps {
-  initialBrandings: any[];
+  initialBrandings: TenantBrandingItem[];
   showToast: (type: "success" | "error", text: string) => void;
 }
 
@@ -34,10 +50,10 @@ export default function TenantBrandingsManager({
   initialBrandings,
   showToast,
 }: TenantBrandingsManagerProps) {
-  const [brandings, setBrandings] = useState(initialBrandings || []);
+  const [brandings, setBrandings] = useState<TenantBrandingItem[]>(initialBrandings || []);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [previewBranding, setPreviewBranding] = useState<any | null>(null);
+  const [previewBranding, setPreviewBranding] = useState<TenantBrandingItem | null>(null);
   const [previewTab, setPreviewTab] = useState<"certificate" | "idcard">("certificate");
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
 
@@ -51,7 +67,7 @@ export default function TenantBrandingsManager({
     }
   };
 
-  const handleToggleApproval = (brandingId: string, currentStatus: boolean, orgName: string) => {
+  const handleToggleApproval = (brandingId: string, currentStatus: boolean) => {
     const nextStatus = !currentStatus;
     startTransition(async () => {
       const res = await superAdminToggleBrandingApprovalAction(brandingId, nextStatus);
@@ -61,7 +77,7 @@ export default function TenantBrandingsManager({
           prev.map((b) => (b.id === brandingId ? { ...b, isApproved: nextStatus } : b))
         );
         if (previewBranding?.id === brandingId) {
-          setPreviewBranding((prev: any) => (prev ? { ...prev, isApproved: nextStatus } : null));
+          setPreviewBranding((prev) => (prev ? { ...prev, isApproved: nextStatus } : null));
         }
       } else {
         showToast("error", res.error || "Failed to update branding approval.");
@@ -367,13 +383,7 @@ export default function TenantBrandingsManager({
                   </button>
 
                   <button
-                    onClick={() =>
-                      handleToggleApproval(
-                        branding.id,
-                        branding.isApproved,
-                        branding.organizationName
-                      )
-                    }
+                    onClick={() => handleToggleApproval(branding.id, branding.isApproved)}
                     disabled={isPending}
                     className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-sm ${
                       isApproved
@@ -637,11 +647,7 @@ export default function TenantBrandingsManager({
             <div className="mt-6 flex items-center justify-between">
               <button
                 onClick={() =>
-                  handleToggleApproval(
-                    previewBranding.id,
-                    previewBranding.isApproved,
-                    previewBranding.organizationName
-                  )
+                  handleToggleApproval(previewBranding.id, previewBranding.isApproved)
                 }
                 disabled={isPending}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${

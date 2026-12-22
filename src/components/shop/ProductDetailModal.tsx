@@ -6,11 +6,8 @@ import {
   X,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Check,
-  Info,
   Ruler,
-  Dumbbell,
 } from "lucide-react";
 
 interface ProductDetailModalProps {

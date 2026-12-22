@@ -6,12 +6,6 @@ import {
   Users,
   ChevronLeft,
   ChevronRight,
-  User,
-  Shield,
-  Award,
-  Layers,
-  CheckCircle,
-  XCircle,
 } from "lucide-react";
 
 interface AthleteQueueStripProps {
@@ -27,7 +21,6 @@ export function AthleteQueueStrip({
   activeResultIndex,
   onSelectAthlete,
   discipline,
-  attemptNum,
 }: AthleteQueueStripProps) {
   if (!results || results.length === 0) return null;
 

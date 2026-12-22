@@ -2,7 +2,6 @@
 
 import {
   generateWarmupRamp,
-  type BarbellLoadResult,
   type WarmupProtocolType,
   type WarmupSet,
 } from "@/lib/plate-calculator";
@@ -11,21 +10,11 @@ import { BarbellSleeveVisualizer } from "@/components/tools/BarbellSleeveVisuali
 import { WarmupRestTimer } from "@/components/tools/WarmupRestTimer";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import {
-  ArrowRight,
   Check,
-  CheckCircle2,
-  ChevronRight,
-  Clock,
   Copy,
   Dumbbell,
   Flame,
-  Minus,
-  Plus,
   Printer,
-  RotateCcw,
-  Scale,
-  Share2,
-  Sparkles,
   Zap,
 } from "lucide-react";
 import React, { useMemo, useState } from "react";

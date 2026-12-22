@@ -9,9 +9,8 @@ import {
   MapPin, 
   Award, 
   Users, 
-  Clock, 
-  ChevronRight, 
-  Download, 
+  Clock,
+  Download,
   ArrowRight, 
   Sparkles, 
   CheckCircle2,
@@ -162,7 +161,7 @@ export default function ChampionshipsView({ initialMeets }: ChampionshipsViewPro
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
+                onClick={() => setActiveTab(tab.id as "calendar" | "divisions" | "mqt")}
                 className={`flex items-center gap-2 rounded-full px-6 py-3 font-heading text-xs sm:text-sm font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
                   isActive
                     ? "bg-gym-primary text-white shadow-[0_0_20px_rgba(230,80,27,0.5)]"

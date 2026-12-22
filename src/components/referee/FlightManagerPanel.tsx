@@ -8,27 +8,20 @@ import {
   setManualLotNumberAction,
   getLiftingOrderAction,
   type FlightManagerData,
-  type FlightGroup,
   type LiftingOrderEntry,
 } from "@/actions/flight-manager.actions";
 import {
   Shuffle,
   Layers,
   Users,
-  Trophy,
   ClipboardList,
   RefreshCw,
   AlertCircle,
   CheckCircle2,
   ArrowUpDown,
-  BarChart3,
   Hash,
-  Dumbbell,
-  Scale,
   ChevronDown,
   ChevronRight,
-  Download,
-  Printer,
   ExternalLink,
 } from "lucide-react";
 
@@ -445,7 +438,9 @@ export function FlightManagerPanel({ initialData, eventId }: FlightManagerPanelP
               </label>
               <select
                 value={orderDiscipline}
-                onChange={(e) => setOrderDiscipline(e.target.value as any)}
+                onChange={(e) =>
+                  setOrderDiscipline(e.target.value as "squat" | "bench" | "deadlift")
+                }
                 className="rounded-xl border border-white/20 bg-black/60 px-3 py-2 text-sm font-semibold text-white outline-none focus:border-gym-primary"
               >
                 <option value="squat">Squat</option>

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  getPublicLiveArenaDataAction,
   type PublicLiveArenaData,
   type PublicLifterStageState,
 } from "@/actions/public-live-stream.actions";
@@ -9,10 +8,7 @@ import { calculateBarbellPlates } from "@/lib/plate-calculator";
 import { meetTimerAudio } from "@/lib/meet-timer-audio";
 import {
   Clock,
-  Dumbbell,
   Radio,
-  Scale,
-  ShieldCheck,
   Trophy,
   Volume2,
   VolumeX,
@@ -20,11 +16,8 @@ import {
   X,
   Copy,
   Check,
-  Play,
-  RotateCcw,
   Sparkles,
   AlertOctagon,
-  Flame,
   Home,
   ChevronRight,
 } from "lucide-react";
@@ -53,7 +46,7 @@ export function StreamOverlayLowerThird({
 }: StreamOverlayLowerThirdProps) {
   const [data, setData] = useState<PublicLiveArenaData>(initialData);
   const [currentMode, setCurrentMode] = useState<OverlayDisplayMode>(initialMode);
-  const [currentTheme, setCurrentTheme] = useState<OverlayTheme>(initialTheme);
+  const [currentTheme] = useState<OverlayTheme>(initialTheme);
   const [isSoundEnabled, setIsSoundEnabled] = useState<boolean>(soundDefault);
   const [isControlOpen, setIsControlOpen] = useState<boolean>(showControlDefault);
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
@@ -341,7 +334,7 @@ export function StreamOverlayLowerThird({
   // Simulation broadcast trigger for stream tests
   const triggerSimulatedBroadcast = async (
     type: "referee_decision" | "stage_update" | "timer_event" | "national_record",
-    payloadData: any
+    payloadData: Record<string, unknown>
   ) => {
     try {
       const response = await fetch("/api/live/broadcast", {

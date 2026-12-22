@@ -4,18 +4,15 @@ import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { StateAssociation } from "@/data/federation-states";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
-import { 
-  Building2, 
-  Calendar, 
-  CheckCircle2, 
-  ExternalLink, 
-  Mail, 
-  MapPin, 
-  Phone, 
-  ShieldCheck, 
-  Trophy, 
-  Users, 
-  X 
+import {
+  Calendar,
+  Mail,
+  MapPin,
+  Phone,
+  ShieldCheck,
+  Trophy,
+  Users,
+  X,
 } from "lucide-react";
 
 interface StateDossierModalProps {
