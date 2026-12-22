@@ -1,5 +1,6 @@
 "use server";
 
+import dns from "node:dns/promises";
 import { errorMessage } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
@@ -9,6 +10,7 @@ import {
   computeBrandingDiff,
   isValidHexColor,
   requireSuperAdminSession,
+  validateCustomDomainHost,
   validateTenantSlug,
   withTenantScope,
 } from "@/lib/tenant-context";
@@ -397,6 +399,58 @@ export async function superAdminToggleBrandingApprovalAction(
     };
   } catch (err: unknown) {
     return { success: false, error: errorMessage(err) || "Failed to update branding approval." };
+  }
+}
+
+// 5. Super Admin Action: Inspect CNAME / A DNS Readiness for Custom Domains
+export async function superAdminVerifyDomainDnsAction(rawDomain: string): Promise<{
+  success: boolean;
+  domain?: string;
+  cnameRecords?: string[];
+  aRecords?: string[];
+  vercelCnameConfigured?: boolean;
+  rootDomainConfigured?: boolean;
+  error?: string;
+}> {
+  try {
+    const guard = await requireSuperAdminSession();
+    if (!guard.ok) {
+      return { success: false, error: "Exclusive Super Admin access required." };
+    }
+
+    const hostCheck = validateCustomDomainHost(rawDomain);
+    if (!hostCheck.ok) {
+      return { success: false, error: hostCheck.error };
+    }
+    const domain = hostCheck.domain;
+
+    const withTimeout = <T>(promise: Promise<T>, fallback: T): Promise<T> =>
+      Promise.race([
+        promise.catch(() => fallback),
+        new Promise<T>((resolve) => setTimeout(() => resolve(fallback), 3500)),
+      ]);
+
+    const [cnameRecords, aRecords] = await Promise.all([
+      withTimeout(dns.resolveCname(domain), [] as string[]),
+      withTimeout(dns.resolve4(domain), [] as string[]),
+    ]);
+
+    const vercelCnameConfigured = cnameRecords.some(
+      (c) =>
+        c.toLowerCase().includes("vercel-dns.com") ||
+        c.toLowerCase().includes("vercel.app")
+    );
+
+    return {
+      success: true,
+      domain,
+      cnameRecords,
+      aRecords,
+      vercelCnameConfigured,
+      rootDomainConfigured: Boolean(process.env.NEXT_PUBLIC_ROOT_DOMAIN?.trim()),
+    };
+  } catch (err: unknown) {
+    return { success: false, error: errorMessage(err) || "DNS lookup failed." };
   }
 }
 

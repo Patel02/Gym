@@ -30,8 +30,10 @@ import {
   Dumbbell
 } from "lucide-react";
 import { PageNavigation } from "@/components/ui/PageNavigation";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 
 export default function StrengthCalculatorPage() {
+  const { t } = useLanguage();
   // Unit & Category toggles
   const [unit, setUnit] = useState<"kg" | "lbs">("kg");
   const [gender, setGender] = useState<Gender>("male");
@@ -172,18 +174,17 @@ export default function StrengthCalculatorPage() {
         <div className="text-center max-w-3xl mx-auto mb-10">
           <div className="inline-flex items-center gap-2 rounded-full border border-gym-primary/30 bg-gym-primary/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-gym-primary mb-3 shadow-[0_0_20px_rgba(230,80,27,0.2)]">
             <Calculator className="h-3.5 w-3.5" />
-            <span>Official Goodlift 2026 Engine</span>
+            <span>{t.tools.badge}</span>
           </div>
 
           <h1 className="font-heading text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight text-white">
-            National Strength <br className="hidden sm:inline" />
             <span className="bg-gradient-to-r from-gym-primary via-[#ff7a45] to-gym-primary bg-clip-text text-transparent drop-shadow-[0_0_30px_rgba(230,80,27,0.4)]">
-              Percentile & GL Calculator
+              {t.tools.heading}
             </span>
           </h1>
 
           <p className="mt-3 text-xs sm:text-sm md:text-base text-gray-300 leading-relaxed font-normal">
-            Calculate your official IPF GL Points, DOTS, and Wilks scores. Discover where you rank across India&apos;s strength tiers, analyze your S:B:D biomechanical balance ratios, and generate custom 65%–95% 1RM plate loading workouts.
+            {t.tools.subheading}
           </p>
 
           {/* Quick Preset Selector Buttons */}

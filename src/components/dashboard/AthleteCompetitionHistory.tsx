@@ -12,6 +12,7 @@ import {
 } from "@/actions/certificate.actions";
 import { CompetitionCertificateModal } from "@/components/credentials/CompetitionCertificateModal";
 import { AthleteWarmupLauncherModal } from "@/components/dashboard/AthleteWarmupLauncherModal";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import {
   AlertTriangle,
   ArrowRight,
@@ -24,6 +25,7 @@ import {
   Lightbulb,
   Medal,
   RefreshCw,
+  Share2,
   Sparkles,
   Target,
   Trophy,
@@ -43,6 +45,7 @@ export function AthleteCompetitionHistory({
   initialSummary,
   athleteName = "Athlete",
 }: AthleteCompetitionHistoryProps) {
+  const { t } = useLanguage();
   const [summary, setSummary] = useState<AthleteCompetitionSummary>(initialSummary);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [selectedCompId, setSelectedCompId] = useState<string>(
@@ -53,7 +56,105 @@ export function AthleteCompetitionHistory({
   const [selectedCert, setSelectedCert] = useState<CompetitionCertificatePayload | null>(null);
   const [isCertModalOpen, setIsCertModalOpen] = useState<boolean>(false);
   const [isLoadingCert, setIsLoadingCert] = useState<boolean>(false);
+  const [isExportingCard, setIsExportingCard] = useState<boolean>(false);
   const [isWarmupModalOpen, setIsWarmupModalOpen] = useState<boolean>(false);
+
+  const handleDownloadStoryCard = async (comp: CompetitionHistoryItem) => {
+    setIsExportingCard(true);
+    try {
+      const certsRes = await getAthleteCertificatesAction().catch(() => null);
+      const matched = certsRes?.certificates?.find(
+        (c) => c.meetId === comp.eventId || c.meetId === comp.id
+      ) || certsRes?.certificates?.[0];
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 1080;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      let exportedFromSvg = false;
+      if (matched?.certificateId) {
+        const res = await fetch(`/api/badge/podium?certificateId=${encodeURIComponent(matched.certificateId)}`);
+        if (res.ok) {
+          const svgText = await res.text();
+          const blob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          await new Promise<void>((resolve) => {
+            const img = new window.Image();
+            img.onload = () => {
+              ctx.drawImage(img, 0, 0, 1080, 1080);
+              exportedFromSvg = true;
+              URL.revokeObjectURL(url);
+              resolve();
+            };
+            img.onerror = () => {
+              URL.revokeObjectURL(url);
+              resolve();
+            };
+            img.src = url;
+          });
+        }
+      }
+
+      if (!exportedFromSvg) {
+        ctx.fillStyle = "#080808";
+        ctx.fillRect(0, 0, 1080, 1080);
+        ctx.strokeStyle = "#e6501b";
+        ctx.lineWidth = 10;
+        ctx.strokeRect(32, 32, 1016, 1016);
+        ctx.fillStyle = "#e6501b";
+        ctx.font = "bold 32px Arial, sans-serif";
+        ctx.fillText("OFFICIAL COMPETITION SCORECARD", 80, 130);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 66px Arial, sans-serif";
+        ctx.fillText(athleteName.toUpperCase().slice(0, 22), 80, 250);
+        ctx.fillStyle = "#d4d4d8";
+        ctx.font = "bold 34px Arial, sans-serif";
+        ctx.fillText(comp.eventTitle.slice(0, 42), 80, 320);
+        ctx.fillStyle = "#f59e0b";
+        ctx.font = "900 112px Arial, sans-serif";
+        ctx.fillText(`${comp.total || 0} KG TOTAL`, 80, 520);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 40px monospace";
+        ctx.fillText(
+          `SQ ${comp.bestSquat || 0}  •  BP ${comp.bestBench || 0}  •  DL ${comp.bestDeadlift || 0}`,
+          80,
+          630
+        );
+        ctx.fillStyle = "#10b981";
+        ctx.font = "bold 36px monospace";
+        ctx.fillText(
+          `IPF GL: ${(comp.ipfGlPoints || 0).toFixed(2)}${comp.rank ? `  •  RANK #${comp.rank}` : ""}`,
+          80,
+          720
+        );
+        ctx.fillStyle = "#71717a";
+        ctx.font = "bold 26px monospace";
+        ctx.fillText(`${comp.division} • ${comp.equipment} • ${comp.weightClass}`, 80, 960);
+      }
+
+      const pngBlob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), "image/png")
+      );
+      if (!pngBlob) return;
+
+      const safeTitle = comp.eventTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32);
+      const filename = `${safeTitle || "meet"}-podium-card.png`;
+      const downloadUrl = URL.createObjectURL(pngBlob);
+      const a = document.createElement("a");
+      a.href = downloadUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
+    } catch (err) {
+      console.error("Failed to generate podium story card:", err);
+    } finally {
+      setIsExportingCard(false);
+    }
+  };
 
   const handleOpenCertificate = async (meetId?: string) => {
     setIsLoadingCert(true);
@@ -389,7 +490,7 @@ export function AthleteCompetitionHistory({
               }`}
             >
               <BarChart3 className="h-4 w-4" />
-              <span>Official Attempt Scoreboard</span>
+              <span>{t.dashboard.scoreboardTab}</span>
             </button>
 
             <button
@@ -401,7 +502,7 @@ export function AthleteCompetitionHistory({
               }`}
             >
               <Lightbulb className="h-4 w-4" />
-              <span>Coach & Technical Diagnostic</span>
+              <span>{t.dashboard.diagnosticTab}</span>
               {activeComp.failedCount > 0 && (
                 <span className="rounded-full bg-red-600 px-1.5 py-0.2 text-[9px] font-bold text-white">
                   {activeComp.failedCount} Missed
@@ -416,7 +517,16 @@ export function AthleteCompetitionHistory({
               className="inline-flex items-center gap-2 rounded-xl border border-gym-primary/50 bg-gradient-to-r from-gym-primary/20 via-gym-red/30 to-gym-primary/20 px-4 py-2 text-xs font-bold uppercase tracking-wider text-gym-primary hover:bg-gym-primary hover:text-white transition-all shadow-[0_0_15px_rgba(230,80,27,0.25)] cursor-pointer"
             >
               <Dumbbell className="h-4 w-4 text-gym-primary" />
-              <span>Warm-Up &amp; Plate Planner</span>
+              <span>{t.dashboard.warmupBtn}</span>
+            </button>
+
+            <button
+              onClick={() => handleDownloadStoryCard(activeComp)}
+              disabled={isExportingCard}
+              className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-4 py-2 text-xs font-bold uppercase tracking-wider text-emerald-300 hover:bg-emerald-500 hover:text-black transition-all shadow-[0_0_15px_rgba(16,185,129,0.2)] cursor-pointer disabled:opacity-50"
+            >
+              <Share2 className="h-4 w-4" />
+              <span>{isExportingCard ? "Generating PNG..." : t.dashboard.storyCardBtn}</span>
             </button>
 
             <button
@@ -425,7 +535,7 @@ export function AthleteCompetitionHistory({
               className="inline-flex items-center gap-2 rounded-xl border border-amber-500/50 bg-gradient-to-r from-amber-500/20 via-amber-600/30 to-amber-500/20 px-4 py-2 text-xs font-bold uppercase tracking-wider text-amber-300 hover:bg-amber-500 hover:text-black transition-all shadow-[0_0_15px_rgba(245,158,11,0.25)] cursor-pointer disabled:opacity-50"
             >
               <Award className="h-4 w-4 text-amber-400" />
-              <span>{isLoadingCert ? "Loading Certificate..." : "Official Certificate"}</span>
+              <span>{isLoadingCert ? "Loading Certificate..." : t.dashboard.certBtn}</span>
             </button>
           </div>
         </div>

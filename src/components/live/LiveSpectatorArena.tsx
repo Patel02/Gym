@@ -39,12 +39,14 @@ import {
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageNavigation } from "@/components/ui/PageNavigation";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 
 interface LiveSpectatorArenaProps {
   initialData: PublicLiveArenaData;
 }
 
 export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
+  const { t } = useLanguage();
   const [data, setData] = useState<PublicLiveArenaData>(initialData);
   const [selectedMeetId, setSelectedMeetId] = useState<string>(initialData.selectedMeetId);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -300,7 +302,7 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
                   <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
                 </span>
-                ● LIVE MATCH DAY BROADCAST
+                ● {t.live.badge}
               </div>
 
               {/* ⚡ SSE Connection Status Badge */}
@@ -337,7 +339,7 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
             </div>
 
             <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-white sm:text-4xl">
-              Match Day <span className="text-gym-primary">Live Arena</span>
+              <span className="text-gym-primary">{t.live.heading}</span>
             </h1>
             <p className="text-sm font-medium text-gray-400">
               Watch real-time platform attempts, official IPF 3-light referee jury consensus & live championship standings.
