@@ -2,20 +2,17 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { 
-  MapPin, 
-  Calendar, 
-  Clock, 
-  ShieldAlert, 
-  CheckCircle2, 
-  AlertOctagon, 
-  Send, 
-  Printer, 
-  Building2, 
-  Home, 
+import {
+  MapPin,
+  Clock,
+  CheckCircle2,
+  AlertOctagon,
+  Send,
+  Printer,
+  Building2,
+  Home,
   PhoneCall,
-  Sparkles,
-  FileText
+  FileText,
 } from "lucide-react";
 import { submitWhereaboutsFilingAction } from "@/actions/doping-control.actions";
 import AdamsWhereaboutsDossierModal, { WhereaboutsDossierData } from "./AdamsWhereaboutsDossierModal";
@@ -75,12 +72,6 @@ export default function AthleteWhereaboutsSimulator() {
       console.error(err);
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const handlePrint = () => {
-    if (typeof window !== "undefined") {
-      window.print();
     }
   };
 

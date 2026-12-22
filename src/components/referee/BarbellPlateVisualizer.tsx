@@ -1,8 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { calculateBarbellPlates, type LoadedPlateItem, type PlateDenomination } from "@/lib/plate-calculator";
-import { Dumbbell, CheckCircle2, ShieldCheck, Scale, AlertCircle, Plus, Minus } from "lucide-react";
+import {
+  calculateBarbellPlates,
+} from "@/lib/plate-calculator";
+import {
+  Dumbbell,
+  CheckCircle2,
+  ShieldCheck,
+} from "lucide-react";
 
 interface BarbellPlateVisualizerProps {
   declaredWeight: number;

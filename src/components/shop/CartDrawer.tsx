@@ -9,11 +9,8 @@ import {
   Plus,
   Minus,
   Trash2,
-  ShieldCheck,
   Truck,
   Sparkles,
-  ArrowRight,
-  Check,
 } from "lucide-react";
 
 interface CartDrawerProps {
@@ -31,11 +28,10 @@ export function CartDrawer({
   cart,
   onUpdateQuantity,
   onRemoveItem,
-  onClearCart,
 }: CartDrawerProps) {
   const [isMember, setIsMember] = useState<boolean>(true);
   const [customerName, setCustomerName] = useState<string>("Patel Rakesh");
-  const [customerPhone, setCustomerPhone] = useState<string>("9876543210");
+  const [customerPhone] = useState<string>("9876543210");
   const [customerAddress, setCustomerAddress] = useState<string>("B-402, Shivam Heights, Ahmedabad, Gujarat");
 
   // Subtotal Calculation

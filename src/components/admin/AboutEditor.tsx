@@ -2,27 +2,18 @@
 
 import { errorMessage as getErrorMessage } from "@/lib/utils";
 import { useState } from "react";
-import { 
-  Award, 
-  Building2, 
-  Calendar, 
-  Check, 
-  Clock, 
-  Globe2, 
-  Landmark, 
-  Layers, 
-  Loader2, 
-  Mail, 
-  MapPin, 
-  Phone, 
-  Plus, 
-  RotateCcw, 
-  Save, 
-  ShieldCheck, 
-  Sparkles, 
-  Trash2, 
-  Trophy, 
-  Zap 
+import {
+  Building2,
+  Calendar,
+  Check,
+  Loader2,
+  Plus,
+  RotateCcw,
+  Save,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Trophy,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -81,7 +72,10 @@ export default function AboutEditor({ initialData }: { initialData: AboutData })
     }));
   };
 
-  const handleMissionChange = (field: keyof AboutData["mission"], value: any) => {
+  const handleMissionChange = (
+    field: keyof AboutData["mission"],
+    value: AboutData["mission"][keyof AboutData["mission"]]
+  ) => {
     setData((prev) => ({
       ...prev,
       mission: { ...prev.mission, [field]: value }
@@ -261,7 +255,7 @@ export default function AboutEditor({ initialData }: { initialData: AboutData })
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => setActiveTab(tab.id as "hero" | "mission" | "timeline" | "honors" | "governance")}
               className={`flex items-center gap-2.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
                 isActive
                   ? "bg-gym-primary text-white shadow-[0_0_15px_rgba(230,80,27,0.35)]"

@@ -2,22 +2,13 @@
 
 import { useHydrated } from "@/lib/use-hydrated";
 import { getSiteUrl } from "@/lib/site";
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { refereeAudio } from "@/lib/referee-audio";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
-import { 
-  Award, 
-  CheckCircle2, 
-  XCircle, 
-  RotateCcw, 
-  Printer, 
-  Share2, 
-  ShieldCheck, 
-  User, 
-  Calendar, 
-  Sparkles,
-  ExternalLink
+import {
+  Award,
+  RotateCcw,
 } from "lucide-react";
 
 import { createPortal } from "react-dom";
@@ -41,9 +32,6 @@ export default function RefereeScorecardModal({
   onRetakeExam,
 }: RefereeScorecardModalProps) {
   const mounted = useHydrated();
-  const [examDate] = useState(() =>
-    new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" }),
-  );
 
   const correctCount = results.filter((r) => r.isCorrect).length;
   const scorePercent = Math.round((correctCount / totalCases) * 100);
@@ -64,12 +52,6 @@ export default function RefereeScorecardModal({
       `${getSiteUrl()}/rules/referee-exam`
     );
     window.open(`https://wa.me/?text=${text}`, "_blank");
-  };
-
-  const handlePrint = () => {
-    if (typeof window !== "undefined") {
-      window.print();
-    }
   };
 
   if (!mounted) return null;

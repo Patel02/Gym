@@ -6,17 +6,11 @@ import {
   Volume2,
   VolumeX,
   Mic,
-  ShieldCheck,
-  AlertTriangle,
-  Sparkles,
   CheckCircle2,
   XCircle,
-  HelpCircle,
-  Dumbbell,
   Send,
   RotateCcw,
   Keyboard,
-  Radio,
 } from "lucide-react";
 
 export type RefereeColor = "WHITE" | "RED";
@@ -628,7 +622,7 @@ export function RefereeJurySwitchboard({
                 key={c.id}
                 type="button"
                 onClick={() => {
-                  setSelectedCard(c.id as any);
+                  setSelectedCard(c.id as InfractionCard);
                   setInfractionReason(c.desc);
                 }}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex flex-col items-start ${

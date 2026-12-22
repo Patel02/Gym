@@ -9,13 +9,9 @@ import {
   AlertCircle,
   CheckCircle2,
   ChevronRight,
-  Shield,
-  CreditCard,
   FileText,
-  AlertTriangle,
   Sparkles,
   ExternalLink,
-  Share2,
 } from "lucide-react";
 
 export type MatchLifecycleStage =

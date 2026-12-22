@@ -2,20 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { 
-  ShieldCheck, 
-  Search, 
-  QrCode, 
-  Award, 
-  IdCard, 
-  GraduationCap, 
-  FlaskConical, 
+import {
+  Search,
+  Award,
+  IdCard,
+  GraduationCap,
+  FlaskConical,
   ArrowRight,
-  Sparkles,
-  CheckCircle2,
-  Lock
 } from "lucide-react";
-import Link from "next/link";
 
 export function PublicVerifySearch() {
   const router = useRouter();

@@ -1,24 +1,20 @@
 "use client";
 
 import { useHydrated } from "@/lib/use-hydrated";
-import React, { useState, useEffect } from "react";
+import React, {
+  useState,
+} from "react";
 import Image from "next/image";
 import { createPortal } from "react-dom";
 import {
-  CreditCard,
   Shield,
   ShieldCheck,
-  ShieldAlert,
-  Award,
   Check,
   RotateCw,
   Scissors,
   X,
   Printer,
-  Calendar,
-  Layers,
   MapPin,
-  Sparkles,
 } from "lucide-react";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import type { RefereePassPayload } from "@/actions/referee-management.actions";
@@ -280,9 +276,12 @@ export function RefereeCredentialPassModal({
 
                 {/* QR Code */}
                 <div className="flex flex-col items-center bg-white p-1.5 rounded-xl border border-white/20 shadow-lg shrink-0">
-                  <img
+                  <Image
                     src={pass.qrDataUrl}
                     alt="Scan QR"
+                    width={72}
+                    height={72}
+                    unoptimized
                     className="h-16 w-16 sm:h-18 sm:w-18 object-contain"
                   />
                   <span className="text-[7px] font-black uppercase tracking-widest text-black mt-0.5">
@@ -536,7 +535,14 @@ export function RefereeCredentialPassModal({
                 </div>
 
                 <div className="bg-white p-1 rounded-md border border-zinc-400 shrink-0 text-center">
-                  <img src={pass.qrDataUrl} alt="QR" className="h-12 w-12 object-contain" />
+                  <Image
+                    src={pass.qrDataUrl}
+                    alt="QR"
+                    width={48}
+                    height={48}
+                    unoptimized
+                    className="h-12 w-12 object-contain"
+                  />
                   <span className="text-[5px] font-black uppercase tracking-widest text-black block mt-0.5">
                     VERIFY JURY
                   </span>

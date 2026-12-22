@@ -4,22 +4,14 @@ import React, { useState, useMemo } from "react";
 import { STATE_ASSOCIATIONS, StateAssociation, StateZone } from "@/data/federation-states";
 import StateDossierModal from "./StateDossierModal";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
-import { 
-  Building2, 
-  Calendar, 
-  ChevronRight, 
-  Dumbbell, 
-  FileText, 
-  Landmark, 
-  Mail, 
-  MapPin, 
-  Phone, 
-  Search, 
-  ShieldCheck, 
-  Sparkles, 
-  Trophy, 
-  Users, 
-  X 
+import {
+  Dumbbell,
+  FileText,
+  Landmark,
+  Search,
+  ShieldCheck,
+  Trophy,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 

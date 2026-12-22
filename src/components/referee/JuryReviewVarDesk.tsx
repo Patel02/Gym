@@ -7,12 +7,7 @@ import {
   ShieldAlert,
   RotateCcw,
   CheckCircle2,
-  XCircle,
-  AlertTriangle,
-  Send,
   X,
-  FileCheck,
-  Award,
 } from "lucide-react";
 
 export interface RecentAttemptDecision {

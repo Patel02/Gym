@@ -1,27 +1,21 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
+import Image from "next/image";
 import {
   Scale,
   Dice5,
   ShieldCheck,
   CheckCircle2,
   AlertTriangle,
-  FileText,
   Printer,
   Search,
   Lock,
   Copy,
   Check,
-  RotateCw,
-  Sparkles,
   Layers,
-  ChevronDown,
-  Info,
   Camera,
   Scan,
-  UserCheck,
-  Eye,
 } from "lucide-react";
 import { submitWeighIn, runCryptographicLotDrawAction } from "@/actions/weighin.actions";
 import { classifyIpfWeightClass, ClassificationResult } from "@/lib/ipf-weight-classes";
@@ -58,7 +52,6 @@ interface AutomatedWeighInManagerProps {
 
 export function AutomatedWeighInManager({
   eventId,
-  eventTitle,
   initialAthletes,
 }: AutomatedWeighInManagerProps) {
   const [athletes, setAthletes] = useState<WeighInAthleteItem[]>(initialAthletes);
@@ -69,7 +62,6 @@ export function AutomatedWeighInManager({
   const [isDrawing, startDrawTransition] = useTransition();
   const [drawResult, setDrawResult] = useState<CryptographicDrawResult | null>(null);
   const [copiedHash, setCopiedHash] = useState(false);
-  const [drawSuccessMessage, setDrawSuccessMessage] = useState<string | null>(null);
 
   // Biometric Check-In Modal Target
   const [biometricTarget, setBiometricTarget] = useState<WeighInAthleteItem | null>(null);
@@ -113,7 +105,21 @@ export function AutomatedWeighInManager({
       }
     >
   >(() => {
-    const initial: Record<string, any> = {};
+    const initial: Record<
+      string,
+      {
+        bodyweight: string;
+        lotNumber: string;
+        openingSquat: string;
+        openingBench: string;
+        openingDeadlift: string;
+        rackHeightSquat: string;
+        rackHeightBench: string;
+        isSaving: boolean;
+        saveSuccess: boolean;
+        errorMessage: string | null;
+      }
+    > = {};
     for (const a of initialAthletes) {
       initial[a.id] = {
         bodyweight: a.bodyweight ? a.bodyweight.toString() : "",
@@ -149,9 +155,6 @@ export function AutomatedWeighInManager({
       const res = await runCryptographicLotDrawAction(eventId);
       if (res.success && res.result) {
         setDrawResult(res.result);
-        setDrawSuccessMessage(
-          `Provably Fair Cryptographic Lot Draw Completed for ${res.result.totalAthletes} athletes!`
-        );
 
         // Update local athletes with assigned lots
         const lotMap = new Map(res.result.assignments.map((a) => [a.registrationId, a.lotNumber]));
@@ -172,8 +175,6 @@ export function AutomatedWeighInManager({
           }
           return updated;
         });
-
-        setTimeout(() => setDrawSuccessMessage(null), 5000);
       } else {
         alert(res.error || "Failed to execute lot draw.");
       }
@@ -533,9 +534,12 @@ export function AutomatedWeighInManager({
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           {athlete.photoUrl ? (
-                            <img
+                            <Image
                               src={athlete.photoUrl}
                               alt={athlete.name}
+                              width={32}
+                              height={32}
+                              unoptimized
                               className="h-8 w-8 rounded-xl object-cover border border-cyan-500/30 shrink-0"
                             />
                           ) : (

@@ -1,7 +1,15 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Award, CheckCircle2, ChevronRight, FileText, Globe2, Landmark, Medal, ShieldCheck, Trophy, Zap } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronRight,
+  FileText,
+  Globe2,
+  Landmark,
+  ShieldCheck,
+  Zap,
+} from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 

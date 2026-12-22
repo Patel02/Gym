@@ -1,22 +1,17 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { RefereeCase } from "@/data/referee-exam-cases";
 import { refereeAudio } from "@/lib/referee-audio";
-import { 
-  CheckCircle2, 
-  XCircle, 
-  Volume2, 
-  VolumeX, 
-  Timer, 
-  HelpCircle, 
-  Award, 
+import {
+  CheckCircle2,
+  XCircle,
+  Volume2,
+  VolumeX,
+  Timer,
   ArrowRight,
   BookOpen,
-  Info,
-  Sparkles,
-  RotateCcw
 } from "lucide-react";
 
 interface RefereeConsoleProps {
@@ -35,7 +30,6 @@ interface RefereeConsoleProps {
 
 export default function RefereeConsoleSimulator({
   scenario,
-  currentIndex,
   totalCases,
   onDecisionSubmit,
   onNextCase,
@@ -85,7 +79,7 @@ export default function RefereeConsoleSimulator({
   };
 
   // Decision Countdown Timer
-  const handleTimeout = () => {
+  const handleTimeout = useCallback(() => {
     refereeAudio.playTimeoutHorn();
     setUserDecision("TIMEOUT");
     setSubmitted(true);
@@ -96,7 +90,7 @@ export default function RefereeConsoleSimulator({
       userCard: "NONE",
       isCorrect: false,
     });
-  };
+  }, [onDecisionSubmit, scenario.id]);
 
   useEffect(() => {
     if (!timerActive || submitted || timerMode === "untimed") return;
@@ -119,7 +113,7 @@ export default function RefereeConsoleSimulator({
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [timerActive, submitted, timerMode]);
+  }, [timerActive, submitted, timerMode, handleTimeout]);
 
   // Handle Timeout (Referees who hesitate get timed out)
 

@@ -32,9 +32,22 @@ function isNotPast(e: { startDate?: string; dates?: string }): boolean {
   return !start || start.getTime() >= Date.now() - 86_400_000;
 }
 
+export interface RawEventItem {
+  id: string | number;
+  title: string;
+  dates?: string;
+  startDate?: string;
+  venue?: string | null;
+  location?: string | null;
+  city?: string | null;
+  status?: string | null;
+  daysLeft?: number;
+  isFeaturedOnHome?: boolean;
+}
+
 interface EventsProps {
-  initialEvents?: any[];
-  initialAnnouncements?: any[];
+  initialEvents?: RawEventItem[];
+  initialAnnouncements?: UiAnnouncementItem[];
 }
 
 export default function Events({ initialEvents, initialAnnouncements }: EventsProps) {

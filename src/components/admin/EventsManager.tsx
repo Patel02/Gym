@@ -3,28 +3,26 @@
 import { errorMessage as getErrorMessage } from "@/lib/utils";
 import { formatMeetDates, parseMeetStartDate, withComputedDaysLeft } from "@/lib/meet-dates";
 import { useState } from "react";
-import { 
-  Trophy, 
-  Calendar, 
-  MapPin, 
-  Plus, 
-  Trash2, 
-  Edit3, 
-  Save, 
-  RotateCcw, 
-  Loader2, 
-  FileText, 
-  AlertTriangle, 
-  Clock, 
+import {
+  Trophy,
+  Calendar,
+  MapPin,
+  Plus,
+  Trash2,
+  Edit3,
+  Save,
+  RotateCcw,
+  Loader2,
+  FileText,
+  AlertTriangle,
+  Clock,
   X,
   CheckCircle2,
   ExternalLink,
   ShieldAlert,
   Upload,
-  Copy,
-  Check,
   Sparkles,
-  FileCheck
+  FileCheck,
 } from "lucide-react";
 import Link from "next/link";
 import { saveFederationEventsAction } from "@/actions/events.actions";
@@ -155,7 +153,6 @@ export default function EventsManager({
     viewUrl: string;
     fileUrl?: string;
   } | null>(null);
-  const [copiedLink, setCopiedLink] = useState(false);
 
   // Central Persistence Function: immediately syncs state and writes to backend
   const persistEvents = async (
@@ -437,7 +434,6 @@ export default function EventsManager({
   });
 
   const completedCount = events.filter((e) => e.status === "COMPLETED").length;
-  const activeCount = events.filter((e) => e.status !== "COMPLETED").length;
 
   return (
     <div className="space-y-8 relative">

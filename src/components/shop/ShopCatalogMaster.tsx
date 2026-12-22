@@ -4,7 +4,6 @@ import React, { useState, useMemo, useSyncExternalStore } from "react";
 import {
   SHOP_PRODUCTS,
   ShopProduct,
-  ProductCategory,
   CartItem,
 } from "@/data/shop-products";
 import { ProductCard } from "./ProductCard";
@@ -14,13 +13,11 @@ import { SizingGuideModal } from "./SizingGuideModal";
 import {
   ShoppingBag,
   Search,
-  Filter,
   ShieldCheck,
   Sparkles,
   Truck,
   CheckCircle2,
   Ruler,
-  SlidersHorizontal,
   Flame,
 } from "lucide-react";
 
@@ -274,7 +271,9 @@ export function ShopCatalogMaster() {
             {/* Sort Dropdown */}
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
+              onChange={(e) =>
+                setSortBy(e.target.value as "FEATURED" | "PRICE_ASC" | "PRICE_DESC")
+              }
               className="bg-black/60 border border-white/15 rounded-xl px-3 py-1.5 text-xs font-bold text-zinc-300 focus:outline-none focus:border-gym-primary cursor-pointer"
             >
               <option value="FEATURED">Featured First</option>

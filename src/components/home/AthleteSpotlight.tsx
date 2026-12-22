@@ -8,14 +8,9 @@ import {
   Trophy,
   Medal,
   Award,
-  Flame,
   ShieldCheck,
-  TrendingUp,
   ArrowRight,
-  ExternalLink,
-  Star,
   Zap,
-  CheckCircle2,
   Users,
   ChevronRight,
   Sparkles,
@@ -51,9 +46,11 @@ type CategoryFilter = "ALL" | "MEN_OPEN" | "WOMEN_OPEN" | "JUNIOR" | "MASTERS";
 
 export function AthleteSpotlight({ initialAthletes }: AthleteSpotlightProps) {
   // Real lifters only: no placeholder champions.
-  const athletes = initialAthletes && initialAthletes.length > 0 ? initialAthletes : [];
+  const athletes = useMemo(
+    () => (initialAthletes && initialAthletes.length > 0 ? initialAthletes : []),
+    [initialAthletes]
+  );
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("ALL");
-  const [selectedAthlete, setSelectedAthlete] = useState<SpotlightAthlete>(athletes[0]);
 
   const filteredAthletes = useMemo(() => {
     if (activeCategory === "ALL") return athletes;
@@ -115,8 +112,6 @@ export function AthleteSpotlight({ initialAthletes }: AthleteSpotlightProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <AnimatePresence mode="popLayout">
             {filteredAthletes.map((athlete, index) => {
-              const maxSbd = Math.max(athlete.squat, athlete.bench, athlete.deadlift);
-
               return (
                 <motion.div
                   key={athlete.id}

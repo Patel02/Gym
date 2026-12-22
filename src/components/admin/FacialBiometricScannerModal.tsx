@@ -2,24 +2,19 @@
 
 import { errorMessage as getErrorMessage } from "@/lib/utils";
 import React, { useState, useRef, useEffect, useTransition } from "react";
+import Image from "next/image";
 import {
   Camera,
-  ShieldCheck,
   AlertTriangle,
   CheckCircle2,
   X,
   RotateCw,
-  Sparkles,
   Lock,
   UserCheck,
   UserX,
   Scan,
   Check,
   Copy,
-  Eye,
-  Activity,
-  Flame,
-  Award,
 } from "lucide-react";
 import {
   verifyAthleteBiometricsAction,
@@ -60,9 +55,7 @@ export default function FacialBiometricScannerModal({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const [stream, setStream] = useState<MediaStream | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
-  const [isCameraActive, setIsCameraActive] = useState<boolean>(false);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
 
   const [isPending, startTransition] = useTransition();
@@ -73,7 +66,9 @@ export default function FacialBiometricScannerModal({
   // Play audio chime for biometric confirmation
   const playAudioChime = (type: "success" | "alert") => {
     try {
-      const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioContext =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof window.AudioContext }).webkitAudioContext;
       if (!AudioContext) return;
       const ctx = new AudioContext();
       const osc = ctx.createOscillator();
@@ -121,17 +116,16 @@ export default function FacialBiometricScannerModal({
         });
 
         activeStream = mediaStream;
-        setStream(mediaStream);
-        setIsCameraActive(true);
 
         if (videoRef.current) {
           videoRef.current.srcObject = mediaStream;
           videoRef.current.play();
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
+        const errName = err && typeof err === "object" && "name" in err ? String(err.name) : "";
         console.warn("Camera start error, offering fallback upload / simulation:", err);
         setCameraError(
-          err.name === "NotAllowedError"
+          errName === "NotAllowedError"
             ? "Camera permission denied. Please allow camera access in browser permissions."
             : "No physical camera detected. You can upload an identity snapshot or run test matching."
         );
@@ -309,9 +303,12 @@ export default function FacialBiometricScannerModal({
 
             <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-zinc-950 border border-white/10 flex items-center justify-center">
               {athlete.photoUrl ? (
-                <img
+                <Image
                   src={athlete.photoUrl}
                   alt={athlete.name}
+                  width={320}
+                  height={320}
+                  unoptimized
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -365,9 +362,12 @@ export default function FacialBiometricScannerModal({
 
               {/* Captured Photo Preview */}
               {capturedImage && (
-                <img
+                <Image
                   src={capturedImage}
                   alt="Live Capture"
+                  width={320}
+                  height={320}
+                  unoptimized
                   className="h-full w-full object-cover"
                 />
               )}

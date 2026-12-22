@@ -4,26 +4,15 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Activity, 
-  ArrowLeft, 
-  ArrowRight, 
-  Award, 
-  Check, 
-  CheckCircle2, 
-  ChevronDown, 
-  ChevronRight, 
-  Dumbbell, 
-  HeartHandshake, 
-  HelpCircle, 
-  MessageCircle, 
-  Phone, 
-  ShieldCheck, 
-  Sparkles, 
-  Target, 
-  UserCheck, 
-  Users, 
-  Zap 
+import {
+  ArrowLeft,
+  Award,
+  Check,
+  ChevronDown,
+  Dumbbell,
+  ShieldCheck,
+  Sparkles,
+  Target,
 } from "lucide-react";
 import { ProgramDetail } from "@/data/coaching-programs";
 import CoachingPlans from "@/components/home/CoachingPlans";

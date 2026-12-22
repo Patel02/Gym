@@ -1,14 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { motion } from "framer-motion";
-import { 
-  Briefcase, 
-  ChevronRight, 
-  CheckCircle2, 
-  Clock, 
-  Sparkles,
-  ArrowRight
+import {
+  Briefcase,
+  CheckCircle2,
+  Clock,
 } from "lucide-react";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import { PageNavigation } from "@/components/ui/PageNavigation";

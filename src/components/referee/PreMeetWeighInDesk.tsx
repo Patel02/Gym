@@ -5,14 +5,11 @@ import React, { useState } from "react";
 import { type LiveScoringResultDto, certifyAthleteWeighInAction } from "@/actions/scoring.actions";
 import {
   Scale,
-  ShieldCheck,
   CheckCircle2,
   AlertTriangle,
   FileCheck,
   Sliders,
-  Sparkles,
   ClipboardList,
-  Loader2,
 } from "lucide-react";
 import { classifyIpfWeightClass } from "@/lib/ipf-weight-classes";
 
@@ -172,7 +169,7 @@ export function PreMeetWeighInDesk({ athlete, onUpdateBodyweight }: PreMeetWeigh
                 if (isNaN(parsedBw) || parsedBw <= 0) return null;
                 const result = classifyIpfWeightClass(
                   parsedBw,
-                  (athlete.user?.profile?.gender as any) || "MALE",
+                  (athlete.user?.profile?.gender as "MALE" | "FEMALE") || "MALE",
                   athlete.user?.profile?.weightClass
                 );
                 return (
@@ -325,7 +322,8 @@ export function PreMeetWeighInDesk({ athlete, onUpdateBodyweight }: PreMeetWeigh
       <button
         type="button"
         onClick={handleCertify}
-        className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-gym-primary via-amber-600 to-gym-primary bg-[length:200%] hover:bg-right text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-xl shadow-gym-primary/20 transition-all cursor-pointer"
+        disabled={isSaving}
+        className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-gym-primary via-amber-600 to-gym-primary bg-[length:200%] hover:bg-right text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-xl shadow-gym-primary/20 transition-all cursor-pointer disabled:opacity-60"
       >
         <FileCheck className="h-4 w-4" />
         <span>Certify Official Weigh-In &amp; Lock Platform Eligibility</span>

@@ -7,8 +7,6 @@ import {
   Copy,
   Check,
   Wand2,
-  FileText,
-  ShieldAlert,
   ArrowRight,
 } from "lucide-react";
 

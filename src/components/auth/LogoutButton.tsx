@@ -2,6 +2,7 @@
 
 import { LogOut } from "lucide-react";
 import { signOut } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
 interface LogoutButtonProps {
   className?: string;
@@ -9,13 +10,14 @@ interface LogoutButtonProps {
 }
 
 export function LogoutButton({ className, variant = "default" }: LogoutButtonProps) {
+  const router = useRouter();
   const handleSignOut = async () => {
     try {
       localStorage.removeItem("federation_has_joined");
       sessionStorage.clear();
       await signOut({ callbackUrl: "/login" });
     } catch {
-      window.location.href = "/login";
+      router.push("/login");
     }
   };
 

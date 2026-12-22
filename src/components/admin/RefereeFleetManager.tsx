@@ -1,31 +1,19 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
-import Image from "next/image";
 import {
-  ShieldCheck,
   Shield,
-  ShieldAlert,
   UserPlus,
-  Users,
   Search,
   Check,
   Copy,
   Calendar,
-  Layers,
-  Award,
-  ExternalLink,
-  Plus,
-  Trash2,
   X,
   CreditCard,
-  Building2,
   MapPin,
-  Clock,
   Sparkles,
   CheckCircle2,
   AlertTriangle,
-  RotateCw,
   Phone,
   Edit3,
 } from "lucide-react";
@@ -46,19 +34,51 @@ import {
 } from "@/lib/referee-constants";
 import { RefereeCredentialPassModal } from "@/components/credentials/RefereeCredentialPassModal";
 
+interface RefereeAssignmentRow {
+  id: string;
+  platformName?: string | null;
+  role: OfficialRoleType | string;
+  shiftDate?: Date | string | null;
+  flightGroup?: string | null;
+  event?: { title?: string | null } | null;
+}
+
+interface RefereeFleetRow {
+  id: string;
+  name: string | null;
+  email: string | null;
+  phone?: string | null;
+  profile?: { phoneNumber?: string | null } | null;
+  refereeProfile?: {
+    id: string;
+    licenseNumber?: string;
+    category: RefereeCategoryType | string;
+    stateAffiliation?: string | null;
+    licenseValidUntil?: Date | string | null;
+    totalMeetsJudged?: number;
+    isActive?: boolean;
+    assignments?: RefereeAssignmentRow[];
+  } | null;
+}
+
+interface AvailableMeetOption {
+  id: string;
+  title: string;
+  location?: string | null;
+}
+
 interface RefereeFleetManagerProps {
-  initialReferees: any[];
-  availableMeets: any[];
+  initialReferees: RefereeFleetRow[];
+  availableMeets: AvailableMeetOption[];
   currentRole?: string;
 }
 
 export default function RefereeFleetManager({
   initialReferees,
   availableMeets,
-  currentRole = "ADMIN",
 }: RefereeFleetManagerProps) {
-  const [referees, setReferees] = useState(initialReferees || []);
-  const [meets] = useState(availableMeets || []);
+  const [referees, setReferees] = useState<RefereeFleetRow[]>(initialReferees || []);
+  const [meets] = useState<AvailableMeetOption[]>(availableMeets || []);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
@@ -71,8 +91,8 @@ export default function RefereeFleetManager({
 
   // Modals state
   const [showRecruitModal, setShowRecruitModal] = useState(false);
-  const [assigningReferee, setAssigningReferee] = useState<any | null>(null);
-  const [editingReferee, setEditingReferee] = useState<any | null>(null);
+  const [assigningReferee, setAssigningReferee] = useState<RefereeFleetRow | null>(null);
+  const [editingReferee, setEditingReferee] = useState<RefereeFleetRow | null>(null);
   const [selectedPass, setSelectedPass] = useState<RefereePassPayload | null>(null);
   const [copiedLicense, setCopiedLicense] = useState<string | null>(null);
 
@@ -144,11 +164,11 @@ export default function RefereeFleetManager({
     });
   };
 
-  const openEditRefereeModal = (ref: any) => {
+  const openEditRefereeModal = (ref: RefereeFleetRow) => {
     setEditingReferee(ref);
     setEditName(ref.name || "");
     setEditPhone(ref.phone || ref.profile?.phoneNumber || "");
-    setEditCategory(ref.refereeProfile?.category || "NATIONAL_CAT_2");
+    setEditCategory((ref.refereeProfile?.category as RefereeCategoryType) || "NATIONAL_CAT_2");
     setEditState(ref.refereeProfile?.stateAffiliation || "Gujarat");
     setEditExtendYears(0);
   };
@@ -159,7 +179,7 @@ export default function RefereeFleetManager({
 
     startTransition(async () => {
       const res = await updateRefereeLicenseAction({
-        refereeProfileId: editingReferee.refereeProfile.id,
+        refereeProfileId: editingReferee.refereeProfile!.id,
         name: editName,
         phone: editPhone,
         category: editCategory,
@@ -176,11 +196,13 @@ export default function RefereeFleetManager({
                   ...r,
                   name: editName,
                   phone: editPhone.trim() || null,
-                  refereeProfile: {
-                    ...r.refereeProfile,
-                    category: editCategory,
-                    stateAffiliation: editState,
-                  },
+                  refereeProfile: r.refereeProfile
+                    ? {
+                        ...r.refereeProfile,
+                        category: editCategory,
+                        stateAffiliation: editState,
+                      }
+                    : null,
                 }
               : r
           )
@@ -194,11 +216,12 @@ export default function RefereeFleetManager({
 
   const handleAssignSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assigningReferee) return;
+    const targetProfileId = assigningReferee?.refereeProfile?.id;
+    if (!targetProfileId) return;
 
     startTransition(async () => {
       const res = await assignRefereeToMeetAction({
-        refereeProfileId: assigningReferee.refereeProfile.id,
+        refereeProfileId: targetProfileId,
         eventId: assignEventId,
         platformName: assignPlatform,
         role: assignRole,
@@ -210,7 +233,7 @@ export default function RefereeFleetManager({
         showToast("success", res.message || "Referee assigned successfully!");
         setReferees((prev) =>
           prev.map((r) => {
-            if (r.refereeProfile?.id === assigningReferee.refereeProfile.id) {
+            if (r.refereeProfile?.id === targetProfileId) {
               const matchedEvent = meets.find((m) => m.id === assignEventId);
               const newAsg = {
                 ...res.assignment,
@@ -247,8 +270,8 @@ export default function RefereeFleetManager({
                 ...r,
                 refereeProfile: {
                   ...r.refereeProfile,
-                  assignments: r.refereeProfile.assignments.filter(
-                    (a: any) => a.id !== assignmentId
+                  assignments: (r.refereeProfile.assignments || []).filter(
+                    (a) => a.id !== assignmentId
                   ),
                 },
               };
@@ -522,9 +545,9 @@ export default function RefereeFleetManager({
                               <span className="font-mono text-[10px] text-purple-300 font-bold bg-purple-500/10 border border-purple-500/20 px-1.5 py-0.2 rounded">
                                 {prof?.licenseNumber || "UNLICENSED"}
                               </span>
-                              {prof && (
+                              {prof?.licenseNumber && (
                                 <button
-                                  onClick={() => handleCopy(prof.licenseNumber)}
+                                  onClick={() => handleCopy(prof.licenseNumber!)}
                                   className="text-zinc-500 hover:text-white transition-colors cursor-pointer"
                                   title="Copy license code"
                                 >
@@ -595,7 +618,7 @@ export default function RefereeFleetManager({
                       <td className="py-3.5 px-4">
                         {assignments.length > 0 ? (
                           <div className="space-y-1">
-                            {assignments.map((asg: any) => (
+                            {assignments.map((asg) => (
                               <div
                                 key={asg.id}
                                 className="group/asg flex items-center justify-between gap-1.5 rounded-lg border border-purple-500/20 bg-purple-500/10 px-2 py-1 text-[10px]"

@@ -5,23 +5,21 @@ import type { AthleteIdCardPayload } from "@/actions/certificate.actions";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import {
   Award,
-  Calendar,
   Check,
   CreditCard,
   Download,
-  MapPin,
   Printer,
   QrCode,
   RotateCw,
   Scissors,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
-  User,
   X,
 } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import {
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { DEFAULT_CLUB_LOGO, resolveBrandingLogo } from "@/lib/branding-logo";
 
@@ -293,9 +291,12 @@ export function AthleteIdCardModal({
 
                 {/* Vector QR Code */}
                 <div className="flex flex-col items-center bg-white p-1.5 rounded-xl border border-white/20 shadow-lg shrink-0">
-                  <img
+                  <Image
                     src={idCard.qrDataUrl}
                     alt="Scan ID QR"
+                    width={72}
+                    height={72}
+                    unoptimized
                     className="h-16 w-16 sm:h-18 sm:w-18 object-contain"
                   />
                   <span className="text-[7px] font-black uppercase tracking-widest text-black mt-0.5">
@@ -601,7 +602,14 @@ export function AthleteIdCardModal({
 
                 {/* QR Code */}
                 <div className="bg-white p-1 rounded-md border border-zinc-400 shrink-0 text-center">
-                  <img src={idCard.qrDataUrl} alt="QR" className="h-12 w-12 object-contain" />
+                  <Image
+                    src={idCard.qrDataUrl}
+                    alt="QR"
+                    width={48}
+                    height={48}
+                    unoptimized
+                    className="h-12 w-12 object-contain"
+                  />
                   <span className="text-[5px] font-black uppercase tracking-widest text-black block mt-0.5">
                     SCAN TO VERIFY
                   </span>

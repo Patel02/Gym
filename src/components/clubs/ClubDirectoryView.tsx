@@ -4,21 +4,15 @@ import React, { useState, useMemo } from "react";
 import { AffiliatedClub } from "@/actions/club-affiliation.actions";
 import ClubAccreditationModal from "./ClubAccreditationModal";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
-import { 
-  Building2, 
-  CheckCircle2, 
-  Dumbbell, 
-  ExternalLink, 
-  Filter, 
-  MapPin, 
-  PlusCircle, 
-  Search, 
-  ShieldCheck, 
-  Sparkles, 
-  User, 
-  Users, 
-  X, 
-  Zap 
+import {
+  Dumbbell,
+  MapPin,
+  PlusCircle,
+  Search,
+  ShieldCheck,
+  User,
+  X,
+  Zap,
 } from "lucide-react";
 
 interface ClubDirectoryViewProps {

@@ -27,12 +27,10 @@ import {
   Pause,
   Phone,
   Play,
-  Radio,
   RefreshCw,
   RotateCcw,
   Scale,
   Search,
-  Send,
   Sparkles,
   Trash2,
   Trophy,
@@ -60,7 +58,7 @@ export function MatchDayPlatformConsole({
   initialSelectedMeetId,
   initialResults,
 }: MatchDayPlatformConsoleProps) {
-  const [meets, setMeets] = useState<LiveScoringMeetDto[]>(initialMeets);
+  const [meets] = useState<LiveScoringMeetDto[]>(initialMeets);
   const [selectedMeetId, setSelectedMeetId] = useState<string>(
     initialSelectedMeetId || (initialMeets.length > 0 ? initialMeets[0].id : "")
   );
@@ -181,7 +179,7 @@ export function MatchDayPlatformConsole({
       isOpen: true,
       userId: result.userId,
       lifterName: result.user.name || result.user.email || "Lifter",
-      phone: result.phoneNumber || (result.user as any)?.phone || "",
+      phone: result.phoneNumber || (result.user as { phone?: string | null })?.phone || "",
       coachPhone: result.coachPhone || "",
       coachName: result.coachName || "",
       pendingPosition,
@@ -258,7 +256,7 @@ export function MatchDayPlatformConsole({
     options?: { automatic?: boolean }
   ) => {
     const targetPhone =
-      targetPhoneOverride || result.phoneNumber || (result.user as any)?.phone;
+      targetPhoneOverride || result.phoneNumber || (result.user as { phone?: string | null })?.phone;
     if (!targetPhone) {
       // Automatic alerts must never block scoring with a form; skip quietly.
       if (options?.automatic) return;
@@ -275,7 +273,7 @@ export function MatchDayPlatformConsole({
         lifterName: result.user.name || result.user.email || "Lifter",
         phoneNumber: targetPhoneOverride
           ? undefined
-          : result.phoneNumber || (result.user as any)?.phone,
+          : result.phoneNumber || (result.user as { phone?: string | null })?.phone,
         coachPhone: targetPhoneOverride ? targetPhoneOverride : result.coachPhone,
         coachName: result.coachName,
         queuePosition,
@@ -876,11 +874,11 @@ export function MatchDayPlatformConsole({
 
                 <div className="mt-3 pt-2.5 border-t border-gym-primary/20 flex items-center justify-between">
                   <div className="text-[11px] font-mono text-zinc-300">
-                    {onDeckQueue[0].phoneNumber || (onDeckQueue[0].user as any)?.phone ? (
+                    {onDeckQueue[0].phoneNumber || (onDeckQueue[0].user as { phone?: string | null })?.phone ? (
                       <span className="flex items-center gap-1 text-zinc-300">
                         <Phone className="h-3 w-3 text-gym-primary" />
                         <span>
-                          {onDeckQueue[0].phoneNumber || (onDeckQueue[0].user as any)?.phone}
+                          {onDeckQueue[0].phoneNumber || (onDeckQueue[0].user as { phone?: string | null })?.phone}
                         </span>
                       </span>
                     ) : (
@@ -951,11 +949,11 @@ export function MatchDayPlatformConsole({
 
                 <div className="mt-3 pt-2.5 border-t border-amber-500/20 flex items-center justify-between">
                   <div className="text-[11px] font-mono text-zinc-300">
-                    {onDeckQueue[1].phoneNumber || (onDeckQueue[1].user as any)?.phone ? (
+                    {onDeckQueue[1].phoneNumber || (onDeckQueue[1].user as { phone?: string | null })?.phone ? (
                       <span className="flex items-center gap-1 text-zinc-300">
                         <Phone className="h-3 w-3 text-amber-400" />
                         <span>
-                          {onDeckQueue[1].phoneNumber || (onDeckQueue[1].user as any)?.phone}
+                          {onDeckQueue[1].phoneNumber || (onDeckQueue[1].user as { phone?: string | null })?.phone}
                         </span>
                       </span>
                     ) : (
@@ -1026,11 +1024,11 @@ export function MatchDayPlatformConsole({
 
                 <div className="mt-3 pt-2.5 border-t border-blue-500/20 flex items-center justify-between">
                   <div className="text-[11px] font-mono text-zinc-300">
-                    {onDeckQueue[2].phoneNumber || (onDeckQueue[2].user as any)?.phone ? (
+                    {onDeckQueue[2].phoneNumber || (onDeckQueue[2].user as { phone?: string | null })?.phone ? (
                       <span className="flex items-center gap-1 text-zinc-300">
                         <Phone className="h-3 w-3 text-blue-400" />
                         <span>
-                          {onDeckQueue[2].phoneNumber || (onDeckQueue[2].user as any)?.phone}
+                          {onDeckQueue[2].phoneNumber || (onDeckQueue[2].user as { phone?: string | null })?.phone}
                         </span>
                       </span>
                     ) : (

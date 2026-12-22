@@ -30,15 +30,7 @@ import Link from "next/link";
 import {
   Shield,
   ShieldAlert,
-  Trophy,
-  Users,
-  Flame,
-  CheckCircle2,
-  AlertTriangle,
   Play,
-  Sparkles,
-  RefreshCw,
-  Sliders,
   Scale,
   BookOpen,
   BarChart3,
@@ -89,12 +81,11 @@ export function RefereeDashboardMaster({
   initialMeets,
   initialResults,
   initialWorkspace,
-  userRole = "REFEREE",
   userName = "Chief Technical Referee",
 }: RefereeDashboardMasterProps) {
   const [activeTab, setActiveTab] = useState<DashboardTab>("platform");
   const [meets] = useState<LiveScoringMeetDto[]>(initialMeets);
-  const [selectedMeetId, setSelectedMeetId] = useState<string>(
+  const [selectedMeetId] = useState<string>(
     initialMeets.length > 0 ? initialMeets[0].id : ""
   );
   const [results, setResults] = useState<LiveScoringResultDto[]>(initialResults);

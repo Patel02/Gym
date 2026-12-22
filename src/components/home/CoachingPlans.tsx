@@ -1,35 +1,28 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
-import { 
-  Activity, 
-  Apple, 
-  ArrowRight, 
-  Award, 
-  Check, 
-  CheckCircle2, 
-  Clock, 
-  Dumbbell, 
-  Flame, 
-  HeartHandshake, 
-  HeartPulse, 
-  HelpCircle, 
-  MessageCircle, 
-  Phone, 
-  Pill, 
-  RotateCcw, 
-  Scale, 
-  ShieldCheck, 
-  Sparkles, 
-  Target, 
-  TrendingUp, 
-  Trophy, 
-  UserCheck, 
-  Users, 
-  Zap 
+import {
+  Activity,
+  Apple,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Clock,
+  Dumbbell,
+  Flame,
+  HeartHandshake,
+  HeartPulse,
+  Phone,
+  Pill,
+  RotateCcw,
+  Scale,
+  Sparkles,
+  Target,
+  TrendingUp,
+  Trophy,
+  UserCheck,
 } from "lucide-react";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 

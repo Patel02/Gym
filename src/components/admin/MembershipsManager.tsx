@@ -1,24 +1,18 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { 
-  CreditCard, 
-  Search, 
-  Plus, 
-  Trash2, 
-  Edit3, 
-  X, 
-  Check, 
-  AlertTriangle, 
-  Calendar, 
-  User, 
-  DollarSign, 
-  Clock, 
+import {
+  CreditCard,
+  Search,
+  Plus,
+  Trash2,
+  Edit3,
+  X,
+  Check,
+  AlertTriangle,
   RefreshCw,
   Copy,
   CheckCheck,
-  ShieldCheck,
-  Sparkles
 } from "lucide-react";
 import { MembershipPlan } from "@prisma/client";
 import { 

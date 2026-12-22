@@ -6,7 +6,6 @@ import {
   Ruler,
   ShieldCheck,
   Info,
-  CheckCircle2,
   AlertTriangle,
 } from "lucide-react";
 

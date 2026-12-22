@@ -13,23 +13,15 @@ import {
   RotateCw,
   Search,
   Users,
-  Dumbbell,
-  Scale,
   Calendar,
-  MapPin,
-  ExternalLink,
   Phone,
   Copy,
   Check,
-  Award,
   Sparkles,
-  ChevronRight,
   ChevronDown,
   Edit3,
   X,
-  FileText,
   Clock,
-  ArrowUpDown,
   Lock,
 } from "lucide-react";
 import {
@@ -41,7 +33,6 @@ import {
   seedDemoIPFRosterAction,
   clearDemoRosterAction,
   type FlightManagerData,
-  type FlightGroup,
   type FlightLifter,
 } from "@/actions/flight-manager.actions";
 
@@ -70,7 +61,7 @@ export default function IPFFlightManagerConsole({
   initialSelectedEventId,
   initialFlightData,
 }: IPFFlightManagerConsoleProps) {
-  const [events, setEvents] = useState<ManageableEvent[]>(initialEvents);
+  const [events] = useState<ManageableEvent[]>(initialEvents);
   const [selectedEventId, setSelectedEventId] = useState<string>(
     initialSelectedEventId || (initialEvents[0]?.id ?? "")
   );
@@ -87,7 +78,15 @@ export default function IPFFlightManagerConsole({
   const [showProofModal, setShowProofModal] = useState(false);
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
-  const [whatsAppAlerts, setWhatsAppAlerts] = useState<any[]>([]);
+  const [whatsAppAlerts, setWhatsAppAlerts] = useState<
+    Array<{
+      name: string;
+      phone: string | null;
+      lotNumber: number;
+      weightClass: string;
+      waUrl: string;
+    }>
+  >([]);
   const [selectedFlightForAlerts, setSelectedFlightForAlerts] = useState<string>("");
 
   // Manual Lot Edit
