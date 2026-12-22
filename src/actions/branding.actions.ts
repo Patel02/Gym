@@ -14,6 +14,11 @@ import {
   validateTenantSlug,
   withTenantScope,
 } from "@/lib/tenant-context";
+import {
+  attachVercelProjectDomain,
+  verifyVercelProjectDomain,
+  type VercelDomainResult,
+} from "@/lib/vercel-domains";
 
 export interface TenantBrandingData {
   id?: string;
@@ -451,6 +456,79 @@ export async function superAdminVerifyDomainDnsAction(rawDomain: string): Promis
     };
   } catch (err: unknown) {
     return { success: false, error: errorMessage(err) || "DNS lookup failed." };
+  }
+}
+
+// 6. Super Admin Action: Attach or Verify Custom Domain via Vercel Domains API
+export async function superAdminSyncVercelDomainAction(params: {
+  brandingId?: string | null;
+  domain: string;
+  mode: "ATTACH" | "VERIFY";
+}): Promise<
+  | (VercelDomainResult & { isApproved?: boolean })
+  | { ok: false; domain: string; reason: string }
+> {
+  try {
+    const guard = await requireSuperAdminSession();
+    if (!guard.ok) {
+      return { ok: false, domain: params.domain, reason: "FORBIDDEN_SUPER_ADMIN_ONLY" };
+    }
+
+    const hostCheck = validateCustomDomainHost(params.domain);
+    if (!hostCheck.ok) {
+      return { ok: false, domain: params.domain, reason: hostCheck.error };
+    }
+    const domain = hostCheck.domain;
+
+    let existing: {
+      id: string;
+      organizationName: string;
+      slug: string | null;
+      isApproved: boolean;
+    } | null = null;
+
+    if (params.brandingId) {
+      existing = await prisma.tenantBranding.findUnique({
+        where: { id: params.brandingId },
+        select: { id: true, organizationName: true, slug: true, isApproved: true },
+      });
+      if (!existing) {
+        return { ok: false, domain, reason: "BRANDING_NOT_FOUND" };
+      }
+    }
+
+    const apiResult =
+      params.mode === "ATTACH"
+        ? await attachVercelProjectDomain(domain)
+        : await verifyVercelProjectDomain(domain);
+
+    await prisma.auditLog.create({
+      data: {
+        adminId: guard.userId,
+        action: apiResult.ok
+          ? `VERCEL_DOMAIN_${params.mode}_OK`
+          : `VERCEL_DOMAIN_${params.mode}_FAILED`,
+        entityType: "TENANT_BRANDING",
+        entityId: existing?.id ?? domain,
+        details: JSON.stringify({
+          organizationName: existing?.organizationName ?? null,
+          slug: existing?.slug ?? null,
+          isApproved: existing?.isApproved ?? false,
+          targetDomain: domain,
+          result: apiResult,
+          timestamp: new Date().toISOString(),
+        }),
+      },
+    });
+
+    revalidatePath("/super-admin/white-label");
+    return existing ? { ...apiResult, isApproved: existing.isApproved } : apiResult;
+  } catch (err: unknown) {
+    return {
+      ok: false,
+      domain: params.domain,
+      reason: errorMessage(err) || "Vercel domain sync failed.",
+    };
   }
 }
 

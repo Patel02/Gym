@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import TenantBrandingsManager from "@/components/super-admin/TenantBrandingsManager";
 import {
+  superAdminSyncVercelDomainAction,
   superAdminVerifyDomainDnsAction,
   updateTenantBrandingAction,
 } from "@/actions/branding.actions";
@@ -109,6 +110,15 @@ export default function SuperAdminWhiteLabelClient({
   const [isApproved, setIsApproved] = useState<boolean>(firstExisting?.isApproved ?? false);
   const [dnsDomain, setDnsDomain] = useState("");
   const [isCheckingDns, setIsCheckingDns] = useState(false);
+  const [isSyncingVercel, setIsSyncingVercel] = useState<"ATTACH" | "VERIFY" | null>(null);
+  const [vercelSyncStatus, setVercelSyncStatus] = useState<{
+    ok: boolean;
+    domain: string;
+    verified?: boolean;
+    misconfigured?: boolean;
+    reason?: string;
+    mode: "ATTACH" | "VERIFY";
+  } | null>(null);
   const [dnsResult, setDnsResult] = useState<{
     domain: string;
     cnameRecords: string[];
@@ -116,6 +126,52 @@ export default function SuperAdminWhiteLabelClient({
     vercelCnameConfigured: boolean;
     rootDomainConfigured: boolean;
   } | null>(null);
+
+  const handleVercelDomainSync = async (mode: "ATTACH" | "VERIFY") => {
+    if (!dnsDomain.trim()) {
+      showToast("error", "Enter a custom hostname before calling Vercel Domains API.");
+      return;
+    }
+    const activeBranding = brandings.find((b) => b.userId === selectedUserId) ?? null;
+    setIsSyncingVercel(mode);
+    try {
+      const res = await superAdminSyncVercelDomainAction({
+        brandingId: activeBranding?.id ?? null,
+        domain: dnsDomain,
+        mode,
+      });
+      if (res.ok) {
+        setVercelSyncStatus({
+          ok: true,
+          domain: res.domain,
+          verified: res.verified,
+          misconfigured: res.misconfigured,
+          mode,
+        });
+        showToast(
+          "success",
+          res.verified
+            ? `${res.domain} verified on Vercel.`
+            : `${res.domain} ${mode === "ATTACH" ? "attached" : "checked"} (pending DNS/SSL verification).`
+        );
+      } else {
+        setVercelSyncStatus({
+          ok: false,
+          domain: res.domain,
+          reason: res.reason,
+          mode,
+        });
+        showToast(
+          "error",
+          res.reason === "VERCEL_ENV_MISSING"
+            ? "Set VERCEL_TOKEN and VERCEL_PROJECT_ID in environment variables first."
+            : `Vercel domain ${mode.toLowerCase()} failed: ${res.reason}`
+        );
+      }
+    } finally {
+      setIsSyncingVercel(null);
+    }
+  };
 
   const handleDnsVerify = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -440,13 +496,51 @@ export default function SuperAdminWhiteLabelClient({
             />
             <button
               type="submit"
-              disabled={isCheckingDns}
+              disabled={isCheckingDns || isSyncingVercel !== null}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
             >
               <Globe className="h-4 w-4" />
               <span>{isCheckingDns ? "Checking DNS..." : "Inspect DNS"}</span>
             </button>
+            <button
+              type="button"
+              onClick={() => handleVercelDomainSync("ATTACH")}
+              disabled={isCheckingDns || isSyncingVercel !== null}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gym-primary/40 bg-gym-primary/15 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-gym-primary hover:bg-gym-primary/25 disabled:opacity-50 cursor-pointer"
+            >
+              <span>{isSyncingVercel === "ATTACH" ? "Attaching..." : "Attach Vercel"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleVercelDomainSync("VERIFY")}
+              disabled={isCheckingDns || isSyncingVercel !== null}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-white hover:bg-white/10 disabled:opacity-50 cursor-pointer"
+            >
+              <span>{isSyncingVercel === "VERIFY" ? "Verifying..." : "Verify SSL"}</span>
+            </button>
           </form>
+
+          {vercelSyncStatus && (
+            <div className="rounded-2xl border border-white/10 bg-black/40 p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="font-mono text-white font-bold">{vercelSyncStatus.domain}</span>
+                <span className="text-slate-400 ml-2">({vercelSyncStatus.mode})</span>
+              </div>
+              {vercelSyncStatus.ok ? (
+                <span className={vercelSyncStatus.verified && !vercelSyncStatus.misconfigured ? "text-emerald-400 font-bold" : "text-amber-400 font-bold"}>
+                  {vercelSyncStatus.verified && !vercelSyncStatus.misconfigured
+                    ? "Vercel Verified & SSL Active"
+                    : vercelSyncStatus.misconfigured
+                      ? "Attached — DNS Misconfigured"
+                      : "Attached — Awaiting DNS Verification"}
+                </span>
+              ) : (
+                <span className="text-rose-400 font-mono">
+                  Fail-Closed: {vercelSyncStatus.reason}
+                </span>
+              )}
+            </div>
+          )}
 
           {dnsResult && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-2xl border border-white/10 bg-black/40 p-4 text-xs">
