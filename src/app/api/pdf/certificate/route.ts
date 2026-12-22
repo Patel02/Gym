@@ -4,6 +4,8 @@ import { requireUserRole } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { generateCompetitionCertificatePdf } from "@/lib/pdf/certificate-pdf";
 import { generateSecuritySignature } from "@/lib/pdf/security-signer";
+import { canAccessAthletePdf } from "@/lib/pdf-access-guard";
+import { resolveApprovedBrandingForCredential } from "@/lib/credential-verification";
 import { getSiteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -51,14 +53,19 @@ export async function GET(req: NextRequest) {
     if (!cert) {
       return NextResponse.json({ error: "Certificate not found" }, { status: 404 });
     }
-    if (
-      (certificateId || userId || eventId) &&
-      cert.userId !== requester?.id &&
-      requester?.role !== "ADMIN" &&
-      requester?.role !== "SUPER_ADMIN"
-    ) {
-      return NextResponse.json({ error: "You cannot access another member's certificate." }, { status: 403 });
+    if (certificateId || userId || eventId) {
+      const pdfGuard = await canAccessAthletePdf({
+        sessionUserId: requester?.id,
+        sessionRole: requester?.role,
+        targetUserId: cert.userId,
+        certificateCode: cert.verificationCode,
+      });
+      if (!pdfGuard.allowed) {
+        return NextResponse.json({ error: "You cannot access another member's certificate." }, { status: pdfGuard.status });
+      }
     }
+
+    const approvedBranding = await resolveApprovedBrandingForCredential();
 
     const [user, event, result, registration] = await Promise.all([
       prisma.user.findUnique({
@@ -127,14 +134,24 @@ export async function GET(req: NextRequest) {
       issueDate: cert.issueDate.toISOString().split("T")[0],
       securityHash: security.fullHash,
       shortHash: security.shortHash,
+      ...(approvedBranding.source === "tenant"
+        ? {
+            federationName: approvedBranding.organizationName,
+            presidentName: approvedBranding.presidentName || undefined,
+            secretaryName: approvedBranding.secretaryName || undefined,
+          }
+        : {}),
     });
 
+    const isPrivateLookup = Boolean(certificateId || userId || eventId);
     return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="${cert.verificationCode}-Certificate.pdf"`,
-        "Cache-Control": "public, max-age=60",
+        "Cache-Control": isPrivateLookup ? "private, no-store, max-age=0" : "public, max-age=60",
+        "X-Content-Type-Options": "nosniff",
+        "X-Federation-Branding": approvedBranding.source,
       },
     });
   } catch (error) {

@@ -3,6 +3,8 @@ import { requireUserRole } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { generateAthleteIdCardPdf } from "@/lib/pdf/id-card-pdf";
 import { generateSecuritySignature } from "@/lib/pdf/security-signer";
+import { canAccessAthletePdf } from "@/lib/pdf-access-guard";
+import { resolveApprovedBrandingForCredential } from "@/lib/credential-verification";
 import { getSiteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -60,17 +62,18 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Membership pass not found" }, { status: 404 });
     }
 
-    const mayViewPrivateData = Boolean(
-      requester &&
-        (requester.id === membership.userId ||
-          requester.role === "ADMIN" ||
-          requester.role === "SUPER_ADMIN"),
-    );
+    const pdfGuard = await canAccessAthletePdf({
+      sessionUserId: requester?.id,
+      sessionRole: requester?.role,
+      targetUserId: membership.userId,
+    });
     // The ID card PDF holds the member's photo and details: only the member
-    // and admins may download it. (The public /verify page shows a safe summary.)
-    if (!mayViewPrivateData) {
-      return NextResponse.json({ error: "You cannot access another member's ID card." }, { status: 403 });
+    // and staff officials may download it. (The public /verify page shows a safe summary.)
+    if (!pdfGuard.allowed) {
+      return NextResponse.json({ error: "You cannot access another member's ID card." }, { status: pdfGuard.status });
     }
+    const mayViewPrivateData = true;
+    const approvedBranding = await resolveApprovedBrandingForCredential();
 
     const security = generateSecuritySignature({
       id: membership.id,
@@ -99,6 +102,13 @@ export async function GET(req: NextRequest) {
       verificationUrl,
       securityHash: security.fullHash,
       shortHash: security.shortHash,
+      ...(approvedBranding.source === "tenant"
+        ? {
+            tenantOrganizationName: approvedBranding.organizationName,
+            presidentName: approvedBranding.presidentName || undefined,
+            secretaryName: approvedBranding.secretaryName || undefined,
+          }
+        : {}),
     });
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
@@ -106,7 +116,9 @@ export async function GET(req: NextRequest) {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="${membership.cardNumber}-Pass.pdf"`,
-        "Cache-Control": "public, max-age=60",
+        "Cache-Control": "private, no-store, max-age=0",
+        "X-Content-Type-Options": "nosniff",
+        "X-Federation-Branding": approvedBranding.source,
       },
     });
   } catch (error) {
