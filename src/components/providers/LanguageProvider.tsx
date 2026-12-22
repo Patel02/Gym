@@ -136,6 +136,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     setLocaleState(next);
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
+      document.cookie = `${STORAGE_KEY}=${next}; path=/; max-age=31536000; SameSite=Lax`;
     } catch {
       // Ignore storage write errors
     }

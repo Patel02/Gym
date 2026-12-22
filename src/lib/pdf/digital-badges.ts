@@ -12,6 +12,7 @@ export interface AthleteBadgeProps {
   clubState: string;
   shortHash: string;
   validThru: string;
+  organizationName?: string;
 }
 
 export interface PodiumBadgeProps {
@@ -23,6 +24,7 @@ export interface PodiumBadgeProps {
   ipfGlPoints: number;
   shortHash: string;
   year: string;
+  organizationName?: string;
 }
 
 function escapeXml(unsafe: string): string {
@@ -47,6 +49,7 @@ export function generateAthleteBadgeSvg(props: AthleteBadgeProps): string {
   const state = escapeXml(props.clubState.toUpperCase());
   const hash = escapeXml(props.shortHash);
   const valid = escapeXml(props.validThru);
+  const orgHeading = escapeXml((props.organizationName || ORG.name).toUpperCase());
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500">
   <defs>
@@ -84,7 +87,7 @@ export function generateAthleteBadgeSvg(props: AthleteBadgeProps): string {
 
   <!-- Federation Header -->
   <text x="250" y="85" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="16" fill="url(#goldAccent)" letter-spacing="3">
-    ${ORG.name.toUpperCase()}
+    ${orgHeading}
   </text>
   <text x="250" y="105" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="11" fill="#a1a1aa" letter-spacing="2">
     REGISTERED ATHLETE
@@ -144,6 +147,7 @@ export function generatePodiumBadgeSvg(props: PodiumBadgeProps): string {
   const meet = escapeXml(props.meetTitle.toUpperCase());
   const hash = escapeXml(props.shortHash);
   const year = escapeXml(props.year);
+  const orgHeading = escapeXml((props.organizationName || ORG.name).toUpperCase());
 
   let medalTitle = "NATIONAL GOLD MEDALIST";
   let placeText = "1ST PLACE";
@@ -203,7 +207,7 @@ export function generatePodiumBadgeSvg(props: PodiumBadgeProps): string {
 
   <!-- Header -->
   <text x="250" y="125" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="13" fill="url(#medalGrad)" letter-spacing="3">
-    IPF NATIONAL CHAMPIONSHIP
+    ${orgHeading}
   </text>
   
   <!-- Placement Banner -->

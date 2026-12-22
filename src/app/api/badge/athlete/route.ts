@@ -3,6 +3,7 @@ import { requireUserRole } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { generateAthleteBadgeSvg } from "@/lib/pdf/digital-badges";
 import { generateSecuritySignature } from "@/lib/pdf/security-signer";
+import { resolveApprovedBadgeBranding } from "@/lib/badge-branding";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const cardNumber = searchParams.get("cardNumber");
     const userId = searchParams.get("userId");
+    const tenantId = searchParams.get("tenantId")?.trim() || null;
     const requester = userId
       ? await requireUserRole("MEMBER", "ADMIN", "SUPER_ADMIN", "REFEREE", "MEET_DIRECTOR")
       : null;
@@ -66,6 +68,8 @@ export async function GET(req: NextRequest) {
 
     const clubOrState = membership.user.profile?.club?.state || membership.user.profile?.club?.name || "National";
 
+    const branding = await resolveApprovedBadgeBranding(tenantId);
+
     const svg = generateAthleteBadgeSvg({
       athleteName: membership.user.name || "Athlete",
       cardNumber: membership.cardNumber,
@@ -74,13 +78,23 @@ export async function GET(req: NextRequest) {
       clubState: clubOrState,
       shortHash: security.shortHash,
       validThru: membership.endDate.toISOString().split("T")[0],
+      organizationName: branding.organizationName,
     });
+
+    const cacheControl =
+      branding.rejectedDraftRequested || Boolean(userId)
+        ? "private, no-store, max-age=0"
+        : branding.source === "tenant"
+          ? "public, max-age=60, s-maxage=60"
+          : "public, max-age=3600, s-maxage=86400";
 
     return new NextResponse(svg, {
       status: 200,
       headers: {
         "Content-Type": "image/svg+xml; charset=utf-8",
-        "Cache-Control": "public, max-age=3600, s-maxage=86400",
+        "Cache-Control": cacheControl,
+        "X-Content-Type-Options": "nosniff",
+        "X-Federation-Branding": branding.source,
       },
     });
   } catch (error) {
