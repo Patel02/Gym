@@ -45,8 +45,8 @@ export function WeighInPlannerMaster({
 
   // 5-Day Schedule
   const fiveDaySchedule = useMemo(() => {
-    return generateFiveDayHydrationPlan(currentWeight, diagnostics.cutWeightKg, format);
-  }, [currentWeight, diagnostics.cutWeightKg, format]);
+    return generateFiveDayHydrationPlan(currentWeight);
+  }, [currentWeight]);
 
   // Quick Presets
   const applyPreset = (preset: {

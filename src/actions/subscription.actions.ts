@@ -56,7 +56,7 @@ async function countEventsInCurrentMonth(): Promise<number> {
   // 1. Check JSON file events
   try {
     // Read through the CMS store (database first) so admin edits show everywhere.
-    const parsed = await readSiteContent<any>("events", { events: [], announcements: [] });
+    const parsed = await readSiteContent<{ events?: Array<{ date?: string }> }>("events", { events: [] });
     const events = parsed.events || [];
     for (const ev of events) {
       if (ev.date) {
@@ -136,7 +136,7 @@ export async function getAdminSubscriptionStatusAction(): Promise<{
           userId: sub.userId,
           organizationName: sub.organizationName,
           planType: sub.planType as PlanType,
-          status: sub.status as any,
+          status: sub.status as SubscriptionStatusResponse["subscription"]["status"],
           startDate: sub.startDate.toISOString(),
           endDate: sub.endDate.toISOString(),
           monthlyEventQuota: sub.monthlyEventQuota,

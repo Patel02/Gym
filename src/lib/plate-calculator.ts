@@ -1,5 +1,3 @@
-import { calculateIpfGl, type Equipment, type Gender } from "@/lib/calculations";
-
 export interface PlateDenomination {
   weight: number;
   colorName: string;
@@ -292,12 +290,7 @@ export function generateWarmupRamp(
 /**
  * Calculates 3-Attempt Jump Matrix (Conservative, Balanced, Aggressive)
  */
-export function calculateAttemptStrategies(
-  openerWeight: number,
-  bodyweight: number = 83,
-  gender: Gender = "MALE",
-  equipment: Equipment = "RAW"
-): AttemptJumpPlan[] {
+export function calculateAttemptStrategies(openerWeight: number): AttemptJumpPlan[] {
   const safeOpener = Math.max(20, openerWeight);
 
   // Conservative: Opener -> +5% -> +3.5%

@@ -267,7 +267,13 @@ export async function updateAdminAthleteAction(data: {
     const coachName = parsed.data.coachName !== undefined ? (parsed.data.coachName || null) : undefined;
 
     await prisma.$transaction(async (tx) => {
-      const updateData: any = {
+      const updateData: {
+        name: string;
+        email: string;
+        role: typeof role;
+        phone?: string | null;
+        password?: string;
+      } = {
         name: trimmedName,
         email: trimmedEmail,
         role,
@@ -283,7 +289,13 @@ export async function updateAdminAthleteAction(data: {
         data: updateData,
       });
 
-      const profileUpdates: any = {
+      const profileUpdates: {
+        gender: typeof parsed.data.gender;
+        weightClass: typeof parsed.data.weightClass;
+        phoneNumber?: string | null;
+        coachPhone?: string | null;
+        coachName?: string | null;
+      } = {
         gender: parsed.data.gender,
         weightClass: parsed.data.weightClass,
       };
@@ -365,7 +377,7 @@ export async function deleteAdminAthleteAction(
 
     await prisma.$transaction(async (tx) => {
       // 1. Delete associated deletion requests
-      await (tx as any).deletionRequest.deleteMany({ where: { userId: athleteId } });
+      await tx.deletionRequest.deleteMany({ where: { userId: athleteId } });
       // 2. Delete meet registrations
       await tx.meetRegistration.deleteMany({ where: { userId: athleteId } });
       // 3. Delete results

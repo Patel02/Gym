@@ -79,10 +79,10 @@ export async function verifyAthleteBiometricsAction(
     });
 
     // Parse existing metadata in paymentRef
-    let meta: any = {};
+    let meta: Record<string, unknown> = {};
     try {
       if (registration.paymentRef && registration.paymentRef.startsWith("{")) {
-        meta = JSON.parse(registration.paymentRef);
+        meta = JSON.parse(registration.paymentRef) as Record<string, unknown>;
       }
     } catch {
       meta = {};
@@ -165,10 +165,10 @@ export async function flagSuspectedProxyLifterAction(
 
     if (!registration) return { success: false, error: "Registration not found." };
 
-    let meta: any = {};
+    let meta: Record<string, unknown> = {};
     try {
       if (registration.paymentRef && registration.paymentRef.startsWith("{")) {
-        meta = JSON.parse(registration.paymentRef);
+        meta = JSON.parse(registration.paymentRef) as Record<string, unknown>;
       }
     } catch {}
 
@@ -222,10 +222,10 @@ export async function resetAthleteBiometricStateAction(
 
     if (!registration) return { success: false, error: "Registration not found." };
 
-    let meta: any = {};
+    let meta: Record<string, unknown> = {};
     try {
       if (registration.paymentRef && registration.paymentRef.startsWith("{")) {
-        meta = JSON.parse(registration.paymentRef);
+        meta = JSON.parse(registration.paymentRef) as Record<string, unknown>;
       }
     } catch {}
 

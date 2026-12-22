@@ -34,8 +34,8 @@ export function AttemptStrategyMatrix({
   const [selectedRoute, setSelectedRoute] = useState<"Conservative" | "Balanced" | "Aggressive">("Balanced");
 
   const plans = useMemo(() => {
-    return calculateAttemptStrategies(openerWeight, bodyweight, gender, equipment);
-  }, [openerWeight, bodyweight, gender, equipment]);
+    return calculateAttemptStrategies(openerWeight);
+  }, [openerWeight]);
 
   const activePlan = plans.find((p) => p.name === selectedRoute) || plans[1];
 

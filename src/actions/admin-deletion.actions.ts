@@ -62,7 +62,7 @@ export async function getPendingDeletionRequestsAction() {
       orderBy: { createdAt: "desc" },
     });
 
-    const formatted = requests.map((req: any) => ({
+    const formatted = requests.map((req) => ({
       id: req.id,
       userId: req.userId,
       reason: req.reason || "No specific reason provided.",
@@ -77,7 +77,13 @@ export async function getPendingDeletionRequestsAction() {
         joinedDate: req.user.createdAt.toISOString(),
         gender: req.user.profile?.gender || "MALE",
         weightClass: req.user.profile?.weightClass || "WC_83",
-        activeMembership: req.user.memberships[0] || null,
+        activeMembership: req.user.memberships[0]
+          ? {
+              cardNumber: req.user.memberships[0].cardNumber,
+              planType: req.user.memberships[0].planType,
+              endDate: req.user.memberships[0].endDate.toISOString(),
+            }
+          : null,
       },
     }));
 

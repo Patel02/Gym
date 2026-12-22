@@ -333,7 +333,7 @@ export async function getAthleteIdCardAction(
     const status = membership
       ? isExpired
         ? "EXPIRED"
-        : (membership.status as any)
+        : (membership.status as AthleteIdCardPayload["status"])
       : "PENDING";
 
     // Query active approved tenant branding if configured
