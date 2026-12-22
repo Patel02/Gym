@@ -1,20 +1,12 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
-import { 
-  ShieldCheck, 
-  Search, 
-  QrCode, 
-  Award, 
-  IdCard, 
-  GraduationCap, 
-  FlaskConical, 
-  ArrowRight,
-  Sparkles,
-  CheckCircle2,
-  Lock,
-  FileCheck2,
-  Scale
+import {
+  ShieldCheck,
+  QrCode,
+  Award,
+  IdCard,
+  GraduationCap,
+  FlaskConical,
 } from "lucide-react";
 import { PublicVerifySearch } from "@/components/verify/PublicVerifySearch";
 

@@ -1,15 +1,10 @@
 import { Metadata } from "next";
 import Link from "next/link";
-import { 
-  Building2, 
-  ChevronRight, 
-  Dumbbell, 
-  Landmark, 
-  ShieldCheck, 
-  Sparkles, 
-  Trophy, 
-  Users, 
-  Zap 
+import {
+  ChevronRight,
+  ShieldCheck,
+  Trophy,
+  Zap,
 } from "lucide-react";
 import { getAffiliatedClubsAction } from "@/actions/club-affiliation.actions";
 import ClubDirectoryView from "@/components/clubs/ClubDirectoryView";

@@ -14,10 +14,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AthletesDirectoryPage() {
-  let athletes: any[] = [];
-
-  try {
-    athletes = await prisma.user.findMany({
+  const fetchAthletes = () =>
+    prisma.user.findMany({
       where: { role: "MEMBER" },
       include: {
         profile: { include: { club: true } },
@@ -25,6 +23,11 @@ export default async function AthletesDirectoryPage() {
       },
       orderBy: { name: "asc" },
     });
+
+  let athletes: Awaited<ReturnType<typeof fetchAthletes>> = [];
+
+  try {
+    athletes = await fetchAthletes();
   } catch (err: unknown) {
     // Never show invented athletes or records: let the error page explain.
     console.error("Database query failed:", errorMessage(err));

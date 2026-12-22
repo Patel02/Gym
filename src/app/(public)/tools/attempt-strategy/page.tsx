@@ -1,7 +1,5 @@
 import { AttemptStrategyMaster } from "@/components/tools/AttemptStrategyMaster";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ChevronRight, Home, Target, ShieldCheck } from "lucide-react";
 
 import { PageNavigation } from "@/components/ui/PageNavigation";
 

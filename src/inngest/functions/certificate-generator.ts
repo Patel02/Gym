@@ -18,19 +18,25 @@ export const generateCompetitionCertificateFunction = inngest.createFunction(
       { event: "meet/results.finalized" },
     ],
   },
-  async ({ event, step }: any) => {
-    const { certificateId, verificationCode, userId, eventId, resultId } = event.data;
+  async ({ event, step }) => {
+    const { certificateId, verificationCode, userId, eventId, resultId } = event.data as {
+      certificateId?: string;
+      verificationCode?: string;
+      userId?: string;
+      eventId?: string;
+      resultId?: string;
+    };
 
     // 1. Fetch Certificate, Event, User, and Result
     const data = await step.run("fetch-certificate-and-result-data", async () => {
       // Find or locate Certificate
+      const certOr: Prisma.CertificateWhereInput[] = [];
+      if (certificateId) certOr.push({ id: certificateId });
+      if (verificationCode) certOr.push({ verificationCode });
+      if (userId && eventId) certOr.push({ userId, eventId });
       let cert = await prisma.certificate.findFirst({
         where: {
-          OR: [
-            certificateId ? { id: certificateId } : undefined,
-            verificationCode ? { verificationCode } : undefined,
-            userId && eventId ? { userId, eventId } : undefined,
-          ].filter(Boolean) as any[],
+          OR: certOr,
         },
       });
 
@@ -41,6 +47,8 @@ export const generateCompetitionCertificateFunction = inngest.createFunction(
         throw new Error("Missing target user or event for certificate generation");
       }
 
+      const resultOr: Prisma.ResultWhereInput[] = [{ userId: targetUserId, eventId: targetEventId }];
+      if (resultId) resultOr.unshift({ id: resultId });
       const [user, meetEvent, result] = await Promise.all([
         prisma.user.findUnique({
           where: { id: targetUserId },
@@ -51,10 +59,7 @@ export const generateCompetitionCertificateFunction = inngest.createFunction(
         }),
         prisma.result.findFirst({
           where: {
-            OR: [
-              resultId ? { id: resultId } : undefined,
-              { userId: targetUserId, eventId: targetEventId },
-            ].filter(Boolean) as any[],
+            OR: resultOr,
           },
         }),
       ]);
@@ -93,9 +98,14 @@ export const generateCompetitionCertificateFunction = inngest.createFunction(
         medalText = `TOP PLACEMENT (#${rank} OVERALL)`;
       }
 
-      const division = (result as any)?.division || user.profile?.gender || "Open";
-      const weightClass = (result as any)?.weightClass || user.profile?.weightClass || "Open";
-      const equipment = (result as any)?.equipment || "Raw / Classic";
+      const resultMeta = result as unknown as {
+        division?: string;
+        weightClass?: string;
+        equipment?: string;
+      } | null;
+      const division = resultMeta?.division || user.profile?.gender || "Open";
+      const weightClass = resultMeta?.weightClass || user.profile?.weightClass || "Open";
+      const equipment = resultMeta?.equipment || "Raw / Classic";
 
       return {
         certificateId: cert.id,

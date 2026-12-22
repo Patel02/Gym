@@ -1,7 +1,7 @@
 import { auth } from "@/auth";
 import { superAdminListAllSubscriptionsAction } from "@/actions/subscription.actions";
 import SaasOwnerConsole from "@/components/admin/SaasOwnerConsole";
-import { Crown, ShieldAlert } from "lucide-react";
+import { Crown } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageNavigation } from "@/components/ui/PageNavigation";

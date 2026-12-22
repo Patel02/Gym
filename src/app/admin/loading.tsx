@@ -1,4 +1,4 @@
-import { Sparkles, ShieldCheck, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 export default function AdminLoading() {
   return (

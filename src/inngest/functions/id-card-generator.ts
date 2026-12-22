@@ -1,5 +1,6 @@
 import { inngest } from "@/inngest/client";
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 import { generateSecuritySignature } from "@/lib/pdf/security-signer";
 import { generateAthleteIdCardPdf } from "@/lib/pdf/id-card-pdf";
 import { generateAthleteBadgeSvg } from "@/lib/pdf/digital-badges";
@@ -18,18 +19,22 @@ export const generateAthleteIdCardFunction = inngest.createFunction(
       { event: "athlete/id-card.generate" },
     ],
   },
-  async ({ event, step }: any) => {
-    const { membershipId, cardNumber, userId } = event.data;
+  async ({ event, step }) => {
+    const { membershipId, cardNumber, userId } = event.data as {
+      membershipId?: string;
+      cardNumber?: string;
+      userId?: string;
+    };
 
     // 1. Fetch Membership and Athlete Profile
     const data = await step.run("fetch-athlete-membership-data", async () => {
+      const membershipOr: Prisma.MembershipWhereInput[] = [];
+      if (membershipId) membershipOr.push({ id: membershipId });
+      if (cardNumber) membershipOr.push({ cardNumber });
+      if (userId) membershipOr.push({ userId });
       const membership = await prisma.membership.findFirst({
         where: {
-          OR: [
-            membershipId ? { id: membershipId } : undefined,
-            cardNumber ? { cardNumber } : undefined,
-            userId ? { userId } : undefined,
-          ].filter(Boolean) as any[],
+          OR: membershipOr,
         },
         include: {
           user: {

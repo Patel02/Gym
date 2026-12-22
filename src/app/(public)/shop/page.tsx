@@ -1,7 +1,7 @@
 import { ShopCatalogMaster } from "@/components/shop/ShopCatalogMaster";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, Home, ShoppingBag } from "lucide-react";
+import { ChevronRight, Home } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Official IPF Powerlifting Pro-Shop & Equipment Store | A&T Powerlifting",

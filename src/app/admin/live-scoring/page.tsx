@@ -1,11 +1,8 @@
 import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
-import { readSiteContent } from "@/lib/site-content";
 import { MatchDayPlatformConsole } from "@/components/admin/MatchDayPlatformConsole";
 import { prisma } from "@/lib/prisma";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { PageNavigation } from "@/components/ui/PageNavigation";
 import {
   ensureEventsSeeded,

@@ -3,18 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { 
-  ShieldCheck, 
-  ChevronRight, 
-  CheckCircle2, 
-  Dumbbell, 
-  Sparkles, 
+import {
+  ShieldCheck,
+  CheckCircle2,
   ArrowRight,
-  HelpCircle,
-  Award,
-  Layers,
-  CheckSquare,
-  Square
+  Square,
 } from "lucide-react";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import { PageNavigation } from "@/components/ui/PageNavigation";

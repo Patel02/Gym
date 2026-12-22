@@ -6,16 +6,13 @@ import {
   ChevronRight,
   Clock,
   Dumbbell,
-  FileText,
   MapPin,
   Scale,
-  ShieldAlert,
   ShieldCheck,
   Trophy,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 
 export const revalidate = 30;
 

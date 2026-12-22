@@ -2,6 +2,7 @@ import dynamic from 'next/dynamic'
 import { unstable_cache } from 'next/cache'
 import Hero from '@/components/home/Hero'
 import type { LeaderboardData } from '@/components/ui/Leaderboard'
+import type { TickerMeet } from '@/components/home/LiveMeetCountdownTicker'
 import { prisma } from '@/lib/prisma'
 import { readSiteContent } from '@/lib/site-content'
 import { getHomeLiveChampionshipDataAction } from '@/actions/scoring.actions'
@@ -51,8 +52,26 @@ const getStats = unstable_cache(
   { revalidate: 60, tags: ['stats'] }
 );
 
+type HomeSiteEvent = TickerMeet & {
+  location?: string;
+  daysLeft?: number;
+  isFeaturedOnHome?: boolean;
+};
+
+interface HomeSiteAnnouncement {
+  id: string | number;
+  date: string;
+  title: string;
+  type: string;
+  fileUrl?: string;
+}
+
 const fetchCachedSiteEvents = unstable_cache(
-  async () => readSiteContent<{ events?: any[]; announcements?: any[] }>('events', { events: [], announcements: [] }),
+  async () =>
+    readSiteContent<{ events?: HomeSiteEvent[]; announcements?: HomeSiteAnnouncement[] }>('events', {
+      events: [],
+      announcements: [],
+    }),
   ['home-site-events'],
   { revalidate: 60, tags: ['events'] }
 );
@@ -94,14 +113,8 @@ const fetchCachedSpotlightResults = unstable_cache(
 );
 
 async function getEventsData() {
-  let events = [];
-  let announcements: Array<{
-    id: string | number;
-    date: string;
-    title: string;
-    type: string;
-    fileUrl?: string;
-  }> = [];
+  let events: HomeSiteEvent[] = [];
+  let announcements: HomeSiteAnnouncement[] = [];
 
   try {
     const parsed = await fetchCachedSiteEvents();

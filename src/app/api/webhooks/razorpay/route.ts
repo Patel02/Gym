@@ -2,7 +2,29 @@ import { errorMessage } from "@/lib/utils";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { dispatchOpsAlert } from "@/lib/ops-alerts";
+import type { MembershipPlan, SubscriptionPlan } from "@prisma/client";
 import crypto from "crypto";
+
+interface RazorpayWebhookPayload {
+  event?: string;
+  payload?: {
+    payment?: {
+      entity?: {
+        id?: string;
+        email?: string;
+        amount?: number;
+        error_description?: string;
+        notes?: {
+          userId?: string;
+          paymentType?: string;
+          eventId?: string;
+          planType?: string;
+        };
+      };
+    };
+  };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -50,17 +72,29 @@ export async function POST(req: NextRequest) {
     // In development, allow unsigned requests for testing
     if (process.env.NODE_ENV === "production" || RAZORPAY_WEBHOOK_SECRET) {
       console.error("[Razorpay Webhook] Missing signature header");
+      void dispatchOpsAlert({
+        key: "WEBHOOK_RAZORPAY_REJECTED",
+        severity: "CRITICAL",
+        title: "Razorpay webhook rejected (missing signature)",
+        summary: "Received unsigned POST /api/webhooks/razorpay request.",
+      });
       return NextResponse.json({ error: "Missing signature" }, { status: 401 });
     }
     console.warn("[Razorpay Webhook] ⚠️ No signature header — DEV mode, proceeding without verification");
   } else if (!verifyRazorpaySignature(rawBody, signatureHeader)) {
     console.error("[Razorpay Webhook] ❌ Invalid signature — possible forged request");
+    void dispatchOpsAlert({
+      key: "WEBHOOK_RAZORPAY_REJECTED",
+      severity: "CRITICAL",
+      title: "Razorpay webhook rejected (invalid signature)",
+      summary: "HMAC-SHA256 verification failed on /api/webhooks/razorpay.",
+    });
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 
-  let body: any;
+  let body: RazorpayWebhookPayload;
   try {
-    body = JSON.parse(rawBody);
+    body = JSON.parse(rawBody) as RazorpayWebhookPayload;
   } catch {
     return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
   }
@@ -114,6 +148,13 @@ export async function POST(req: NextRequest) {
     try {
       if (paymentType === "membership") {
         if (amount < 1499) {
+          void dispatchOpsAlert({
+            key: "WEBHOOK_RAZORPAY_REJECTED",
+            severity: "WARNING",
+            title: "Razorpay underpaid membership rejected",
+            summary: `Rejected membership payment below ₹1,499 (amount=${amount}).`,
+            context: { paymentId, amount },
+          });
           return NextResponse.json({ error: "Insufficient membership payment amount" }, { status: 400 });
         }
         await activateMembership(user.id, paymentId, amount);
@@ -143,7 +184,15 @@ export async function POST(req: NextRequest) {
       revalidatePath("/admin/memberships");
       revalidatePath("/admin");
     } catch (fulfillError: unknown) {
-      console.error("[Razorpay Webhook] ❌ Fulfillment error:", errorMessage(fulfillError));
+      const msg = errorMessage(fulfillError);
+      console.error("[Razorpay Webhook] ❌ Fulfillment error:", msg);
+      void dispatchOpsAlert({
+        key: "WEBHOOK_RAZORPAY_ERROR",
+        severity: "CRITICAL",
+        title: "Razorpay webhook fulfillment error (500)",
+        summary: msg || "Fulfillment failed in /api/webhooks/razorpay.",
+        context: { paymentId, paymentType, amount },
+      });
       return NextResponse.json({ error: "Fulfillment failed" }, { status: 500 });
     }
   } else if (event === "payment.failed") {
@@ -192,7 +241,7 @@ async function activateMembership(userId: string, paymentId: string, amount: num
     await prisma.membership.create({
       data: {
         userId,
-        planType: plan as any,
+        planType: plan as MembershipPlan,
         amountPaid: amount,
         status: "ACTIVE",
         cardNumber,
@@ -216,10 +265,10 @@ async function approveMeetRegistration(userId: string, eventId: string, paymentI
     where: { userId_eventId: { userId, eventId } },
   });
 
-  let parsedMeta: Record<string, any> = {};
+  let parsedMeta: Record<string, unknown> = {};
   try {
     if (existingReg?.paymentRef?.startsWith("{")) {
-      parsedMeta = JSON.parse(existingReg.paymentRef);
+      parsedMeta = JSON.parse(existingReg.paymentRef) as Record<string, unknown>;
     }
   } catch {}
 
@@ -290,11 +339,16 @@ async function activateSaasSubscription(
 
   const eventQuota = planType === "YEARLY" ? 48 : planType === "SIX_MONTH" ? 24 : 4;
 
+  const normalizedPlan: SubscriptionPlan =
+    planType === "YEARLY" || planType === "SIX_MONTH" || planType === "MONTHLY" || planType === "ENTERPRISE" || planType === "FREE"
+      ? planType
+      : "MONTHLY";
+
   await prisma.federationSubscription.upsert({
     where: { userId },
     update: {
       status: "ACTIVE",
-      planType: planType as any,
+      planType: normalizedPlan,
       endDate,
       pricePaid: amount,
       paymentUtr: paymentId,
@@ -302,7 +356,7 @@ async function activateSaasSubscription(
     },
     create: {
       userId,
-      planType: planType as any,
+      planType: normalizedPlan,
       status: "ACTIVE",
       startDate: now,
       endDate,

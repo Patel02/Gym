@@ -3,7 +3,6 @@ import type { OfficialRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUserRole } from "@/lib/authz";
 import {
-  calculateIpfGl,
   calculateTotal,
   getBestAttempt,
   officialGlPoints,

@@ -1,32 +1,20 @@
 import { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { 
-  Activity, 
-  Apple, 
-  ArrowRight, 
-  Award, 
-  Check, 
-  CheckCircle2, 
-  Clock, 
-  Dumbbell, 
-  Flame, 
-  HeartHandshake, 
-  HeartPulse, 
-  MessageCircle, 
-  Phone, 
-  Pill, 
-  Scale, 
-  ShieldCheck, 
-  Sparkles, 
-  Target, 
-  TrendingUp, 
-  Trophy, 
-  UserCheck, 
-  Zap 
+import {
+  Apple,
+  ArrowRight,
+  Award,
+  Check,
+  Dumbbell,
+  Flame,
+  Pill,
+  Sparkles,
+  TrendingUp,
+  Trophy,
 } from "lucide-react";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
-import CoachingPlans, { coachingPlans, specializedPrograms, transformationSteps } from "@/components/home/CoachingPlans";
+import CoachingPlans from "@/components/home/CoachingPlans";
 import CoachingCardsCarousel from "@/components/coaching/CoachingCardsCarousel";
 
 function InstagramIcon({ className = "h-4 w-4" }: { className?: string }) {

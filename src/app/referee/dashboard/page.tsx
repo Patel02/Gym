@@ -1,6 +1,5 @@
 import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
-import { readSiteContent } from "@/lib/site-content";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import {
@@ -12,8 +11,6 @@ import {
 import { getRefereeWorkspaceDataAction } from "@/actions/referee-saas.actions";
 import { RefereeDashboardMaster } from "@/components/referee/RefereeDashboardMaster";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ChevronRight, Home, Shield } from "lucide-react";
 import { PageNavigation } from "@/components/ui/PageNavigation";
 
 export const revalidate = 15;

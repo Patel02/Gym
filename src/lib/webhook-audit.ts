@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { evaluateWebhookPayment } from "@/lib/webhook-idempotency";
+import { dispatchOpsAlert } from "@/lib/ops-alerts";
 
 /**
  * Checks AuditLog idempotency using actual Prisma AuditLog schema (`entityType`, `entityId`, `adminId`).
@@ -32,6 +33,19 @@ export async function processWebhookWithAudit(params: {
   });
 
   if (!decision.ok) {
+    void dispatchOpsAlert({
+      key: `WEBHOOK_${params.provider.toUpperCase()}_REJECTED`,
+      severity: "CRITICAL",
+      title: `${params.provider} webhook rejected (${decision.reason})`,
+      summary: "A payment webhook payload failed validation in processWebhookWithAudit.",
+      context: {
+        provider: params.provider,
+        eventId: params.eventId,
+        reason: decision.reason,
+        paidAmountPaise: params.paidAmountPaise,
+        expectedAmountPaise: params.expectedAmountPaise,
+      },
+    });
     if (params.actorUserId) {
       await prisma.auditLog.create({
         data: {

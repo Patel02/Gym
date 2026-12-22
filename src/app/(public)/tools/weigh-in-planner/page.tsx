@@ -1,7 +1,5 @@
 import { WeighInPlannerMaster } from "@/components/tools/WeighInPlannerMaster";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ChevronRight, Home, Scale, Apple } from "lucide-react";
 
 import { PageNavigation } from "@/components/ui/PageNavigation";
 

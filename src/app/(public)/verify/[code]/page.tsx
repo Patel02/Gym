@@ -4,24 +4,11 @@ import { prisma } from "@/lib/prisma";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import {
   Award,
-  Calendar,
   CalendarDays,
   CheckCircle2,
-  Clock,
   Download,
-  Dumbbell,
-  ExternalLink,
-  Flame,
   FlaskConical,
-  Globe,
-  MapPin,
-  Medal,
-  Printer,
-  QrCode,
-  Scale,
-  Share2,
   ShieldCheck,
-  Trophy,
   UserCheck,
   XCircle,
 } from "lucide-react";
@@ -82,7 +69,9 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
         orderBy: { timestamp: "desc" },
       });
       const timeoutPromise = new Promise((resolve) => setTimeout(() => resolve(null), 1800));
-      const auditLog = (await Promise.race([auditLogPromise, timeoutPromise])) as any;
+      const auditLog = (await Promise.race([auditLogPromise, timeoutPromise])) as {
+        details?: string | null;
+      } | null;
 
       if (auditLog?.details) {
         const details = JSON.parse(auditLog.details);
@@ -192,7 +181,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
         <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-white/10 bg-black/40 p-4 text-left">
           <div className="flex items-center gap-3">
             <div className="h-16 w-16 bg-white p-1 rounded-lg border border-white/20 shrink-0">
-              <img src={qrDataUrl} alt="QR" className="h-full w-full object-contain" />
+              <Image src={qrDataUrl} alt="QR" width={64} height={64} unoptimized className="h-full w-full object-contain" />
             </div>
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-white">
@@ -348,7 +337,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
         <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-white/10 bg-black/40 p-4 text-left">
           <div className="flex items-center gap-3">
             <div className="h-16 w-16 bg-white p-1 rounded-lg border border-white/20 shrink-0">
-              <img src={qrDataUrl} alt="QR" className="h-full w-full object-contain" />
+              <Image src={qrDataUrl} alt="QR" width={64} height={64} unoptimized className="h-full w-full object-contain" />
             </div>
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-white">
@@ -490,7 +479,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
         <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-white/10 bg-black/40 p-4 text-left">
           <div className="flex items-center gap-3">
             <div className="h-16 w-16 bg-white p-1 rounded-lg border border-white/20 shrink-0">
-              <img src={qrDataUrl} alt="QR" className="h-full w-full object-contain" />
+              <Image src={qrDataUrl} alt="QR" width={64} height={64} unoptimized className="h-full w-full object-contain" />
             </div>
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-white">
@@ -643,7 +632,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
         <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-white/10 bg-black/40 p-4 text-left">
           <div className="flex items-center gap-3">
             <div className="h-16 w-16 bg-white p-1 rounded-lg border border-white/20 shrink-0">
-              <img src={qrDataUrl} alt="QR" className="h-full w-full object-contain" />
+              <Image src={qrDataUrl} alt="QR" width={64} height={64} unoptimized className="h-full w-full object-contain" />
             </div>
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-white">
@@ -692,17 +681,21 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
 
   // CASE 2: MEET REGISTRATION & WEIGH-IN PASS VERIFICATION
   if (meetRegistration) {
-    let meta: any = {};
+    let meta: {
+      lotNumber?: number;
+      flight?: string;
+      weighInTime?: string;
+      liftingTime?: string;
+      declaredWeightClass?: string;
+      squatOpener?: number;
+      benchOpener?: number;
+      deadliftOpener?: number;
+    } = {};
     try {
       if (meetRegistration.paymentRef && meetRegistration.paymentRef.startsWith("{")) {
-        meta = JSON.parse(meetRegistration.paymentRef);
+        meta = JSON.parse(meetRegistration.paymentRef) as typeof meta;
       }
     } catch {}
-
-    const qrDataUrl = await generateQrDataUrl(`${getSiteUrl()}/verify/${code}`, {
-      width: 280,
-      margin: 1,
-    });
 
     return (
       <VerificationShell>
@@ -951,7 +944,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Ver
       <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-white/10 bg-black/40 p-4 text-left">
         <div className="flex items-center gap-3">
           <div className="h-16 w-16 bg-white p-1 rounded-lg border border-white/20 shrink-0">
-            <img src={qrDataUrl} alt="QR" className="h-full w-full object-contain" />
+            <Image src={qrDataUrl} alt="QR" width={64} height={64} unoptimized className="h-full w-full object-contain" />
           </div>
           <div>
             <div className="text-xs font-bold uppercase tracking-wider text-white">

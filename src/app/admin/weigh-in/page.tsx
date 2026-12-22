@@ -21,10 +21,20 @@ type WeighInPageProps = {
   searchParams?: Promise<{ meet?: string }>;
 };
 
-function parseMeta(paymentRef: string | null): Record<string, any> {
+interface WeighInPaymentMeta {
+  weighedInAt?: string;
+  squatOpener?: number | null;
+  benchOpener?: number | null;
+  deadliftOpener?: number | null;
+  biometricVerified?: boolean;
+  isProxyFlagged?: boolean;
+  proxyReason?: string | null;
+}
+
+function parseMeta(paymentRef: string | null): WeighInPaymentMeta {
   if (!paymentRef || !paymentRef.startsWith("{")) return {};
   try {
-    return JSON.parse(paymentRef);
+    return JSON.parse(paymentRef) as WeighInPaymentMeta;
   } catch {
     return {};
   }

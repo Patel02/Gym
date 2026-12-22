@@ -2,21 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { REFEREE_EXAM_CASES, RefereeCase } from "@/data/referee-exam-cases";
 import PlatformTrajectoryVisualizer from "@/components/rules/PlatformTrajectoryVisualizer";
 import RefereeConsoleSimulator from "@/components/rules/RefereeConsoleSimulator";
 import RefereeScorecardModal from "@/components/rules/RefereeScorecardModal";
-import { 
-  Scale, 
-  ChevronRight, 
-  ShieldCheck, 
-  BookOpen, 
-  Sparkles, 
-  RotateCcw, 
-  Award,
-  AlertTriangle,
-  HelpCircle
+import {
+  Scale,
+  ChevronRight,
+  BookOpen,
+  RotateCcw,
 } from "lucide-react";
 
 interface ExamResultRecord {
