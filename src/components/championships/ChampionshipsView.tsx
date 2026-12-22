@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import { PageNavigation } from "@/components/ui/PageNavigation";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import type { MeetItem } from "@/components/admin/EventsManager";
 
 const WHATSAPP_PHONE = "917043951377";
@@ -45,6 +46,7 @@ interface ChampionshipsViewProps {
 }
 
 export default function ChampionshipsView({ initialMeets }: ChampionshipsViewProps) {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<"calendar" | "divisions" | "mqt">("calendar");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "COMPLETED">("ALL");
 
@@ -75,9 +77,9 @@ export default function ChampionshipsView({ initialMeets }: ChampionshipsViewPro
           breadcrumbs={[
             { label: "Home", href: "/" },
             { label: "Championships", href: "/championships" },
-            { label: "2026 Meet Calendar" },
+            { label: "2027 Meet Calendar" },
           ]}
-          badge="Championship Calendar"
+          badge={t.championships.badge}
         />
 
         {/* ── Hero Section ── */}
@@ -88,7 +90,7 @@ export default function ChampionshipsView({ initialMeets }: ChampionshipsViewPro
             className="inline-flex items-center gap-2 rounded-full border border-gym-primary/30 bg-gym-primary/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-gym-primary mb-4 shadow-[0_0_20px_rgba(230,80,27,0.2)]"
           >
             <Trophy className="h-3.5 w-3.5" />
-            <span>IPF Sanctioned National Platform</span>
+            <span>{t.championships.badge}</span>
           </motion.div>
 
           <motion.h1 
@@ -96,9 +98,8 @@ export default function ChampionshipsView({ initialMeets }: ChampionshipsViewPro
             animate={{ opacity: 1, y: 0 }}
             className="font-heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black uppercase tracking-tight text-white drop-shadow-xl"
           >
-            National <br className="hidden sm:inline" />
             <span className="bg-gradient-to-r from-gym-primary via-[#ff7a45] to-gym-primary bg-clip-text text-transparent drop-shadow-[0_0_30px_rgba(230,80,27,0.5)]">
-              Championships 2026
+              {t.championships.title}
             </span>
           </motion.h1>
 
@@ -108,7 +109,7 @@ export default function ChampionshipsView({ initialMeets }: ChampionshipsViewPro
             transition={{ delay: 0.1 }}
             className="mt-4 text-sm sm:text-base md:text-lg text-gray-300 leading-relaxed font-normal"
           >
-            The pinnacle of Indian powerlifting. Verified under official IPF technical rules, calibrated Eleiko/Rogue plates, certified national referees, and 100% NADA anti-doping testing.
+            {t.championships.subtitle}
           </motion.p>
 
           {/* Direct CTA Bar */}
@@ -136,7 +137,7 @@ export default function ChampionshipsView({ initialMeets }: ChampionshipsViewPro
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
               </span>
-              <span>Watch Live Stage</span>
+              <span>{t.championships.watchLiveBtn}</span>
             </Link>
 
             <Link
@@ -144,7 +145,7 @@ export default function ChampionshipsView({ initialMeets }: ChampionshipsViewPro
               className="flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider text-white hover:bg-white/10 hover:border-gym-primary transition-all"
             >
               <FileText className="h-4 w-4 text-gym-primary" />
-              <span>Download Circulars & Forms</span>
+              <span>{t.championships.circularsBtn}</span>
             </Link>
           </motion.div>
         </div>
@@ -152,9 +153,9 @@ export default function ChampionshipsView({ initialMeets }: ChampionshipsViewPro
         {/* ── Navigation Tabs ── */}
         <div className="flex items-center justify-center gap-3 mb-10 overflow-x-auto pb-2">
           {[
-            { id: "calendar", label: "2026 Championship Calendar", icon: Calendar },
-            { id: "divisions", label: "Official Divisions & Weight Classes", icon: Users },
-            { id: "mqt", label: "National Qualification Standards (MQT)", icon: Award },
+            { id: "calendar", label: t.championships.calendarTab, icon: Calendar },
+            { id: "divisions", label: t.championships.divisionsTab, icon: Users },
+            { id: "mqt", label: t.championships.mqtTab, icon: Award },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;

@@ -16,6 +16,7 @@ export {
   RESERVED_TENANT_SLUGS,
   sanitizeTenantSlug,
   TenantScopeError,
+  validateCustomDomainHost,
   validateTenantSlug,
   withTenantScope,
 } from "@/lib/tenant-helpers";

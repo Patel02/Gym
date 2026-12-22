@@ -12,6 +12,7 @@ import { ArrowUpRight, Clock, Shield, UserCog, Target, Scale } from "lucide-reac
 
 // Short ISR cache for snappy dashboard transitions
 import { PageNavigation } from "@/components/ui/PageNavigation";
+import { getLocalizedSectionCopy } from "@/lib/localized-page-header";
 
 export const revalidate = 30;
 
@@ -25,7 +26,7 @@ export default async function DashboardPage() {
 
 
   // Fetch competition history, active registrations, and user account all in parallel
-  const [compHistoryRes, activeRegistrationsRes, user] = await Promise.all([
+  const [compHistoryRes, activeRegistrationsRes, user, localizedHeader] = await Promise.all([
     getUserCompetitionHistoryAction(userId),
     getUserActiveRegistrationsAction(),
     prisma.user.findUnique({
@@ -40,6 +41,7 @@ export default async function DashboardPage() {
         },
       },
     }),
+    getLocalizedSectionCopy("dashboard"),
   ]);
 
   const activeRegistrations = activeRegistrationsRes.registrations || [];
@@ -102,8 +104,10 @@ export default async function DashboardPage() {
         {/* Dashboard Header Bar */}
         <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="font-heading text-3xl font-bold uppercase tracking-wider">Athlete <span className="text-gym-primary">Headquarters</span></h1>
-            <p className="text-xs text-gray-400 mt-0.5">Manage your competitive profile, memberships, and records</p>
+            <h1 className="font-heading text-3xl font-bold uppercase tracking-wider">
+              <span className="text-gym-primary">{localizedHeader.title}</span>
+            </h1>
+            <p className="text-xs text-gray-400 mt-0.5">{localizedHeader.subtitle}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {user.role === "ADMIN" && (

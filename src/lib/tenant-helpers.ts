@@ -71,6 +71,33 @@ export function isValidHexColor(color: string): boolean {
   return /^#[0-9a-fA-F]{6}$/.test(color.trim());
 }
 
+export function validateCustomDomainHost(
+  rawDomain: string
+): { ok: true; domain: string } | { ok: false; error: string } {
+  const cleaned = rawDomain
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .split("/")[0]
+    .split(":")[0];
+
+  if (!cleaned || cleaned.length > 253) {
+    return { ok: false, error: "Enter a valid domain name (e.g., gujarat.wpigujarat.in)." };
+  }
+  if (
+    cleaned === "localhost" ||
+    cleaned.endsWith(".local") ||
+    cleaned.endsWith(".internal") ||
+    /^\d{1,3}(\.\d{1,3}){3}$/.test(cleaned)
+  ) {
+    return { ok: false, error: "Localhost and raw IP addresses cannot be verified as custom domains." };
+  }
+  if (!/^(?=.{3,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(cleaned)) {
+    return { ok: false, error: "Invalid DNS hostname format." };
+  }
+  return { ok: true, domain: cleaned };
+}
+
 /**
  * Enforces an explicit tenant owner (`userId`) on Prisma/DB queries so one
  * tenant's white-label branding or subscription data cannot leak to another.

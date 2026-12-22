@@ -12,7 +12,10 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import TenantBrandingsManager from "@/components/super-admin/TenantBrandingsManager";
-import { updateTenantBrandingAction } from "@/actions/branding.actions";
+import {
+  superAdminVerifyDomainDnsAction,
+  updateTenantBrandingAction,
+} from "@/actions/branding.actions";
 
 interface TenantAdminOption {
   id: string;
@@ -104,6 +107,41 @@ export default function SuperAdminWhiteLabelClient({
   const [presidentName, setPresidentName] = useState(firstExisting?.presidentName || "");
   const [secretaryName, setSecretaryName] = useState(firstExisting?.secretaryName || "");
   const [isApproved, setIsApproved] = useState<boolean>(firstExisting?.isApproved ?? false);
+  const [dnsDomain, setDnsDomain] = useState("");
+  const [isCheckingDns, setIsCheckingDns] = useState(false);
+  const [dnsResult, setDnsResult] = useState<{
+    domain: string;
+    cnameRecords: string[];
+    aRecords: string[];
+    vercelCnameConfigured: boolean;
+    rootDomainConfigured: boolean;
+  } | null>(null);
+
+  const handleDnsVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!dnsDomain.trim()) {
+      showToast("error", "Enter a custom hostname to inspect DNS records.");
+      return;
+    }
+    setIsCheckingDns(true);
+    try {
+      const res = await superAdminVerifyDomainDnsAction(dnsDomain);
+      if (res.success && res.domain) {
+        setDnsResult({
+          domain: res.domain,
+          cnameRecords: res.cnameRecords || [],
+          aRecords: res.aRecords || [],
+          vercelCnameConfigured: Boolean(res.vercelCnameConfigured),
+          rootDomainConfigured: Boolean(res.rootDomainConfigured),
+        });
+      } else {
+        setDnsResult(null);
+        showToast("error", res.error || "DNS check failed.");
+      }
+    } finally {
+      setIsCheckingDns(false);
+    }
+  };
 
   const showToast = (type: "success" | "error", text: string) => {
     setToast({ type, text });
@@ -377,6 +415,71 @@ export default function SuperAdminWhiteLabelClient({
 
         {/* Existing Approval Matrix & Certificate Preview */}
         <TenantBrandingsManager initialBrandings={brandings} showToast={showToast} />
+
+        {/* Custom Domain / CNAME DNS Readiness Checker */}
+        <div className="rounded-3xl border border-white/10 bg-[#0d1018] p-6 shadow-xl space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="font-heading text-base font-bold uppercase text-white flex items-center gap-2">
+                <Globe className="h-4 w-4 text-emerald-400" />
+                <span>Custom Domain &amp; CNAME DNS Readiness</span>
+              </h3>
+              <p className="text-xs text-slate-400">
+                Verify CNAME / A DNS propagation before linking a partner subdomain to Vercel.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleDnsVerify} className="flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              value={dnsDomain}
+              onChange={(e) => setDnsDomain(e.target.value)}
+              placeholder="e.g. gujarat.wpigujarat.in"
+              className="flex-1 rounded-xl border border-white/10 bg-black/60 px-3.5 py-2.5 text-sm font-mono text-white focus:border-emerald-500 focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={isCheckingDns}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
+            >
+              <Globe className="h-4 w-4" />
+              <span>{isCheckingDns ? "Checking DNS..." : "Inspect DNS"}</span>
+            </button>
+          </form>
+
+          {dnsResult && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-2xl border border-white/10 bg-black/40 p-4 text-xs">
+              <div>
+                <div className="text-slate-400 uppercase font-bold text-[10px]">CNAME Records ({dnsResult.domain})</div>
+                <div className="mt-1 font-mono text-white break-all">
+                  {dnsResult.cnameRecords.length > 0 ? dnsResult.cnameRecords.join(", ") : "None found"}
+                </div>
+              </div>
+              <div>
+                <div className="text-slate-400 uppercase font-bold text-[10px]">A Records (IPv4)</div>
+                <div className="mt-1 font-mono text-white">
+                  {dnsResult.aRecords.length > 0 ? dnsResult.aRecords.join(", ") : "None found"}
+                </div>
+              </div>
+              <div>
+                <div className="text-slate-400 uppercase font-bold text-[10px]">Routing Status</div>
+                <div className="mt-1 space-y-1">
+                  <div className={dnsResult.vercelCnameConfigured || dnsResult.aRecords.length > 0 ? "text-emerald-400 font-bold" : "text-amber-400 font-bold"}>
+                    {dnsResult.vercelCnameConfigured
+                      ? "Vercel CNAME Detected (Ready for SSL)"
+                      : dnsResult.aRecords.length > 0
+                        ? "DNS A-Record Resolving"
+                        : "Point CNAME -> cname.vercel-dns.com"}
+                  </div>
+                  <div className="text-slate-400">
+                    Env NEXT_PUBLIC_ROOT_DOMAIN: {dnsResult.rootDomainConfigured ? "Configured" : "Not Set (Fallback ORG)"}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Audit Trail for White-Label Changes */}
         <div className="rounded-3xl border border-white/10 bg-[#0d1018] p-6 shadow-xl">
