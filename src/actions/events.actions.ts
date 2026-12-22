@@ -7,7 +7,7 @@ import { readSiteContent, writeSiteContent } from "@/lib/site-content";
 import { revalidatePath, revalidateTag } from "next/cache";
 import type { MeetItem, AnnouncementItem } from "@/components/admin/EventsManager";
 import { parseMeetStartDate } from "@/lib/meet-dates";
-import { ensureAdminSubscription } from "@/lib/subscription";
+import { assertTenantCanCreateEvent } from "@/lib/saas-quota-guard";
 
 export async function saveFederationEventsAction(
   events: MeetItem[],
@@ -34,31 +34,32 @@ export async function saveFederationEventsAction(
   }
 
   // ── SaaS Subscription & Monthly Quota Guard ──
-  const sub = await ensureAdminSubscription(session.user.id);
   const now = new Date();
-
-  if (sub.status === "EXPIRED" || new Date(sub.endDate) < now) {
-    return {
-      success: false,
-      error: "Subscription Expired: Your Federation Plan has expired. Please contact the platform owner to reactivate your access.",
-    };
-  }
-
-  // Check 4-event monthly quota limit (+ extra credits)
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth();
+  const currentYear = now.getUTCFullYear();
+  const currentMonth = now.getUTCMonth();
   const currentMonthEventsCount = events.filter((ev) => {
     const d = parseMeetStartDate(ev.startDate, ev.dates);
     return Boolean(d && d.getUTCFullYear() === currentYear && d.getUTCMonth() === currentMonth);
   }).length;
 
-  const totalAllowed = (sub.monthlyEventQuota || 4) + (sub.extraEventCredits || 0);
-  if (currentMonthEventsCount > totalAllowed) {
-    return {
-      success: false,
-      error: `Monthly Event Limit Exceeded: Your plan allows ${totalAllowed} events this month (${sub.monthlyEventQuota} base + ${sub.extraEventCredits} extra credits), but ${currentMonthEventsCount} events are scheduled for ${now.toLocaleString('default', { month: 'long' })}. Please purchase Extra Event Top-up credits to create additional events.`,
-    };
+  const quotaDecision = await assertTenantCanCreateEvent({
+    ownerUserId: session.user.id,
+    role: session.user.role,
+    proposedCurrentMonthCount: currentMonthEventsCount,
+    now,
+  });
+
+  if (!quotaDecision.allowed) {
+    const errorMsg =
+      quotaDecision.reason === "SUBSCRIPTION_EXPIRED"
+        ? "Subscription Expired: Your Federation Plan has expired. Please contact the platform owner to reactivate your access."
+        : quotaDecision.reason === "SUBSCRIPTION_INACTIVE"
+          ? "Subscription Inactive: Your Federation Plan is suspended or awaiting approval. Contact the platform owner."
+          : `Monthly Event Limit Exceeded: Your plan allows ${quotaDecision.limit} events this month, but ${currentMonthEventsCount} events are scheduled for ${now.toLocaleString("default", { month: "long" })}. Please purchase Extra Event Top-up credits to create additional events.`;
+    return { success: false, error: errorMsg };
   }
+
+  const orgNameFallback = quotaDecision.organizationName || "State Powerlifting Association";
 
 
   try {
@@ -74,7 +75,7 @@ export async function saveFederationEventsAction(
       ...ev,
       daysLeft: 0,
       tenantId: ev.tenantId || session.user.id,
-      organizationName: ev.organizationName || sub.organizationName || "State Powerlifting Association",
+      organizationName: ev.organizationName || orgNameFallback,
     }));
 
     const payload = {
@@ -98,7 +99,7 @@ export async function saveFederationEventsAction(
             location: `${ev.city || "National"}, ${ev.venue || "Arena"}`,
             status: ev.status,
             entryFee: numericFee,
-            meetDirector: ev.organizationName || sub.organizationName || "Federation Technical Committee",
+            meetDirector: ev.organizationName || orgNameFallback || "Federation Technical Committee",
           },
           create: {
             id: ev.id,
@@ -110,7 +111,7 @@ export async function saveFederationEventsAction(
             registrationOpen: new Date(),
             registrationClose: meetDate,
             maxAthletes: 120,
-            meetDirector: ev.organizationName || sub.organizationName || "Federation Technical Committee",
+            meetDirector: ev.organizationName || orgNameFallback || "Federation Technical Committee",
           },
         });
       }
