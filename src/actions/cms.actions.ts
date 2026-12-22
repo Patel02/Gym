@@ -48,7 +48,10 @@ export async function publishCircular(title: string, fileUrl: string) {
 
     // Also sync to events site content so Homepage announcements reflect it immediately
     try {
-      const parsed = await readSiteContent<{ events?: unknown[]; announcements?: any[] }>("events", {});
+      const parsed = await readSiteContent<{
+        events?: unknown[];
+        announcements?: Array<{ id?: string; title?: string; [key: string]: unknown }>;
+      }>("events", {});
       const newAnnouncements = [
         {
           id: circular.id,
@@ -57,7 +60,7 @@ export async function publishCircular(title: string, fileUrl: string) {
           type: "rule",
           fileUrl: fileUrl,
         },
-        ...(parsed.announcements || []).filter((a: any) => a.title !== normalizedTitle),
+        ...(parsed.announcements || []).filter((a) => a.title !== normalizedTitle),
       ];
       await writeSiteContent("events", { ...parsed, announcements: newAnnouncements });
     } catch (e) {
@@ -96,8 +99,11 @@ export async function deleteCircular(id: string) {
 
     // Also remove from events site content if synced
     try {
-      const parsed = await readSiteContent<{ events?: unknown[]; announcements?: any[] }>("events", {});
-      const newAnnouncements = (parsed.announcements || []).filter((a: any) => String(a.id) !== String(id));
+      const parsed = await readSiteContent<{
+        events?: unknown[];
+        announcements?: Array<{ id?: string; [key: string]: unknown }>;
+      }>("events", {});
+      const newAnnouncements = (parsed.announcements || []).filter((a) => String(a.id) !== String(id));
       await writeSiteContent("events", { ...parsed, announcements: newAnnouncements });
     } catch (e) {
       console.warn("Could not sync deletion to site content events:", e);

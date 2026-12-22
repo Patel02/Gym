@@ -2,19 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Scale, 
-  ChevronRight, 
-  CheckCircle2, 
-  XCircle, 
-  AlertTriangle, 
-  Dumbbell, 
-  ShieldCheck, 
-  Info, 
+import { motion } from "framer-motion";
+import {
+  Scale,
+  CheckCircle2,
+  XCircle,
+  Dumbbell,
+  ShieldCheck,
   ArrowRight,
   BookOpen,
-  Sparkles
+  Sparkles,
 } from "lucide-react";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import { PageNavigation } from "@/components/ui/PageNavigation";
@@ -242,7 +239,7 @@ export default function TechnicalRulesPage() {
             return (
               <button
                 key={item.id}
-                onClick={() => setSelectedLift(item.id as any)}
+                onClick={() => setSelectedLift(item.id as "squat" | "bench" | "deadlift")}
                 className={`flex items-center gap-2 rounded-full px-7 py-3.5 font-heading text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
                   isActive
                     ? "bg-gym-primary text-white shadow-[0_0_20px_rgba(230,80,27,0.5)] scale-105"

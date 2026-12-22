@@ -27,12 +27,14 @@ export const revalidate = 30;
 async function getEventsSummary() {
   try {
     // Read through the CMS store (database first) so admin edits show everywhere.
-    const parsed = await readSiteContent<any>("events", { events: [], announcements: [] });
+    const parsed = await readSiteContent<{
+      events?: Array<{ status?: string }>;
+    }>("events", { events: [] });
     const events = parsed.events || [];
     return {
       total: events.length,
-      active: events.filter((e: any) => e.status !== "COMPLETED").length,
-      completed: events.filter((e: any) => e.status === "COMPLETED").length
+      active: events.filter((e) => e.status !== "COMPLETED").length,
+      completed: events.filter((e) => e.status === "COMPLETED").length
     };
   } catch {
     return { total: 0, active: 0, completed: 0 };

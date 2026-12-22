@@ -6,8 +6,6 @@ import { readSiteContent } from "@/lib/site-content";
 import { auth } from "@/auth";
 import { requireUserRole, isMeetOfficial } from "@/lib/authz";
 import {
-  calculateIpfGl,
-  calculateIpfGlPoints,
   calculateDots,
   calculateWilks,
   calculateTotal,
@@ -1377,7 +1375,17 @@ export async function getHomeLiveChampionshipDataAction(selectedEventId?: string
     console.warn("Home live championship: database unreachable or query failed, using offline fallback.", errorMessage(err) || err);
     try {
       // Read through the CMS store (database first) so admin edits show everywhere.
-      const parsed = await readSiteContent<any>("events", { events: [], announcements: [] });
+      const parsed = await readSiteContent<{
+        events?: Array<{
+          id: string;
+          title: string;
+          city?: string;
+          venue?: string;
+          dates?: string;
+          status?: string;
+        }>;
+        announcements?: unknown[];
+      }>("events", { events: [], announcements: [] });
       const fallbackEvent = parsed.events?.[0];
       if (fallbackEvent) {
         return {

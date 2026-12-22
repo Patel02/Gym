@@ -1,7 +1,7 @@
 import { WarmupCalculatorApp } from "@/components/tools/WarmupCalculatorApp";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, Dumbbell, Home, ShieldCheck } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 import { PageNavigation } from "@/components/ui/PageNavigation";
 

@@ -78,7 +78,7 @@ export default async function SuperAdminPage() {
               metrics: subData.metrics!,
             }
           : undefined,
-        brandings: brandingsData.success ? (brandingsData.brandings as any) : [],
+        brandings: brandingsData.success ? brandingsData.brandings : [],
       }}
     />
   );

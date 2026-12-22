@@ -1,9 +1,7 @@
 "use server";
 
 import { pickCurrentMeet } from "@/lib/meet-dates";
-import { readSiteContent } from "@/lib/site-content";
 import { ensureEventsSeeded, type LiveScoringMeetDto, type LiveScoringResultDto } from "@/actions/scoring.actions";
-import { calculateIpfGl } from "@/lib/calculations";
 import { prisma } from "@/lib/prisma";
 import { unstable_cache } from "next/cache";
 
@@ -277,9 +275,9 @@ export async function getPublicLiveArenaDataAction(
 
     const lastJudged = lastDecision ? results.find((r) => r.id === lastDecision.entityId) : undefined;
     if (lastJudged && lastDecision) {
-      let d: Record<string, any> = {};
+      let d: Record<string, unknown> = {};
       try {
-        d = JSON.parse(lastDecision.details || "{}");
+        d = JSON.parse(lastDecision.details || "{}") as Record<string, unknown>;
       } catch {
         d = {};
       }

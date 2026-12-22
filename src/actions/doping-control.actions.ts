@@ -21,10 +21,9 @@ function secureShuffle<T>(items: T[]): T[] {
   }
   return out;
 }
-import { 
-  DopingTestDrawCandidate, 
+import {
+  DopingTestDrawCandidate,
   DopingChainOfCustodyRecord,
-  SEED_CHAIN_OF_CUSTODY_RECORDS 
 } from "@/data/doping-control-data";
 import { 
   DopingLedgerBlock, 
@@ -103,8 +102,8 @@ export async function generateDopingTestDrawAction(params: DrawGenerationParams)
     }[] = [];
 
     if (event && event.registrations.length > 0) {
-      pool = event.registrations.map((reg: any, idx: number) => {
-        const matchingResult = event.results.find((r: any) => r.userId === reg.userId);
+      pool = event.registrations.map((reg, idx: number) => {
+        const matchingResult = event.results.find((r) => r.userId === reg.userId);
         return {
           userId: reg.userId,
           name: reg.user.name || `Athlete #${idx + 1}`,

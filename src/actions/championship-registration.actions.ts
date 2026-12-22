@@ -100,20 +100,57 @@ export interface MeetRegistrationDetailsResponse {
 /**
  * Ensure an event is in Postgres db by copying from federation-events.json if missing
  */
+interface SiteEventMetadata {
+  id?: string;
+  title?: string;
+  venue?: string;
+  city?: string;
+  status?: string;
+  entryFee?: string;
+  dates?: string;
+  prizePool?: string;
+  daysLeft?: number;
+  divisions?: string[];
+  circularUrl?: string;
+}
+
+interface SiteEventsContent {
+  events?: SiteEventMetadata[];
+  announcements?: unknown[];
+}
+
+interface RegistrationPaymentMeta {
+  ticketCode?: string;
+  gender?: string;
+  declaredWeightClass?: string;
+  lotNumber?: number;
+  flight?: string;
+  weighInTime?: string;
+  liftingTime?: string;
+  squatOpener?: number;
+  benchOpener?: number;
+  deadliftOpener?: number;
+  squatRackPin?: number;
+  benchRackPin?: number;
+  paymentTxnId?: string;
+  amountPaid?: number;
+  registeredAt?: string;
+}
+
 async function ensureEventExistsInDb(meetId: string) {
   let event = await prisma.event.findUnique({ where: { id: meetId } });
   if (!event) {
     try {
       // Read through the CMS store (database first) so admin edits show everywhere.
-      const data = await readSiteContent<any>("events", { events: [], announcements: [] });
-      const jsonEvent = data.events?.find((e: any) => e.id === meetId);
+      const data = await readSiteContent<SiteEventsContent>("events", { events: [], announcements: [] });
+      const jsonEvent = data.events?.find((e) => e.id === meetId);
 
       if (jsonEvent) {
         const numericFee = parseFloat((jsonEvent.entryFee || "0").replace(/[^0-9.]/g, "")) || 2500;
         event = await prisma.event.create({
           data: {
-            id: jsonEvent.id,
-            title: jsonEvent.title,
+            id: jsonEvent.id ?? meetId,
+            title: jsonEvent.title || "Championship Meet",
             date: new Date("2026-07-18"),
             location: `${jsonEvent.venue || "Indoor Arena"}, ${jsonEvent.city || "National"}`,
             status: jsonEvent.status || "REGISTRATION OPEN",
@@ -136,14 +173,36 @@ async function ensureEventExistsInDb(meetId: string) {
  * Parses paymentRef JSON safely to build a DigitalMeetTicketPayload
  */
 async function parseRegistrationTicket(
-  reg: any,
-  user: any,
-  event: any
+  reg: {
+    id: string;
+    paymentRef?: string | null;
+    division?: string | null;
+    equipment?: string | null;
+    lotNumber?: number | null;
+    status?: string | null;
+  },
+  user: {
+    id: string;
+    name?: string | null;
+    email?: string | null;
+    image?: string | null;
+    profile?: {
+      gender?: string | null;
+      weightClass?: string | null;
+    } | null;
+  },
+  event: {
+    id: string;
+    title: string;
+    date?: Date | string | null;
+    location: string;
+    entryFee?: number | null;
+  }
 ): Promise<DigitalMeetTicketPayload> {
-  let meta: any = {};
+  let meta: RegistrationPaymentMeta = {};
   try {
     if (reg.paymentRef && reg.paymentRef.startsWith("{")) {
-      meta = JSON.parse(reg.paymentRef);
+      meta = JSON.parse(reg.paymentRef) as RegistrationPaymentMeta;
     }
   } catch {}
 
@@ -219,11 +278,11 @@ export async function getMeetRegistrationDetailsAction(
     }
 
     // Load JSON event info for rich metadata if available
-    let jsonMeetData: any = {};
+    let jsonMeetData: SiteEventMetadata = {};
     try {
       // Read through the CMS store (database first) so admin edits show everywhere.
-      const data = await readSiteContent<any>("events", { events: [], announcements: [] });
-      jsonMeetData = data.events?.find((e: any) => e.id === meetId) || {};
+      const data = await readSiteContent<SiteEventsContent>("events", { events: [], announcements: [] });
+      jsonMeetData = data.events?.find((e) => e.id === meetId) || {};
     } catch {}
 
     const meetDetails = {

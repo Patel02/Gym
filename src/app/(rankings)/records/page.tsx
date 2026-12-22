@@ -13,15 +13,18 @@ export const metadata: Metadata = {
 };
 
 export default async function PublicRecordsPage() {
-  let records: any[] = [];
-  try {
-    records = await prisma.nationalRecord.findMany({
+  const fetchRecords = () =>
+    prisma.nationalRecord.findMany({
       include: {
         athlete: { include: { profile: true } },
         meet: true,
       },
       orderBy: { liftType: "asc" },
     });
+
+  let records: Awaited<ReturnType<typeof fetchRecords>> = [];
+  try {
+    records = await fetchRecords();
   } catch (err: unknown) {
     // Never show invented athletes or records: let the error page explain.
     console.error("Database query failed:", errorMessage(err));

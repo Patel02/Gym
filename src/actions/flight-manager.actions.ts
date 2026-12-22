@@ -3,11 +3,11 @@
 import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import type { WeightClass } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import {
   runIPFAutomatedFlightSort,
   IPFFlightGroup,
-  IPFSortingEngineResult,
   LifterRegistrationInput,
   MAX_LIFTERS_PER_FLIGHT,
 } from "@/lib/ipf-flight-engine";
@@ -648,13 +648,13 @@ export async function seedDemoIPFRosterAction(eventId: string): Promise<{
         where: { userId: user.id },
         update: {
           gender: "MALE",
-          weightClass: a.weightClass as any,
+          weightClass: a.weightClass as WeightClass,
           phoneNumber: a.phone,
         },
         create: {
           userId: user.id,
           gender: "MALE",
-          weightClass: a.weightClass as any,
+          weightClass: a.weightClass as WeightClass,
           phoneNumber: a.phone,
         },
       });
@@ -823,18 +823,18 @@ export async function getLiftingOrderAction(
     }
 
     // Build lifting order entries
-    const entries: LiftingOrderEntry[] = flightRegs.map((reg) => {
+    type SortableLiftingOrderEntry = LiftingOrderEntry & { _orderingWeight?: number };
+    const entries: SortableLiftingOrderEntry[] = flightRegs.map((reg) => {
       const result = reg.user.results[0] || null;
-      const attemptWeight: number | null = result
-        ? (result as any)[liftField] ?? null
-        : null;
+      const resultFields = result as unknown as Record<string, number | null | undefined> | null;
+      const attemptWeight: number | null = resultFields ? resultFields[liftField] ?? null : null;
 
       // Use last successful or declared weight as ordering key
       const prevField = attemptNum > 1
         ? (`${discipline}${attemptNum - 1}` as string)
         : null;
       const prevWeight: number | null =
-        prevField && result ? Math.abs((result as any)[prevField] ?? 0) || null : null;
+        prevField && resultFields ? Math.abs(resultFields[prevField] ?? 0) || null : null;
 
       const declaredWeight = estimateOpeningAttempt(reg.bodyweight, discipline);
       const orderingWeight =
@@ -855,13 +855,15 @@ export async function getLiftingOrderAction(
         declaredWeight: orderingWeight,
         resultId: result?.id ?? null,
         _orderingWeight: orderingWeight, // temp for sorting
-      } as LiftingOrderEntry & { _orderingWeight: number };
+      };
     });
 
     // Sort: lowest declared weight first, then lot number for ties
-    entries.sort((a: any, b: any) => {
-      if (a._orderingWeight !== b._orderingWeight) {
-        return a._orderingWeight - b._orderingWeight;
+    entries.sort((a, b) => {
+      const weightA = a._orderingWeight ?? 0;
+      const weightB = b._orderingWeight ?? 0;
+      if (weightA !== weightB) {
+        return weightA - weightB;
       }
       return a.lotNumber - b.lotNumber;
     });
@@ -869,7 +871,7 @@ export async function getLiftingOrderAction(
     // Assign lifting positions
     entries.forEach((e, idx) => {
       e.liftingPosition = idx + 1;
-      delete (e as any)._orderingWeight;
+      delete e._orderingWeight;
     });
 
     return { success: true, order: entries };

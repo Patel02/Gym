@@ -193,7 +193,7 @@ export async function runCryptographicLotDrawAction(
       return { success: false, error: "No approved athletes found for this championship meet." };
     }
 
-    const athletesPayload = registrations.map((r: any) => ({
+    const athletesPayload = registrations.map((r) => ({
       id: r.id,
       name: r.user?.name || "Athlete",
     }));

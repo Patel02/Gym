@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
 import { readSiteContent } from "@/lib/site-content";
 import { prisma } from "@/lib/prisma";
-import { 
-  FileText, 
-  Download, 
-  ChevronRight, 
-  Calendar, 
-  Sparkles, 
-  Search, 
-  ExternalLink,
-  ShieldAlert,
-  ArrowRight
+import {
+  FileText,
+  Download,
+  Calendar,
+  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
@@ -57,7 +52,9 @@ async function getPublishedCirculars(): Promise<CircularDoc[]> {
   // 2. Fetch from federation-events.json announcements
   try {
     // Read through the CMS store (database first) so admin edits show everywhere.
-    const parsed = await readSiteContent<any>("events", { events: [], announcements: [] });
+    const parsed = await readSiteContent<{
+      announcements?: Array<{ id?: string | number; title: string; date?: string; fileUrl?: string }>;
+    }>("events", { announcements: [] });
     const announcements = parsed.announcements || [];
     for (const a of announcements) {
       if (!docs.some(d => d.title.toLowerCase() === a.title.toLowerCase())) {

@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { AthleteActiveRegistrations } from "@/components/dashboard/AthleteActiveRegistrations";
 import { getUserActiveRegistrationsAction } from "@/actions/championship-registration.actions";
 import Link from "next/link";
-import { ArrowUpRight, Clock, Shield, UserCog, Target, Scale } from "lucide-react";
+import { Clock, Shield, UserCog, Target, Scale } from "lucide-react";
 
 // Short ISR cache for snappy dashboard transitions
 import { PageNavigation } from "@/components/ui/PageNavigation";

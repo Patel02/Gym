@@ -2,7 +2,39 @@ import { errorMessage } from "@/lib/utils";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { dispatchOpsAlert } from "@/lib/ops-alerts";
+import type { MembershipPlan, SubscriptionPlan } from "@prisma/client";
 import crypto from "crypto";
+
+interface StripeSessionObject {
+  id?: string;
+  amount_total?: number | null;
+  customer_details?: { email?: string | null } | null;
+  customer_email?: string | null;
+  metadata?: {
+    userId?: string;
+    paymentType?: string;
+    planType?: string;
+    eventId?: string;
+  } | null;
+}
+
+interface StripeSubscriptionObject {
+  id?: string;
+  status?: string;
+  customer_email?: string | null;
+}
+
+interface StripeInvoiceObject {
+  customer_email?: string | null;
+}
+
+interface StripeWebhookPayload {
+  type?: string;
+  data?: {
+    object?: StripeSessionObject & StripeSubscriptionObject & StripeInvoiceObject;
+  };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -77,12 +109,18 @@ export async function POST(req: NextRequest) {
   const sigHeader = req.headers.get("stripe-signature") || "";
   if (!verifyStripeSignature(rawBody, sigHeader, STRIPE_WEBHOOK_SECRET)) {
     console.error("[Stripe Webhook] ❌ Invalid or missing signature");
+    void dispatchOpsAlert({
+      key: "WEBHOOK_STRIPE_REJECTED",
+      severity: "CRITICAL",
+      title: "Stripe webhook rejected (invalid or missing signature)",
+      summary: "Stripe-Signature HMAC or 5-minute replay check failed on /api/webhooks/stripe.",
+    });
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 
-  let stripeEvent: any;
+  let stripeEvent: StripeWebhookPayload;
   try {
-    stripeEvent = JSON.parse(rawBody);
+    stripeEvent = JSON.parse(rawBody) as StripeWebhookPayload;
   } catch {
     return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
   }
@@ -104,7 +142,15 @@ export async function POST(req: NextRequest) {
       await handleInvoicePaid(dataObject);
     }
   } catch (err: unknown) {
-    console.error(`[Stripe Webhook] ❌ Handler error for ${eventType}:`, errorMessage(err));
+    const msg = errorMessage(err);
+    console.error(`[Stripe Webhook] ❌ Handler error for ${eventType}:`, msg);
+    void dispatchOpsAlert({
+      key: "WEBHOOK_STRIPE_ERROR",
+      severity: "CRITICAL",
+      title: `Stripe webhook handler error (${eventType || "unknown"})`,
+      summary: msg || "Unhandled error in /api/webhooks/stripe.",
+      context: { eventType },
+    });
     return NextResponse.json({ error: "Internal handler error" }, { status: 500 });
   }
 
@@ -115,7 +161,7 @@ export async function POST(req: NextRequest) {
 // STRIPE EVENT HANDLERS
 // ─────────────────────────────────────────────────────────────────────────────
 
-async function handleCheckoutCompleted(session: any) {
+async function handleCheckoutCompleted(session: StripeSessionObject) {
   const email = session?.customer_details?.email || session?.customer_email || "";
   const metadata = session?.metadata || {};
   const metadataUserId = typeof metadata?.userId === "string" ? metadata.userId.trim() : "";
@@ -178,8 +224,7 @@ async function handleCheckoutCompleted(session: any) {
   revalidatePath("/admin");
 }
 
-async function handleSubscriptionUpdated(subscription: any) {
-  const stripeSubscriptionId = subscription?.id || "";
+async function handleSubscriptionUpdated(subscription: StripeSubscriptionObject) {
   const status = subscription?.status || "";
   const email = subscription?.customer_email || "";
 
@@ -194,7 +239,7 @@ async function handleSubscriptionUpdated(subscription: any) {
   });
 }
 
-async function handleSubscriptionCancelled(subscription: any) {
+async function handleSubscriptionCancelled(subscription: StripeSubscriptionObject) {
   const email = subscription?.customer_email || "";
   if (!email) return;
 
@@ -208,7 +253,7 @@ async function handleSubscriptionCancelled(subscription: any) {
   console.log(`[Stripe Webhook] ⚠️ Subscription expired for ${email}`);
 }
 
-async function handleInvoicePaid(invoice: any) {
+async function handleInvoicePaid(invoice: StripeInvoiceObject) {
   // Subscription renewal — extend endDate
   const email = invoice?.customer_email || "";
   if (!email) return;
@@ -269,7 +314,7 @@ async function activateMembership(userId: string, paymentId: string, amount: num
     await prisma.membership.create({
       data: {
         userId,
-        planType: plan as any,
+        planType: plan as MembershipPlan,
         amountPaid: amount,
         status: "ACTIVE",
         cardNumber,
@@ -298,10 +343,10 @@ async function approveMeetRegistration(
     where: { userId_eventId: { userId, eventId } },
   });
 
-  let parsedMeta: Record<string, any> = {};
+  let parsedMeta: Record<string, unknown> = {};
   try {
     if (existingReg?.paymentRef?.startsWith("{")) {
-      parsedMeta = JSON.parse(existingReg.paymentRef);
+      parsedMeta = JSON.parse(existingReg.paymentRef) as Record<string, unknown>;
     }
   } catch {}
 
@@ -366,11 +411,16 @@ async function activateSaasSubscription(
 
   const eventQuota = planType === "YEARLY" ? 48 : planType === "SIX_MONTH" ? 24 : 4;
 
+  const normalizedPlan: SubscriptionPlan =
+    planType === "YEARLY" || planType === "SIX_MONTH" || planType === "MONTHLY" || planType === "ENTERPRISE" || planType === "FREE"
+      ? planType
+      : "MONTHLY";
+
   await prisma.federationSubscription.upsert({
     where: { userId },
     update: {
       status: "ACTIVE",
-      planType: planType as any,
+      planType: normalizedPlan,
       endDate,
       pricePaid: amount,
       paymentUtr: paymentId,
@@ -378,7 +428,7 @@ async function activateSaasSubscription(
     },
     create: {
       userId,
-      planType: planType as any,
+      planType: normalizedPlan,
       status: "ACTIVE",
       startDate: now,
       endDate,

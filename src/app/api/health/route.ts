@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { dispatchOpsAlert, getHealthLatencyThresholdMs } from "@/lib/ops-alerts";
 
 export const dynamic = "force-dynamic";
 
@@ -23,12 +24,23 @@ export async function GET() {
 
   try {
     await prisma.$queryRaw`SELECT 1`;
+    const latencyMs = Date.now() - startedAt;
+    const thresholdMs = getHealthLatencyThresholdMs();
+    if (latencyMs > thresholdMs) {
+      void dispatchOpsAlert({
+        key: "HEALTH_LATENCY_SPIKE",
+        severity: "WARNING",
+        title: "Database health latency spike",
+        summary: `Health probe exceeded ${thresholdMs}ms threshold (${latencyMs}ms).`,
+        context: { latencyMs, thresholdMs, dbMode },
+      });
+    }
     return NextResponse.json(
       {
         status: "ok",
         db: "connected",
         dbMode,
-        latencyMs: Date.now() - startedAt,
+        latencyMs,
         timestamp: new Date().toISOString(),
       },
       {
@@ -39,12 +51,20 @@ export async function GET() {
       }
     );
   } catch {
+    const latencyMs = Date.now() - startedAt;
+    void dispatchOpsAlert({
+      key: "HEALTH_DB_DEGRADED",
+      severity: "CRITICAL",
+      title: "Database health check failed (503)",
+      summary: "PostgreSQL SELECT 1 probe failed in /api/health.",
+      context: { latencyMs, dbMode },
+    });
     return NextResponse.json(
       {
         status: "degraded",
         db: "disconnected",
         dbMode,
-        latencyMs: Date.now() - startedAt,
+        latencyMs,
         timestamp: new Date().toISOString(),
       },
       {

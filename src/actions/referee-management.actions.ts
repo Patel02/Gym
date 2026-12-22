@@ -3,6 +3,7 @@
 import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import type { RefereeCategory } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { randomBytes, randomInt } from "crypto";
@@ -267,7 +268,7 @@ export async function updateRefereeLicenseAction(data: {
     }
 
     if (data.name || data.phone !== undefined) {
-      const userUpdates: any = {};
+      const userUpdates: { name?: string; phone?: string | null } = {};
       if (data.name) userUpdates.name = data.name.trim();
       if (data.phone !== undefined) userUpdates.phone = data.phone.trim() || null;
 
@@ -284,7 +285,12 @@ export async function updateRefereeLicenseAction(data: {
       }
     }
 
-    const updateData: any = {};
+    const updateData: {
+      category?: RefereeCategory;
+      stateAffiliation?: string;
+      isActive?: boolean;
+      licenseValidUntil?: Date;
+    } = {};
     if (data.category) updateData.category = data.category;
     if (data.stateAffiliation) updateData.stateAffiliation = data.stateAffiliation.trim();
     if (typeof data.isActive === "boolean") updateData.isActive = data.isActive;
@@ -554,7 +560,7 @@ export async function getRefereeCredentialPassAction(
       }),
       qrDataUrl,
       verificationUrl,
-      currentAssignments: (profile.assignments || []).map((a: any) => ({
+      currentAssignments: (profile.assignments || []).map((a) => ({
         id: a.id,
         eventTitle: a.event?.title || "Championship Meet",
         platformName: a.platformName,

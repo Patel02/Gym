@@ -3,7 +3,6 @@
 import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { calculateIpfGl } from "@/lib/calculations";
 
 export interface MissedAttemptDiagnostic {
   discipline: "Squat" | "Bench Press" | "Deadlift";

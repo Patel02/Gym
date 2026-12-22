@@ -1,34 +1,20 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import Link from "next/link";
-import { motion } from "framer-motion";
-import { 
-  calculateIpfGlPoints, 
-  calculateDots, 
-  calculateWilks, 
-  getStrengthClassification, 
-  analyzeLiftBalance, 
-  Gender, 
-  Equipment 
+import {
+  calculateIpfGlPoints,
+  calculateDots,
+  calculateWilks,
+  getStrengthClassification,
+  analyzeLiftBalance,
+  Gender,
+  Equipment,
 } from "@/lib/powerlifting-math";
 import StrengthPercentileGauge from "@/components/tools/StrengthPercentileGauge";
 import LiftBalanceRadar from "@/components/tools/LiftBalanceRadar";
 import PeakingPercentageMatrix from "@/components/tools/PeakingPercentageMatrix";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
-import { 
-  Calculator, 
-  ChevronRight, 
-  Trophy, 
-  Zap, 
-  Shield, 
-  Share2, 
-  Printer, 
-  RotateCcw, 
-  Sparkles,
-  Info,
-  Dumbbell
-} from "lucide-react";
+import { Calculator } from "lucide-react";
 import { PageNavigation } from "@/components/ui/PageNavigation";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 

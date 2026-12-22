@@ -2,6 +2,7 @@
 
 import { errorMessage } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
+import type { SubscriptionPlan } from "@prisma/client";
 import { auth } from "@/auth";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
@@ -473,7 +474,12 @@ export async function updateSuperAdminOwnCredentialsAction(data: {
       return { success: false, error: "Super Admin record not found." };
     }
 
-    const updates: any = {};
+    const updates: {
+      name?: string;
+      phone?: string | null;
+      email?: string;
+      password?: string;
+    } = {};
 
     if (data.name && data.name.trim()) {
       updates.name = data.name.trim();
@@ -580,7 +586,11 @@ export async function updateAnyUserPhoneBySuperAdminAction(data: {
       data: { phone: sanitizedPhone },
     });
 
-    const profileUpdates: any = { phoneNumber: sanitizedPhone };
+    const profileUpdates: {
+      phoneNumber: string | null;
+      coachPhone?: string | null;
+      coachName?: string | null;
+    } = { phoneNumber: sanitizedPhone };
     if (sanitizedCoachPhone !== undefined) profileUpdates.coachPhone = sanitizedCoachPhone;
     if (sanitizedCoachName !== undefined) profileUpdates.coachName = sanitizedCoachName;
 
@@ -904,7 +914,7 @@ export async function assignPlanToAdminAction(data: {
     const sub = await prisma.federationSubscription.upsert({
       where: { userId: data.userId },
       update: {
-        planType: data.planType as any,
+        planType: data.planType as SubscriptionPlan,
         status: "ACTIVE",
         organizationName: data.organizationName?.trim() || "State Powerlifting Association",
         startDate: now,
@@ -918,7 +928,7 @@ export async function assignPlanToAdminAction(data: {
       },
       create: {
         userId: data.userId,
-        planType: data.planType as any,
+        planType: data.planType as SubscriptionPlan,
         status: "ACTIVE",
         organizationName: data.organizationName?.trim() || "State Powerlifting Association",
         startDate: now,
@@ -967,7 +977,7 @@ export async function superAdminApprovePaymentUtrAction(data: {
 
     if (!sub) return { success: false, error: "Subscription record not found." };
 
-    const plan = (data.approvedPlan || sub.reactivationPlanType || sub.planType || "MONTHLY") as any;
+    const plan = (data.approvedPlan || sub.reactivationPlanType || sub.planType || "MONTHLY") as SubscriptionPlan;
 
     let durationDays = 30;
     let price = 2999;

@@ -38,7 +38,7 @@ async function getAuthenticatedUser() {
     throw new Error("User record not found in system.");
   }
 
-  return user as any;
+    return user;
 }
 
 // 1. Get Athlete Profile Data
@@ -118,8 +118,9 @@ export async function updateUserProfileDetailsAction(data: {
 
     // Gender and class decide placings. While a lifter is entered in a meet
     // that is not finished, only officials can change them (at weigh-in).
-    const classChanged =
-      Boolean(user.profile) && (gender !== user.profile.gender || weightClass !== user.profile.weightClass);
+    const classChanged = user.profile
+      ? gender !== user.profile.gender || weightClass !== user.profile.weightClass
+      : false;
     if (classChanged) {
       const activeEntry = await prisma.meetRegistration.findFirst({
         where: {
@@ -448,8 +449,7 @@ export async function cancelAccountDeletionRequestAction() {
   try {
     const user = await getAuthenticatedUser();
 
-    const userRecord = user as any;
-    if (!userRecord.deletionRequest) {
+    if (!user.deletionRequest) {
       return { success: false, error: "No active deletion request found." };
     }
 

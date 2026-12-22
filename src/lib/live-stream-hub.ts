@@ -3,7 +3,8 @@
  * Connects /live spectator jumbotrons, referee switchboards, and match day platforms
  */
 
-type StreamCallback = (payload: { event: string; data: any; timestamp: string }) => void;
+type StageStatePayload = object;
+type StreamCallback = (payload: { event: string; data: StageStatePayload; timestamp: string }) => void;
 
 interface Subscription {
   id: string;
@@ -13,7 +14,7 @@ interface Subscription {
 
 class LiveStreamHub {
   private subscribers: Map<string, Subscription> = new Map();
-  private lastStageStates: Map<string, any> = new Map();
+  private lastStageStates: Map<string, StageStatePayload> = new Map();
 
   /**
    * Subscribe a client stream to real-time events
@@ -22,11 +23,12 @@ class LiveStreamHub {
     this.subscribers.set(id, { id, meetId, callback });
 
     // If there is a cached last state for this meet, send immediately on connection
-    if (meetId && this.lastStageStates.has(meetId)) {
+    const cachedState = meetId ? this.lastStageStates.get(meetId) : undefined;
+    if (meetId && cachedState) {
       try {
         callback({
           event: "stage_update",
-          data: this.lastStageStates.get(meetId),
+          data: cachedState,
           timestamp: new Date().toISOString(),
         });
       } catch (err) {
@@ -42,7 +44,7 @@ class LiveStreamHub {
   /**
    * Broadcast an event to all connected clients (optionally filtered by meetId)
    */
-  public broadcast(event: string, data: any, meetId?: string) {
+  public broadcast(event: string, data: StageStatePayload, meetId?: string) {
     const timestamp = new Date().toISOString();
     const payload = { event, data, timestamp };
 
@@ -60,7 +62,7 @@ class LiveStreamHub {
 
       try {
         sub.callback(payload);
-      } catch (err) {
+      } catch {
         console.warn(`[LiveHub] Failed to send to subscriber ${id}, removing.`);
         this.subscribers.delete(id);
       }
@@ -70,7 +72,7 @@ class LiveStreamHub {
   /**
    * Get latest cached stage state for a meet
    */
-  public getLastStageState(meetId?: string): any {
+  public getLastStageState(meetId?: string): StageStatePayload | null {
     if (!meetId) return null;
     return this.lastStageStates.get(meetId) || null;
   }
@@ -91,6 +93,6 @@ if (process.env.NODE_ENV !== "production") globalForHub.liveStreamHub = liveStre
 /**
  * Convenience helper to broadcast stage changes to all connected jumbotrons & screens
  */
-export function broadcastLiveArenaUpdate(event: string, data: any, meetId?: string) {
+export function broadcastLiveArenaUpdate(event: string, data: StageStatePayload, meetId?: string) {
   liveStreamHub.broadcast(event, data, meetId);
 }

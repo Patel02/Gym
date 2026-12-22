@@ -36,7 +36,7 @@ export default async function UserProfilePage() {
     redirect("/login");
   }
 
-  const userRecord = user as any;
+  const userRecord = user;
   const activeMembership = userRecord.memberships?.[0] || null;
 
   const initialData = {

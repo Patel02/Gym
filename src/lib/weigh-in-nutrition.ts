@@ -111,9 +111,7 @@ export function calculateCutDiagnostics(
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function generateFiveDayHydrationPlan(
-  bodyweight: number,
-  cutKg: number,
-  format: WeighInFormat = "IPF_2_HOUR"
+  bodyweight: number
 ): DayHydrationPlan[] {
   const baseLoadLiters = Math.min(10, Math.max(6, Math.round((bodyweight * 0.1) * 2) / 2));
 

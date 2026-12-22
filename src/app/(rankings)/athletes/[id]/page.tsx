@@ -19,7 +19,10 @@ export async function generateMetadata({ params }: AthleteProfilePageProps): Pro
     };
   }
 
-  let athlete: any = null;
+  let athlete: {
+    name: string | null;
+    profile: { weightClass: string; gender: string } | null;
+  } | null = null;
   try {
     athlete = await prisma.user.findUnique({
       where: { id },
@@ -53,10 +56,9 @@ export default async function AthleteProfilePage({ params }: AthleteProfilePageP
     notFound();
   }
 
-  let athlete: any = null;
-  try {
-    athlete = await prisma.user.findUnique({
-      where: { id },
+  const fetchAthleteDossier = (athleteId: string) =>
+    prisma.user.findUnique({
+      where: { id: athleteId },
       include: {
         profile: { include: { club: true } },
         memberships: { take: 1, orderBy: { endDate: "desc" } },
@@ -66,6 +68,10 @@ export default async function AthleteProfilePage({ params }: AthleteProfilePageP
         },
       },
     });
+
+  let athlete: Awaited<ReturnType<typeof fetchAthleteDossier>> = null;
+  try {
+    athlete = await fetchAthleteDossier(id);
   } catch (err: unknown) {
     // Never show invented athletes or records: let the error page explain.
     console.error("Database query failed:", errorMessage(err));
@@ -150,7 +156,7 @@ export default async function AthleteProfilePage({ params }: AthleteProfilePageP
                 No recorded meet results yet.
               </div>
             ) : (
-              athlete.results.map((res: any) => (
+              athlete.results.map((res) => (
                 <div key={res.id} className="bg-[#111] border border-white/5 rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2 text-xs text-gray-400 mb-1 font-bold">

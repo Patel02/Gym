@@ -112,8 +112,6 @@ export default async function LeaderboardPage() {
               </thead>
               <tbody>
                 {results.map((result, index) => {
-                  const isTopThree = index < 3;
-
                   return (
                     <tr
                       key={result.id}

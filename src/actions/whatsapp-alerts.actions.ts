@@ -3,6 +3,7 @@
 import { errorMessage } from "@/lib/utils";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import type { WhatsappQueueAlertLog } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import {
   formatQueueAlertMessage,
@@ -263,7 +264,7 @@ export async function updateLifterContactAction(data: {
  */
 export async function getWhatsappAlertLogsAction(meetId?: string): Promise<{
   success: boolean;
-  logs: any[];
+  logs: WhatsappQueueAlertLog[];
   error?: string;
 }> {
   try {
