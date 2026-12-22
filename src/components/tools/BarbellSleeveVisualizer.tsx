@@ -1,6 +1,6 @@
 "use client";
 
-import type { BarbellLoadResult, PlateDenomination } from "@/lib/plate-calculator";
+import type { BarbellLoadResult } from "@/lib/plate-calculator";
 import { Info, Lock } from "lucide-react";
 import React from "react";
 
@@ -12,10 +12,9 @@ interface BarbellSleeveVisualizerProps {
 
 export function BarbellSleeveVisualizer({
   load,
-  showFullBarbell = false,
   className = "",
 }: BarbellSleeveVisualizerProps) {
-  const { barWeight, collarWeight, platesPerSide, plateCountsPerSide, actualWeight, isExact } = load;
+  const { barWeight, collarWeight, platesPerSide, plateCountsPerSide, actualWeight } = load;
 
   return (
     <div className={`space-y-4 ${className}`}>

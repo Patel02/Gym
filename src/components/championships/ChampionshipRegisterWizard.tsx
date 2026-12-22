@@ -11,28 +11,16 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  Award,
-  Calendar,
   Check,
   CheckCircle2,
-  Clock,
   CreditCard,
   Dumbbell,
-  ExternalLink,
-  Flame,
   Info,
   Lock,
-  MapPin,
   QrCode,
-  Scale,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
-  Trophy,
-  User,
-  Zap,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -413,7 +401,7 @@ export function ChampionshipRegisterWizard({
                   <button
                     key={divItem.id}
                     type="button"
-                    onClick={() => setDivision(divItem.id as any)}
+                    onClick={() => setDivision(divItem.id)}
                     className={`p-3.5 rounded-2xl text-left transition-all cursor-pointer border ${
                       isSelected
                         ? "bg-gym-primary/15 border-gym-primary text-white shadow-md"
@@ -445,7 +433,7 @@ export function ChampionshipRegisterWizard({
                   <button
                     key={eqItem.id}
                     type="button"
-                    onClick={() => setEquipment(eqItem.id as any)}
+                    onClick={() => setEquipment(eqItem.id)}
                     className={`p-3.5 rounded-2xl text-left transition-all cursor-pointer border ${
                       isSelected
                         ? "bg-gym-primary/15 border-gym-primary text-white shadow-md"

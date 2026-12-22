@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { StrengthClassification } from "@/lib/powerlifting-math";
-import { Award, Trophy, Zap, Shield, Sparkles } from "lucide-react";
+import { Trophy, Zap, Shield, Sparkles } from "lucide-react";
 
 interface StrengthPercentileGaugeProps {
   glPoints: number;

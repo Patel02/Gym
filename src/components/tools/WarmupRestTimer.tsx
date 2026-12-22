@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell, BellOff, Clock, Pause, Play, RotateCcw } from "lucide-react";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 interface WarmupRestTimerProps {
   initialSeconds?: number;
@@ -19,7 +19,7 @@ export function WarmupRestTimer({
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Play synthetic Web Audio API chime
-  const playChime = () => {
+  const playChime = useCallback(() => {
     if (!soundEnabled || typeof window === "undefined") return;
     try {
       const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -43,7 +43,7 @@ export function WarmupRestTimer({
     } catch {
       // Ignore audio policy blocks
     }
-  };
+  }, [soundEnabled]);
 
   useEffect(() => {
     if (isRunning) {
@@ -65,7 +65,7 @@ export function WarmupRestTimer({
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [isRunning, soundEnabled]);
+  }, [isRunning, playChime]);
 
   const handleSetPreset = (secs: number) => {
     setIsRunning(false);
@@ -89,7 +89,6 @@ export function WarmupRestTimer({
 
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
-  const progressPercent = totalSeconds > 0 ? (timeLeft / totalSeconds) * 100 : 0;
   const isWarning = timeLeft > 0 && timeLeft <= 15;
   const isFinished = timeLeft === 0;
 

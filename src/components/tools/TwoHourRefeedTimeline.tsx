@@ -8,14 +8,8 @@ import {
 import {
   Clock,
   CheckCircle2,
-  Sparkles,
-  Droplets,
   Utensils,
-  Zap,
   Activity,
-  ShieldCheck,
-  ChevronRight,
-  Flame,
 } from "lucide-react";
 
 interface TwoHourRefeedTimelineProps {

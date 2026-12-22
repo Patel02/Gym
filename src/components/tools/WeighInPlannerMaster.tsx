@@ -15,9 +15,6 @@ import {
   Droplets,
   Clock,
   FileText,
-  Sparkles,
-  Flame,
-  Shield,
   Apple,
 } from "lucide-react";
 

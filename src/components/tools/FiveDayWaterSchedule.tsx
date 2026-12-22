@@ -11,12 +11,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Sparkles,
-  Flame,
-  Info,
-  ChevronRight,
-  ShieldCheck,
   Utensils,
-  Zap,
 } from "lucide-react";
 
 interface FiveDayWaterScheduleProps {
@@ -28,7 +23,6 @@ interface FiveDayWaterScheduleProps {
 export function FiveDayWaterSchedule({
   schedule,
   bodyweight,
-  format,
 }: FiveDayWaterScheduleProps) {
   const [selectedDayIndex, setSelectedDayIndex] = useState<number>(0);
   const activeDay = schedule[selectedDayIndex] || schedule[0];

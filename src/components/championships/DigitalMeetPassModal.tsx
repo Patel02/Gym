@@ -4,22 +4,16 @@ import { useHydrated } from "@/lib/use-hydrated";
 import type { DigitalMeetTicketPayload } from "@/actions/championship-registration.actions";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import {
-  AlertTriangle,
   Calendar,
   Check,
   CheckCircle2,
   Clock,
   Dumbbell,
-  ExternalLink,
-  Flame,
   MapPin,
   Printer,
-  QrCode,
   Scale,
   Share2,
   ShieldCheck,
-  Trophy,
-  User,
   X,
 } from "lucide-react";
 import Image from "next/image";

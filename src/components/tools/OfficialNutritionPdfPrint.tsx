@@ -12,13 +12,11 @@ import {
   Printer,
   Copy,
   Check,
-  Share2,
   FileText,
   Shield,
   Utensils,
   Droplets,
   CheckCircle2,
-  Sparkles,
 } from "lucide-react";
 
 interface OfficialNutritionPdfPrintProps {

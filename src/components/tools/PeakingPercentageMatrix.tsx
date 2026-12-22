@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { PEAKING_PERCENTAGES, calculatePlateLoad } from "@/lib/powerlifting-math";
-import { Dumbbell, Layers, Sparkles, CheckCircle2, ChevronRight } from "lucide-react";
+import { Layers } from "lucide-react";
 
 interface PeakingMatrixProps {
   squat1RM: number;
@@ -19,7 +19,6 @@ export default function PeakingPercentageMatrix({
   const [barWeight, setBarWeight] = useState<20 | 15>(20);
 
   const active1RM = selectedLift === "squat" ? squat1RM : selectedLift === "bench" ? bench1RM : deadlift1RM;
-  const liftLabel = selectedLift === "squat" ? "Squat" : selectedLift === "bench" ? "Bench Press" : "Deadlift";
 
   return (
     <div className="rounded-3xl border border-white/10 bg-[#0a0301] p-6 sm:p-8 shadow-2xl relative overflow-hidden">
@@ -74,7 +73,7 @@ export default function PeakingPercentageMatrix({
             <button
               key={item.id}
               type="button"
-              onClick={() => setSelectedLift(item.id as any)}
+              onClick={() => setSelectedLift(item.id as "squat" | "bench" | "deadlift")}
               className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-heading text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
                 isActive
                   ? "bg-gym-primary text-white shadow-[0_0_20px_rgba(230,80,27,0.4)]"

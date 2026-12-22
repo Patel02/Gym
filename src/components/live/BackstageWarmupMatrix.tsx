@@ -6,28 +6,17 @@ import {
   type PublicLiveArenaData,
   type PublicLifterStageState,
 } from "@/actions/public-live-stream.actions";
-import type { LiveScoringResultDto } from "@/actions/scoring.actions";
 import { meetTimerAudio } from "@/lib/meet-timer-audio";
 import {
-  Activity,
-  AlertTriangle,
-  ArrowRight,
-  Bell,
   CheckCircle2,
-  Clock,
-  Dumbbell,
   Edit3,
   ExternalLink,
   Layers,
   MessageSquare,
   Phone,
-  Radio,
   RefreshCw,
   Search,
-  Send,
-  Sparkles,
   UserCheck,
-  Users,
   Volume2,
   VolumeX,
   X,
@@ -47,9 +36,21 @@ interface BackstageWarmupMatrixProps {
   initialData: PublicLiveArenaData;
 }
 
+interface WarmupAlertItem {
+  id: string;
+  userId: string;
+  name: string;
+  phoneNumber?: string | null;
+  coachPhone?: string | null;
+  coachName?: string | null;
+  discipline?: "squat" | "bench" | "deadlift";
+  attemptNum?: 1 | 2 | 3;
+  attemptWeight?: number;
+}
+
 export function BackstageWarmupMatrix({ initialData }: BackstageWarmupMatrixProps) {
   const [data, setData] = useState<PublicLiveArenaData>(initialData);
-  const [selectedMeetId, setSelectedMeetId] = useState<string>(initialData.selectedMeetId);
+  const [selectedMeetId] = useState<string>(initialData.selectedMeetId);
   const [searchFilter, setSearchFilter] = useState<string>("");
   const [isAudioEnabled, setIsAudioEnabled] = useState<boolean>(true);
   const [sseConnected, setSseConnected] = useState<boolean>(false);
@@ -81,7 +82,7 @@ export function BackstageWarmupMatrix({ initialData }: BackstageWarmupMatrixProp
     coachPhone: string;
     coachName: string;
     pendingAlertPosition?: QueuePosition;
-    pendingItem?: any;
+    pendingItem?: WarmupAlertItem;
   } | null>(null);
   const [isSavingContact, setIsSavingContact] = useState<boolean>(false);
 
@@ -98,7 +99,10 @@ export function BackstageWarmupMatrix({ initialData }: BackstageWarmupMatrixProp
     }, 6000);
   };
 
-  const handleOpenContactModal = (item: any, pendingAlertPosition?: QueuePosition) => {
+  const handleOpenContactModal = (
+    item: WarmupAlertItem,
+    pendingAlertPosition?: QueuePosition
+  ) => {
     setContactModal({
       isOpen: true,
       userId: item.userId,
@@ -164,7 +168,7 @@ export function BackstageWarmupMatrix({ initialData }: BackstageWarmupMatrixProp
   };
 
   const handleDispatchAlert = async (
-    item: any,
+    item: WarmupAlertItem,
     queuePosition: QueuePosition,
     targetPhoneOverride?: string
   ) => {

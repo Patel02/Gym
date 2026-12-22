@@ -3,10 +3,7 @@
 import React, { useState } from "react";
 import {
   MeetTacticsState,
-  StrategyRoute,
   generateDisciplineAttempts,
-  roundToIpfIncrement,
-  calculateMeetDiagnostics,
 } from "@/lib/attempt-tactics";
 import { AttemptStrategyPlanner } from "./AttemptStrategyPlanner";
 import { MeetDayLiveCockpit } from "./MeetDayLiveCockpit";
@@ -15,13 +12,7 @@ import {
   Target,
   Clock,
   FileText,
-  Sliders,
-  User,
-  Sparkles,
   Flame,
-  Dumbbell,
-  Shield,
-  RotateCcw,
 } from "lucide-react";
 
 interface AttemptStrategyMasterProps {
@@ -112,8 +103,6 @@ export function AttemptStrategyMaster({
       },
     }));
   };
-
-  const diagnostics = calculateMeetDiagnostics(tactics);
 
   return (
     <div className="space-y-8">

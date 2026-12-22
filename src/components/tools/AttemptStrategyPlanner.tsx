@@ -12,20 +12,10 @@ import {
   calculateMeetDiagnostics,
 } from "@/lib/attempt-tactics";
 import {
-  Trophy,
-  Flame,
-  ShieldCheck,
-  Award,
-  ChevronRight,
   Sparkles,
   Plus,
   Minus,
-  CheckCircle2,
-  AlertCircle,
-  HelpCircle,
   Dumbbell,
-  ArrowRight,
-  TrendingUp,
 } from "lucide-react";
 
 interface AttemptStrategyPlannerProps {

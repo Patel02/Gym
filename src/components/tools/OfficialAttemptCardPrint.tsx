@@ -10,13 +10,9 @@ import {
   Printer,
   Copy,
   Check,
-  Share2,
   FileText,
   Sliders,
-  Dumbbell,
   Shield,
-  Award,
-  CheckCircle2,
 } from "lucide-react";
 
 interface OfficialAttemptCardPrintProps {

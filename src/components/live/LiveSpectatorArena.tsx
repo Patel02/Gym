@@ -8,13 +8,9 @@ import {
   type PublicLiveScoringResultDto,
 } from "@/actions/public-live-stream.actions";
 import {
-  Award,
-  BarChart2,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   Clock,
-  Copy,
   Dumbbell,
   Eye,
   Flame,
@@ -27,12 +23,8 @@ import {
   Scale,
   Search,
   Share2,
-  Sparkles,
   Trophy,
   Tv,
-  Users,
-  Volume2,
-  VolumeX,
   X,
   XCircle,
 } from "lucide-react";
