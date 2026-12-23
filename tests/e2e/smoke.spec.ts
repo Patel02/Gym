@@ -98,7 +98,11 @@ test.describe("Federation OS v1.2.0 E2E Baseline", () => {
     const certPdfUnauth = await request.get("/api/pdf/certificate?certificateId=test");
     expect(certPdfUnauth.status()).toBe(401);
 
-    const verifyResp = await page.goto("/verify/INVALID-CODE-CHECK");
+    const verifyResp = await page.goto("/verify/INVALID-CODE-CHECK", {
+      waitUntil: "domcontentloaded",
+    });
     expect(verifyResp?.status()).toBe(200);
+    await expect(page.locator("main")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Invalid Credential");
   });
 });
