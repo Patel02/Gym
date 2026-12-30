@@ -49,7 +49,7 @@ import {
 import { getRefereeCredentialPassAction, RefereePassPayload } from "@/actions/referee-management.actions";
 import type { RefereeWorkspaceDto } from "@/actions/referee-saas.actions";
 import { RefereeCredentialPassModal } from "@/components/credentials/RefereeCredentialPassModal";
-import { NextMatchCommandCard } from "./saas/NextMatchCommandCard";
+import { NextMatchCommandCard, getPendingRefereeActions } from "./saas/NextMatchCommandCard";
 import { PreMatchChecklistDesk } from "./saas/PreMatchChecklistDesk";
 import { MatchReportBuilder } from "./saas/MatchReportBuilder";
 import { RefereeAvailabilityCalendar } from "./saas/RefereeAvailabilityCalendar";
@@ -77,6 +77,19 @@ type DashboardTab =
   | "report"
   | "calendar"
   | "earnings";
+
+function NoLiftersNotice() {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-zinc-950 p-6 text-center">
+      <p className="font-heading text-sm font-bold uppercase tracking-wider text-white">
+        No lifters enrolled in this meet
+      </p>
+      <p className="mt-1 text-xs text-zinc-400">
+        Scoring and weigh-in open once an admin enrols lifters.
+      </p>
+    </div>
+  );
+}
 
 export function RefereeDashboardMaster({
   initialMeets,
@@ -115,10 +128,16 @@ export function RefereeDashboardMaster({
   const [activeQuickModal, setActiveQuickModal] = useState<
     "checklist" | "report" | "earnings" | "calendar" | null
   >(null);
-  const [resolvedActions, setResolvedActions] = useState<Record<string, boolean>>(() => ({
-    ...(initialWorkspace?.checklist?.certifiedAt ? { "act-1": true } : {}),
-    ...(initialWorkspace?.sessionReport?.submittedAt ? { "act-2": true } : {}),
-  }));
+  // Checklist and report belong to the assigned meet; ignore records of other meets.
+  const assignment = initialWorkspace?.nextAssignment ?? null;
+  const deskMeetId = assignment?.eventId ?? selectedMeetId;
+  const deskMeetTitle = assignment?.title ?? meets.find((m) => m.id === deskMeetId)?.title;
+  const savedChecklist =
+    initialWorkspace?.checklist?.eventId === deskMeetId ? initialWorkspace.checklist : null;
+  const savedReport =
+    initialWorkspace?.sessionReport?.eventId === deskMeetId ? initialWorkspace.sessionReport : null;
+  const [checklistDone, setChecklistDone] = useState(Boolean(savedChecklist?.certifiedAt));
+  const [reportDone, setReportDone] = useState(Boolean(savedReport?.submittedAt));
   const workspaceRef = useRef<HTMLDivElement>(null);
   const commandRef = useRef<HTMLDivElement>(null);
   const tabStripRef = useRef<HTMLDivElement>(null);
@@ -198,13 +217,9 @@ export function RefereeDashboardMaster({
     overruled: 0,
   });
 
-  const activeAthlete = results[activeResultIndex] || {
-    id: "sample-lifter",
-    user: { name: "Sample Competitor", profile: { weightClass: "83 KG", gender: "MALE" } },
-  };
-
-  const athleteName = activeAthlete.user?.name || "Competitor Lifter";
-  const weightClass = activeAthlete.user?.profile?.weightClass || "83 KG";
+  const activeAthlete = results[activeResultIndex] as LiveScoringResultDto | undefined;
+  const athleteName = activeAthlete ? activeAthlete.user?.name || "Unnamed lifter" : "No lifter selected";
+  const weightClass = activeAthlete?.user?.profile?.weightClass || "—";
 
   // Fullscreen toggle handler
   const toggleFullscreen = () => {
@@ -224,6 +239,7 @@ export function RefereeDashboardMaster({
       if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable) {
         return;
       }
+      if (results.length === 0 && e.key.startsWith("Arrow")) return;
       if (e.key === "ArrowLeft") {
         setActiveResultIndex((prev) => (prev - 1 + results.length) % results.length);
       } else if (e.key === "ArrowRight") {
@@ -257,7 +273,7 @@ export function RefereeDashboardMaster({
   // ── SSE broadcast for timer events ──────────────────────────────────────
   const handleTimerEvent = useCallback(
     (timerEvent: "BAR_LOADED" | "TIMER_START" | "TIMER_PAUSE" | "TIMER_RESET", timerSeconds?: number) => {
-      if (!selectedMeetId) return;
+      if (!selectedMeetId || !activeAthlete) return;
       broadcastPlatformStageAction({
         meetId: selectedMeetId,
         lifterName: athleteName,
@@ -269,7 +285,7 @@ export function RefereeDashboardMaster({
         timerSeconds,
       }).catch(() => {/* non-fatal */});
     },
-    [selectedMeetId, athleteName, weightClass, discipline, attemptNum, declaredWeight]
+    [selectedMeetId, activeAthlete, athleteName, weightClass, discipline, attemptNum, declaredWeight]
   );
 
   // When referee submits decision
@@ -280,6 +296,7 @@ export function RefereeDashboardMaster({
     card: InfractionCard,
     reason: string
   ) => {
+    if (!activeAthlete) return;
     const liftField = `${discipline}${attemptNum}` as LiftField;
 
     startTransition(async () => {
@@ -403,7 +420,10 @@ export function RefereeDashboardMaster({
     });
   };
 
-  const pendingActions = ["act-1", "act-2", "act-3"].filter((id) => !resolvedActions[id]).length;
+  const pendingActions = getPendingRefereeActions(assignment, {
+    checklist: checklistDone,
+    report: reportDone,
+  });
   const passRate = stats.totalJudged > 0 ? Math.round((stats.goodLifts / stats.totalJudged) * 100) : 0;
 
   return (
@@ -421,21 +441,23 @@ export function RefereeDashboardMaster({
       <div ref={commandRef} className="scroll-mt-28">
         <MobileSection
           title="Match Overview"
-          summary={`${pendingActions} action${pendingActions === 1 ? "" : "s"} pending`}
+          summary={
+            assignment
+              ? `${pendingActions.length} action${pendingActions.length === 1 ? "" : "s"} pending`
+              : "No meet assigned"
+          }
           open={openSections.overview}
           onToggle={() => toggleSection("overview")}
         >
         <NextMatchCommandCard
-          assignment={initialWorkspace?.nextAssignment || null}
+          assignment={assignment}
+          pendingActions={pendingActions}
+          checklistDone={checklistDone}
+          reportDone={reportDone}
           onOpenChecklist={() => setActiveQuickModal("checklist")}
           onOpenReport={() => setActiveQuickModal("report")}
-          onOpenEarnings={() => setActiveQuickModal("earnings")}
           onOpenCalendar={() => setActiveQuickModal("calendar")}
           onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
-          resolvedActionIds={resolvedActions}
-          onToggleActionResolved={(id) =>
-            setResolvedActions((prev) => ({ ...prev, [id]: !prev[id] }))
-          }
         />
         </MobileSection>
       </div>
@@ -474,13 +496,15 @@ export function RefereeDashboardMaster({
                 Active Championship Meet
               </span>
               <span className="text-base font-bold text-white font-heading block">
-                {meets.find((m) => m.id === selectedMeetId)?.title || "Asian & Pacific Powerlifting 2026"}
+                {meets.find((m) => m.id === selectedMeetId)?.title || "No meet selected"}
               </span>
               <div className="flex items-center justify-end gap-2 text-xs">
-                <span className="text-emerald-400 font-bold flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Platform 1 Live Broadcast</span>
-                </span>
+                {meets.find((m) => m.id === selectedMeetId)?.status === "ONGOING" && (
+                  <span className="text-emerald-400 font-bold flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>Meet Live</span>
+                  </span>
+                )}
                 <Link
                   href="/live"
                   target="_blank"
@@ -542,7 +566,7 @@ export function RefereeDashboardMaster({
           <div className="rounded-xl border border-white/5 bg-black/40 p-3">
             <span className="text-[10px] font-bold uppercase text-red-500/80 block">No Lifts (Red)</span>
             <span className="text-xl font-bold text-red-400 font-heading font-mono">
-              {stats.noLifts} <span className="text-xs opacity-70">({100 - passRate}%)</span>
+              {stats.noLifts} <span className="text-xs opacity-70">({stats.totalJudged > 0 ? 100 - passRate : 0}%)</span>
             </span>
           </div>
           <div className="rounded-xl border border-white/5 bg-black/40 p-3">
@@ -634,6 +658,7 @@ export function RefereeDashboardMaster({
                   onChange={(e) => setActiveResultIndex(parseInt(e.target.value, 10))}
                   className="min-w-0 max-w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-gym-primary cursor-pointer"
                 >
+                  {results.length === 0 && <option value={0}>No lifters enrolled</option>}
                   {results.map((r, i) => (
                     <option key={r.id} value={i}>
                       {r.user?.name || `Competitor ${i + 1}`} ({r.user?.profile?.weightClass || "83 KG"})
@@ -719,6 +744,8 @@ export function RefereeDashboardMaster({
           </div>
 
           {/* Chief Referee Official Verbal & Visual Hand Signals Console */}
+          {activeAthlete ? (
+          <>
           <MobileSection
             title="Chief Referee Signals"
             summary="Voice commands & hand signals"
@@ -744,6 +771,10 @@ export function RefereeDashboardMaster({
             isSubmitting={isSubmitting}
             onToggleShortcutsModal={() => setIsShortcutsOpen(true)}
           />
+          </>
+          ) : (
+            <NoLiftersNotice />
+          )}
         </div>
       )}
 
@@ -751,11 +782,11 @@ export function RefereeDashboardMaster({
       {activeTab === "checklist" && (
         <div className="space-y-6">
           <PreMatchChecklistDesk
-            eventId={selectedMeetId}
+            eventId={deskMeetId}
             defaultInspectorName={userName}
-            initialChecklist={initialWorkspace?.checklist}
+            initialChecklist={savedChecklist}
             onCertify={() => {
-              setResolvedActions((prev) => ({ ...prev, "act-1": true }));
+              setChecklistDone(true);
               openTabAndScroll("platform");
             }}
           />
@@ -766,12 +797,15 @@ export function RefereeDashboardMaster({
       {activeTab === "report" && (
         <div className="space-y-6">
           <MatchReportBuilder
-            eventId={selectedMeetId}
-            initialReport={initialWorkspace?.sessionReport}
+            eventId={deskMeetId}
+            initialReport={savedReport}
+            defaultTitle={deskMeetTitle}
+            defaultPlatform={assignment?.platformName}
+            sessionStats={stats}
             injectedAiText={injectedAiText}
             onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
             onSubmitSuccess={() =>
-              setResolvedActions((prev) => ({ ...prev, "act-2": true }))
+              setReportDone(true)
             }
           />
         </div>
@@ -780,7 +814,10 @@ export function RefereeDashboardMaster({
       {/* ── TAB: REFEREE AVAILABILITY ROSTER ── */}
       {activeTab === "calendar" && (
         <div className="space-y-6">
-          <RefereeAvailabilityCalendar initialDays={initialWorkspace?.availabilityDays} />
+          <RefereeAvailabilityCalendar
+                initialDays={initialWorkspace?.availabilityDays}
+                initialMonth={initialWorkspace?.availabilityMonth}
+              />
         </div>
       )}
 
@@ -809,14 +846,19 @@ export function RefereeDashboardMaster({
       {/* ── TAB 3: WEIGH-IN & GEAR INSPECTION DESK ── */}
       {activeTab === "weighin" && (
         <div className="space-y-6">
-          <PreMeetWeighInDesk
-            athlete={activeAthlete}
-            onUpdateBodyweight={(newBw) => {
-              setResults((prev) =>
-                prev.map((r, idx) => (idx === activeResultIndex ? { ...r, bodyweight: newBw } : r))
-              );
-            }}
-          />
+          {activeAthlete ? (
+            <PreMeetWeighInDesk
+              key={activeAthlete.id}
+              athlete={activeAthlete}
+              onUpdateBodyweight={(newBw) => {
+                setResults((prev) =>
+                  prev.map((r, idx) => (idx === activeResultIndex ? { ...r, bodyweight: newBw } : r))
+                );
+              }}
+            />
+          ) : (
+            <NoLiftersNotice />
+          )}
         </div>
       )}
 
@@ -831,7 +873,7 @@ export function RefereeDashboardMaster({
       {activeTab === "conduct" && (
         <div className="space-y-6">
           <RefereeConductDesk
-            currentAthleteName={athleteName}
+            currentAthleteName={activeAthlete ? athleteName : ""}
             refereeName={userName}
           />
         </div>
@@ -892,7 +934,7 @@ export function RefereeDashboardMaster({
                 {stats.noLifts} Disqualifications
               </div>
               <p className="text-xs text-red-300/70 mt-1">
-                Most common fault: Squat Depth (4.2.1) &amp; Bench Pause (5.2.2).
+                Attempts given no lift in this session.
               </p>
             </div>
 
@@ -902,7 +944,7 @@ export function RefereeDashboardMaster({
                 {stats.overruled} VAR Appeals
               </div>
               <p className="text-xs text-amber-300/70 mt-1">
-                Technical Jury ratified and upheld match day integrity.
+                Decisions overruled by the jury in this session.
               </p>
             </div>
           </div>
@@ -959,11 +1001,11 @@ export function RefereeDashboardMaster({
 
             {activeQuickModal === "checklist" && (
               <PreMatchChecklistDesk
-                eventId={selectedMeetId}
+                eventId={deskMeetId}
                 defaultInspectorName={userName}
-                initialChecklist={initialWorkspace?.checklist}
+                initialChecklist={savedChecklist}
                 onCertify={() => {
-                  setResolvedActions((prev) => ({ ...prev, "act-1": true }));
+                  setChecklistDone(true);
                   setActiveQuickModal(null);
                   setActiveTab("platform");
                 }}
@@ -972,12 +1014,15 @@ export function RefereeDashboardMaster({
 
             {activeQuickModal === "report" && (
               <MatchReportBuilder
-                eventId={selectedMeetId}
-                initialReport={initialWorkspace?.sessionReport}
+                eventId={deskMeetId}
+                initialReport={savedReport}
+                defaultTitle={deskMeetTitle}
+                defaultPlatform={assignment?.platformName}
+                sessionStats={stats}
                 injectedAiText={injectedAiText}
                 onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
                 onSubmitSuccess={() =>
-                  setResolvedActions((prev) => ({ ...prev, "act-2": true }))
+                  setReportDone(true)
                 }
               />
             )}
@@ -990,7 +1035,10 @@ export function RefereeDashboardMaster({
             )}
 
             {activeQuickModal === "calendar" && (
-              <RefereeAvailabilityCalendar initialDays={initialWorkspace?.availabilityDays} />
+              <RefereeAvailabilityCalendar
+                initialDays={initialWorkspace?.availabilityDays}
+                initialMonth={initialWorkspace?.availabilityMonth}
+              />
             )}
           </div>
         </div>
@@ -1022,6 +1070,7 @@ export function RefereeDashboardMaster({
             : "platform"
         }
         onChangeTab={handleMobileTabChange}
+        urgentCount={pendingActions.filter((a) => a.id === "checklist").length}
       />
     </div>
   );

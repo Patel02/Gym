@@ -27,7 +27,7 @@ interface RefereeMobileBottomNavProps {
 export function RefereeMobileBottomNav({
   activeTab,
   onChangeTab,
-  urgentCount = 2,
+  urgentCount = 0,
 }: RefereeMobileBottomNavProps) {
   const tabs = [
     { key: "overview" as const, label: "Command", icon: LayoutDashboard },

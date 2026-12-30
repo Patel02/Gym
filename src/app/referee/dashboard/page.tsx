@@ -99,7 +99,7 @@ async function loadRefereeDashboardData(): Promise<{
         userId: r.userId,
         eventId: r.eventId,
         version: r.version,
-        bodyweight: bwMap.get(r.userId) || 82.5,
+        bodyweight: bwMap.get(r.userId) ?? null,
         squat1: r.squat1,
         squat2: r.squat2,
         squat3: r.squat3,

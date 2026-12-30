@@ -38,6 +38,10 @@ function useBrowserOnlineStatus() {
 interface MatchReportBuilderProps {
   eventId?: string;
   initialReport?: SavedSessionReportPayload | null;
+  defaultTitle?: string;
+  defaultPlatform?: string;
+  /** Attempts judged on this device in the current session. */
+  sessionStats?: { goodLifts: number; noLifts: number };
   injectedAiText?: string | null;
   onOpenAiAssistant?: () => void;
   onSubmitSuccess?: () => void;
@@ -46,38 +50,37 @@ interface MatchReportBuilderProps {
 export function MatchReportBuilder({
   eventId,
   initialReport,
+  defaultTitle = "",
+  defaultPlatform = "",
+  sessionStats,
   injectedAiText,
   onOpenAiAssistant,
   onSubmitSuccess,
 }: MatchReportBuilderProps) {
   const [sessionTitle, setSessionTitle] = useState(
-    initialReport?.sessionTitle ||
-      "Gujarat State Powerlifting Championship 2026 — Session 2 (Men 83kg / 93kg)"
+    initialReport?.sessionTitle || defaultTitle
   );
-  const [platform, setPlatform] = useState(initialReport?.platform || "Platform 1 (Main Stage)");
+  const [platform, setPlatform] = useState(initialReport?.platform || defaultPlatform);
   const [juryPresident, setJuryPresident] = useState(
-    initialReport?.juryPresident || "K. V. Parmar (IPF Cat 1)"
+    initialReport?.juryPresident || ""
   );
   const [chiefReferee, setChiefReferee] = useState(
-    initialReport?.chiefReferee || "Official Chief Technical Referee"
+    initialReport?.chiefReferee || ""
   );
-  const [totalAttempts] = useState(initialReport?.totalAttempts ?? 42);
-  const [goodLifts] = useState(initialReport?.goodLifts ?? 34);
-  const [noLifts] = useState(initialReport?.noLifts ?? 8);
+  const [goodLifts, setGoodLifts] = useState(initialReport?.goodLifts ?? sessionStats?.goodLifts ?? 0);
+  const [noLifts, setNoLifts] = useState(initialReport?.noLifts ?? sessionStats?.noLifts ?? 0);
+  const totalAttempts = goodLifts + noLifts;
   const [stateRecordsWitnessed, setStateRecordsWitnessed] = useState(
-    initialReport?.stateRecordsWitnessed || "2 Records (Squat 245kg Patel Rakesh, Total 705kg)"
+    initialReport?.stateRecordsWitnessed || ""
   );
   const [disciplinaryIncidents, setDisciplinaryIncidents] = useState(
-    initialReport?.disciplinaryIncidents ||
-      "None. Minor verbal advisory given to Baroda coach regarding coaching box perimeter during Flight B Deadlift 3."
+    initialReport?.disciplinaryIncidents || ""
   );
-  const [equipmentMalfunctions] = useState(
-    initialReport?.equipmentMalfunctions ||
-      "None. Combo rack pin lubricated before Flight A. All lights functional."
+  const [equipmentMalfunctions, setEquipmentMalfunctions] = useState(
+    initialReport?.equipmentMalfunctions || ""
   );
   const [generalRemarks, setGeneralRemarks] = useState(
-    initialReport?.generalRemarks ||
-      "Competition ran on schedule. 1-minute platform clock strictly adhered to. Spotters performed flawlessly."
+    initialReport?.generalRemarks || ""
   );
 
   const isOnline = useBrowserOnlineStatus();
@@ -92,6 +95,7 @@ export function MatchReportBuilder({
   );
   const [isSubmitted, setIsSubmitted] = useState(Boolean(initialReport?.submittedAt));
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     if (injectedAiText && injectedAiText.trim()) {
@@ -150,6 +154,7 @@ export function MatchReportBuilder({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmittingReport(true);
+    setSubmitError(null);
     const res = await submitSessionReportAction({
       eventId,
       sessionTitle,
@@ -170,6 +175,8 @@ export function MatchReportBuilder({
       setSaveStatus("SAVED");
       setLastSavedTime(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }));
       onSubmitSuccess?.();
+    } else {
+      setSubmitError(res.error || "Could not submit the report.");
     }
   };
 
@@ -232,6 +239,7 @@ export function MatchReportBuilder({
             <input
               type="text"
               value={sessionTitle}
+              required
               onChange={(e) => setSessionTitle(e.target.value)}
               className="w-full rounded-xl bg-zinc-900 border border-white/10 px-3.5 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-gym-primary"
             />
@@ -244,6 +252,8 @@ export function MatchReportBuilder({
             <input
               type="text"
               value={platform}
+              required
+              placeholder="e.g. Platform 1"
               onChange={(e) => setPlatform(e.target.value)}
               className="w-full rounded-xl bg-zinc-900 border border-white/10 px-3.5 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-gym-primary"
             />
@@ -256,6 +266,7 @@ export function MatchReportBuilder({
             <input
               type="text"
               value={juryPresident}
+              placeholder="Name of jury president"
               onChange={(e) => setJuryPresident(e.target.value)}
               className="w-full rounded-xl bg-zinc-900 border border-white/10 px-3.5 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-gym-primary"
             />
@@ -268,6 +279,7 @@ export function MatchReportBuilder({
             <input
               type="text"
               value={chiefReferee}
+              placeholder="Name of chief referee"
               onChange={(e) => setChiefReferee(e.target.value)}
               className="w-full rounded-xl bg-zinc-900 border border-white/10 px-3.5 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-gym-primary"
             />
@@ -282,11 +294,27 @@ export function MatchReportBuilder({
           </div>
           <div className="text-center">
             <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-500">Good Lifts (White)</span>
-            <div className="font-heading text-2xl font-bold text-emerald-400 mt-1">{goodLifts}</div>
+            <input
+              type="number"
+              min={0}
+              max={2000}
+              aria-label="Good lifts"
+              value={goodLifts}
+              onChange={(e) => setGoodLifts(Math.max(0, parseInt(e.target.value, 10) || 0))}
+              className="mt-1 w-full rounded-lg border border-white/10 bg-black/40 text-center font-heading text-2xl font-bold text-emerald-400 focus:border-emerald-500 focus:outline-none"
+            />
           </div>
           <div className="text-center">
             <span className="text-[10px] font-bold uppercase tracking-wider text-red-500">No Lifts (Red)</span>
-            <div className="font-heading text-2xl font-bold text-red-400 mt-1">{noLifts}</div>
+            <input
+              type="number"
+              min={0}
+              max={2000}
+              aria-label="No lifts"
+              value={noLifts}
+              onChange={(e) => setNoLifts(Math.max(0, parseInt(e.target.value, 10) || 0))}
+              className="mt-1 w-full rounded-lg border border-white/10 bg-black/40 text-center font-heading text-2xl font-bold text-red-400 focus:border-red-500 focus:outline-none"
+            />
           </div>
         </div>
 
@@ -301,6 +329,7 @@ export function MatchReportBuilder({
           <input
             type="text"
             value={stateRecordsWitnessed}
+            placeholder="Leave blank if none"
             onChange={(e) => setStateRecordsWitnessed(e.target.value)}
             className="w-full rounded-xl bg-zinc-900 border border-white/10 px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500"
           />
@@ -325,12 +354,29 @@ export function MatchReportBuilder({
           <textarea
             rows={3}
             value={disciplinaryIncidents}
+            placeholder="Leave blank if none"
             onChange={(e) => setDisciplinaryIncidents(e.target.value)}
             className="w-full rounded-xl bg-zinc-900 border border-white/10 p-3 text-xs text-zinc-200 focus:outline-none focus:border-gym-primary"
           />
         </div>
 
         {/* Equipment & General Remarks */}
+        <div>
+          <label
+            htmlFor="report-equipment"
+            className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1.5"
+          >
+            Equipment Malfunctions
+          </label>
+          <textarea
+            id="report-equipment"
+            rows={2}
+            value={equipmentMalfunctions}
+            placeholder="Leave blank if none"
+            onChange={(e) => setEquipmentMalfunctions(e.target.value)}
+            className="w-full rounded-xl bg-zinc-900 border border-white/10 p-3 text-xs text-zinc-200 focus:outline-none focus:border-gym-primary"
+          />
+        </div>
         <div>
           <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1.5">
             General Technical Jury Remarks &amp; Feedback
@@ -342,6 +388,12 @@ export function MatchReportBuilder({
             className="w-full rounded-xl bg-zinc-900 border border-white/10 p-3 text-xs text-zinc-200 focus:outline-none focus:border-gym-primary"
           />
         </div>
+
+        {submitError && (
+          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs font-bold text-red-400">
+            {submitError}
+          </p>
+        )}
 
         {/* Submission Actions */}
         <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">

@@ -7,6 +7,8 @@ import { z } from "zod";
 import type { PrintableHonorariumEntry } from "@/lib/honorarium-print";
 
 export interface SavedChecklistPayload {
+  /** Meet this sign-off belongs to (from the audit log entity). */
+  eventId?: string;
   inspectorName: string;
   certifiedAt: string;
   items: Array<{
@@ -17,6 +19,8 @@ export interface SavedChecklistPayload {
 }
 
 export interface SavedSessionReportPayload {
+  /** Meet this report belongs to (from the audit log entity). */
+  eventId?: string;
   sessionTitle: string;
   platform: string;
   juryPresident: string;
@@ -50,10 +54,13 @@ export interface RefereeWorkspaceDto {
     flightGroup: string;
     shiftDateIso: string;
     status: string;
+    eventStatus: string;
   } | null;
   checklist: SavedChecklistPayload | null;
   sessionReport: SavedSessionReportPayload | null;
   availabilityDays: Record<number, "AVAILABLE" | "UNAVAILABLE" | "PARTIAL"> | null;
+  /** Month the saved availability is for, e.g. "October 2026". */
+  availabilityMonth: string | null;
   honorariumEntries: PrintableHonorariumEntry[];
 }
 
@@ -115,24 +122,33 @@ export async function getRefereeWorkspaceDataAction(): Promise<{
     let checklist: SavedChecklistPayload | null = null;
     if (checklistLog?.details) {
       try {
-        checklist = JSON.parse(checklistLog.details) as SavedChecklistPayload;
+        checklist = {
+          ...(JSON.parse(checklistLog.details) as SavedChecklistPayload),
+          eventId: checklistLog.entityId ?? undefined,
+        };
       } catch {}
     }
 
     let sessionReport: SavedSessionReportPayload | null = null;
     if (reportLog?.details) {
       try {
-        sessionReport = JSON.parse(reportLog.details) as SavedSessionReportPayload;
+        sessionReport = {
+          ...(JSON.parse(reportLog.details) as SavedSessionReportPayload),
+          eventId: reportLog.entityId ?? undefined,
+        };
       } catch {}
     }
 
     let availabilityDays: Record<number, "AVAILABLE" | "UNAVAILABLE" | "PARTIAL"> | null = null;
+    let availabilityMonth: string | null = null;
     if (availabilityLog?.details) {
       try {
         const parsed = JSON.parse(availabilityLog.details) as {
+          monthKey?: string;
           days?: Record<number, "AVAILABLE" | "UNAVAILABLE" | "PARTIAL">;
         };
         if (parsed.days) availabilityDays = parsed.days;
+        availabilityMonth = parsed.monthKey ?? null;
       } catch {}
     }
 
@@ -142,7 +158,6 @@ export async function getRefereeWorkspaceDataAction(): Promise<{
 
     const honorariumEntries: PrintableHonorariumEntry[] = assignments.map((a, i) => {
       const rate = STIPEND_BY_ROLE[a.role] || { stipend: 2500, travel: 1000 };
-      const isCompleted = a.event.status === "COMPLETED" || a.status === "COMPLETED";
       return {
         id: `HON-${a.shiftDate.getFullYear()}-${String(i + 1).padStart(3, "0")}`,
         meetTitle: a.event.title,
@@ -156,7 +171,8 @@ export async function getRefereeWorkspaceDataAction(): Promise<{
         stipendAmount: rate.stipend,
         travelAmount: rate.travel,
         totalAmount: rate.stipend + rate.travel,
-        status: isCompleted ? "APPROVED" : "PROCESSING",
+        // No approval or payout is recorded in the database, so never claim one.
+        status: "PROCESSING",
       };
     });
 
@@ -184,11 +200,13 @@ export async function getRefereeWorkspaceDataAction(): Promise<{
               flightGroup: primaryAssignment.flightGroup || "Flight A",
               shiftDateIso: primaryAssignment.shiftDate.toISOString(),
               status: primaryAssignment.status,
+              eventStatus: primaryAssignment.event.status,
             }
           : null,
         checklist,
         sessionReport,
         availabilityDays,
+        availabilityMonth,
         honorariumEntries,
       },
     };

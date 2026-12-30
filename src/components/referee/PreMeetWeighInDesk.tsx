@@ -20,24 +20,24 @@ interface PreMeetWeighInDeskProps {
 
 export function PreMeetWeighInDesk({ athlete, onUpdateBodyweight }: PreMeetWeighInDeskProps) {
   const [bodyweight, setBodyweight] = useState<string>(
-    athlete.bodyweight ? athlete.bodyweight.toString() : "82.60"
+    athlete.bodyweight ? athlete.bodyweight.toString() : ""
   );
-  const [lotNumber, setLotNumber] = useState<string>("14");
-  const [squatRack, setSquatRack] = useState<string>("14");
-  const [benchRack, setBenchRack] = useState<string>("11");
-  const [safetyPin, setSafetyPin] = useState<string>("5");
+  const [lotNumber, setLotNumber] = useState<string>("");
+  const [squatRack, setSquatRack] = useState<string>("");
+  const [benchRack, setBenchRack] = useState<string>("");
+  const [safetyPin, setSafetyPin] = useState<string>("");
 
   // Equipment checklist state
   const [gearChecks, setGearChecks] = useState({
-    singlet: true,
-    belt: true,
-    kneeSleeves: true,
-    wristWraps: true,
-    deadliftSocks: true,
-    undergarments: true,
+    singlet: false,
+    belt: false,
+    kneeSleeves: false,
+    wristWraps: false,
+    deadliftSocks: false,
+    undergarments: false,
   });
 
-  const [isCertified, setIsCertified] = useState<boolean>(true);
+  const [isCertified, setIsCertified] = useState<boolean>(false);
   const [certifiedNotice, setCertifiedNotice] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
@@ -47,9 +47,13 @@ export function PreMeetWeighInDesk({ athlete, onUpdateBodyweight }: PreMeetWeigh
 
   const handleCertify = async () => {
     const bwNum = parseFloat(bodyweight);
-    const lotNum = parseInt(lotNumber, 10) || 1;
+    const lotNum = parseInt(lotNumber, 10);
     if (isNaN(bwNum) || bwNum <= 0) {
       alert("Please enter a valid bodyweight in KG.");
+      return;
+    }
+    if (isNaN(lotNum) || lotNum <= 0) {
+      alert("Please enter the lot number.");
       return;
     }
 
@@ -60,7 +64,7 @@ export function PreMeetWeighInDesk({ athlete, onUpdateBodyweight }: PreMeetWeigh
           .map(([k, v]) => `${k}:${v ? "PASS" : "FAIL"}`)
           .join(", ");
 
-        await certifyAthleteWeighInAction({
+        const res = await certifyAthleteWeighInAction({
           userId: athlete.userId,
           eventId: athlete.eventId,
           bodyweight: bwNum,
@@ -70,13 +74,17 @@ export function PreMeetWeighInDesk({ athlete, onUpdateBodyweight }: PreMeetWeigh
           safetyPin,
           gearSummary,
         });
+        if (!res.success) {
+          alert(res.error || "Failed to certify weigh in");
+          return;
+        }
       }
 
       if (onUpdateBodyweight) {
         onUpdateBodyweight(bwNum);
       }
       setIsCertified(true);
-      setCertifiedNotice(`Official weigh-in certified at ${bwNum.toFixed(2)} KG! Equipment passed IPF inspection.`);
+      setCertifiedNotice(`Official weigh-in certified at ${bwNum.toFixed(2)} KG.${allGearPassed ? " Equipment passed inspection." : ""}`);
       setTimeout(() => setCertifiedNotice(null), 4000);
     } catch (err: unknown) {
       alert(errorMessage(err) || "Failed to certify weigh in");
@@ -210,7 +218,7 @@ export function PreMeetWeighInDesk({ athlete, onUpdateBodyweight }: PreMeetWeigh
                 value={lotNumber}
                 onChange={(e) => setLotNumber(e.target.value)}
                 className="w-full bg-black/80 border border-white/15 rounded-xl px-4 py-2 text-sm font-mono font-bold text-white focus:border-gym-primary focus:outline-none"
-                placeholder="14"
+                placeholder="Lot number"
               />
             </div>
           </div>
@@ -227,7 +235,7 @@ export function PreMeetWeighInDesk({ athlete, onUpdateBodyweight }: PreMeetWeigh
             <div>
               <div className="flex items-center justify-between text-[10px] font-bold uppercase text-zinc-400 mb-1">
                 <span>Squat Rack Height (Combo Rack)</span>
-                <span className="text-white font-mono font-bold">Pin #{squatRack}</span>
+                <span className="text-white font-mono font-bold">Pin #{squatRack || "—"}</span>
               </div>
               <input
                 type="number"
@@ -242,7 +250,7 @@ export function PreMeetWeighInDesk({ athlete, onUpdateBodyweight }: PreMeetWeigh
             <div>
               <div className="flex items-center justify-between text-[10px] font-bold uppercase text-zinc-400 mb-1">
                 <span>Bench Press Rack Height</span>
-                <span className="text-white font-mono font-bold">Pin #{benchRack}</span>
+                <span className="text-white font-mono font-bold">Pin #{benchRack || "—"}</span>
               </div>
               <input
                 type="number"
@@ -257,7 +265,7 @@ export function PreMeetWeighInDesk({ athlete, onUpdateBodyweight }: PreMeetWeigh
             <div>
               <div className="flex items-center justify-between text-[10px] font-bold uppercase text-zinc-400 mb-1">
                 <span>Bench Safety Pins Height</span>
-                <span className="text-white font-mono font-bold">Hole #{safetyPin}</span>
+                <span className="text-white font-mono font-bold">Hole #{safetyPin || "—"}</span>
               </div>
               <input
                 type="number"

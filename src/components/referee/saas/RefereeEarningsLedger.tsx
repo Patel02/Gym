@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   Clock,
   TrendingUp,
-  ShieldCheck,
   FileText,
   ArrowUpRight,
   X,
@@ -61,56 +60,6 @@ const FALLBACK_PRINT_STYLES = `
 
 type HonorariumEntry = PrintableHonorariumEntry;
 
-const SAMPLE_ENTRIES: HonorariumEntry[] = [
-  {
-    id: "HON-2026-081",
-    meetTitle: "Gujarat State Powerlifting Championship 2026",
-    date: "Oct 5, 2026",
-    platform: "Platform 1",
-    role: "Chief Technical Referee & Jury",
-    stipendAmount: 2500,
-    travelAmount: 1200,
-    totalAmount: 3700,
-    status: "APPROVED",
-  },
-  {
-    id: "HON-2026-074",
-    meetTitle: "District Baroda Open Selection Meet 2026",
-    date: "Sep 20, 2026",
-    platform: "Platform 1",
-    role: "Side Referee (Left)",
-    stipendAmount: 2000,
-    travelAmount: 800,
-    totalAmount: 2800,
-    status: "PAID",
-    utrNumber: "UPI/628194018291",
-  },
-  {
-    id: "HON-2026-068",
-    meetTitle: "West Zone Inter-District Bench Press Cup",
-    date: "Aug 15, 2026",
-    platform: "Platform 2",
-    role: "Technical Jury President",
-    stipendAmount: 3000,
-    travelAmount: 1500,
-    totalAmount: 4500,
-    status: "PAID",
-    utrNumber: "NEFT/SBIN82910481",
-  },
-  {
-    id: "HON-2026-052",
-    meetTitle: "Gujarat State Sub-Junior & Junior Trials",
-    date: "Jul 11, 2026",
-    platform: "Platform 1",
-    role: "Chief Referee",
-    stipendAmount: 2500,
-    travelAmount: 1000,
-    totalAmount: 3500,
-    status: "PAID",
-    utrNumber: "UPI/519284019281",
-  },
-];
-
 interface RefereeEarningsLedgerProps {
   refereeName?: string;
   initialEntries?: HonorariumEntry[];
@@ -120,9 +69,7 @@ export function RefereeEarningsLedger({
   refereeName = "Chief Technical Referee",
   initialEntries,
 }: RefereeEarningsLedgerProps) {
-  const [entries] = useState<HonorariumEntry[]>(
-    initialEntries && initialEntries.length > 0 ? initialEntries : SAMPLE_ENTRIES
-  );
+  const [entries] = useState<HonorariumEntry[]>(initialEntries ?? []);
   const [selectedVoucher, setSelectedVoucher] = useState<HonorariumEntry | null>(null);
   const [isAnnualStatementOpen, setIsAnnualStatementOpen] = useState(false);
   const isClient = useIsClient();
@@ -165,6 +112,7 @@ export function RefereeEarningsLedger({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [entries, refereeName, selectedVoucher]);
 
+  const paidCount = entries.filter((e) => e.status === "PAID").length;
   const totalEarned = entries.reduce((acc, curr) => acc + curr.totalAmount, 0);
   const totalStipend = entries.reduce((acc, curr) => acc + curr.stipendAmount, 0);
   const totalTravel = entries.reduce((acc, curr) => acc + curr.travelAmount, 0);
@@ -192,14 +140,15 @@ export function RefereeEarningsLedger({
             Official Technical Referee Honorarium &amp; Payout Ledger
           </h2>
           <p className="text-xs text-zinc-400">
-            Per-meet officiating honorarium allowances, travel reimbursements, and direct bank disbursement vouchers.
+            Estimated from standard role rates for your assigned meets. Final amounts are confirmed by the federation.
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setIsAnnualStatementOpen(true)}
-          className="flex items-center gap-2 rounded-xl border border-gym-primary/40 bg-gym-primary/15 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-gym-primary hover:bg-gym-primary hover:text-white transition-all shrink-0 cursor-pointer"
+          disabled={entries.length === 0}
+          className="disabled:pointer-events-none disabled:opacity-40 flex items-center gap-2 rounded-xl border border-gym-primary/40 bg-gym-primary/15 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-gym-primary hover:bg-gym-primary hover:text-white transition-all shrink-0 cursor-pointer"
         >
           <FileText className="h-3.5 w-3.5" />
           <span>Annual Tax Statement</span>
@@ -216,7 +165,7 @@ export function RefereeEarningsLedger({
           <div className="font-heading text-2xl sm:text-3xl font-bold text-white">
             ₹{totalEarned.toLocaleString("en-IN")}
           </div>
-          <span className="text-[11px] text-zinc-500">4 Sanctioned Championship Meets</span>
+          <span className="text-[11px] text-zinc-500">{entries.length} assigned meet{entries.length === 1 ? "" : "s"}</span>
         </div>
 
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4">
@@ -227,18 +176,18 @@ export function RefereeEarningsLedger({
           <div className="font-heading text-2xl sm:text-3xl font-bold text-emerald-300">
             ₹{totalPaid.toLocaleString("en-IN")}
           </div>
-          <span className="text-[11px] text-emerald-400/80">3 Payments Settled via NEFT / UPI</span>
+          <span className="text-[11px] text-emerald-400/80">{paidCount} payment{paidCount === 1 ? "" : "s"} settled</span>
         </div>
 
         <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-4">
           <div className="flex items-center justify-between text-amber-400 mb-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider">Approved Pending Settlement</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider">Pending Settlement</span>
             <Clock className="h-4 w-4" />
           </div>
           <div className="font-heading text-2xl sm:text-3xl font-bold text-amber-300">
             ₹{totalPending.toLocaleString("en-IN")}
           </div>
-          <span className="text-[11px] text-amber-400/80">Session 2 Today (Payable Friday)</span>
+          <span className="text-[11px] text-amber-400/80">Not yet approved or paid</span>
         </div>
       </div>
 
@@ -258,6 +207,13 @@ export function RefereeEarningsLedger({
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
+              {entries.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-zinc-400">
+                    No honorarium entries yet. They appear once you are assigned to a meet.
+                  </td>
+                </tr>
+              )}
               {entries.map((entry) => (
                 <tr key={entry.id} className="hover:bg-white/[0.02] transition-colors">
                   <td className="px-4 py-3.5">
@@ -309,31 +265,6 @@ export function RefereeEarningsLedger({
               ))}
             </tbody>
           </table>
-        </div>
-      </div>
-
-      {/* Performance Compliance Benchmarks */}
-      <div className="rounded-xl border border-white/10 bg-zinc-900/40 p-4">
-        <div className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-3 flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-emerald-400" />
-          <span>Technical Official Performance &amp; Compliance Audit Metrics</span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
-          <div className="p-3 rounded-lg bg-black/40 border border-white/5">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">On-Time Report Compliance</span>
-            <div className="font-heading text-xl font-bold text-emerald-400 mt-0.5">98.4%</div>
-            <p className="text-[10px] text-zinc-400">Reports submitted within 2 hours</p>
-          </div>
-          <div className="p-3 rounded-lg bg-black/40 border border-white/5">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Platform Attendance Rate</span>
-            <div className="font-heading text-xl font-bold text-emerald-400 mt-0.5">100%</div>
-            <p className="text-[10px] text-zinc-400">Zero missed or unnotified shifts</p>
-          </div>
-          <div className="p-3 rounded-lg bg-black/40 border border-white/5">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Jury Overturn Disparity Rate</span>
-            <div className="font-heading text-xl font-bold text-emerald-400 mt-0.5">0.9%</div>
-            <p className="text-[10px] text-zinc-400">99.1% decisions upheld by Jury</p>
-          </div>
         </div>
       </div>
 

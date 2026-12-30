@@ -66,11 +66,11 @@ export function RefereeConductDesk({
 }: RefereeConductDeskProps) {
   // Uniform & Neutrality Compliance Checklist state
   const [uniformChecks, setUniformChecks] = useState({
-    whiteShirt: true,
-    officialTie: true,
-    darkTrousers: true,
-    federationBlazer: true,
-    neutralityPledge: true,
+    whiteShirt: false,
+    officialTie: false,
+    darkTrousers: false,
+    federationBlazer: false,
+    neutralityPledge: false,
   });
 
   // Warning Form state

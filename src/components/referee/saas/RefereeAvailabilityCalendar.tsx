@@ -12,33 +12,35 @@ type AvailabilityStatus = "AVAILABLE" | "UNAVAILABLE" | "PARTIAL";
 
 interface RefereeAvailabilityCalendarProps {
   initialDays?: Record<number, AvailabilityStatus> | null;
+  /** Month `initialDays` was saved for; ignored unless it is the current month. */
+  initialMonth?: string | null;
 }
 
-export function RefereeAvailabilityCalendar({ initialDays }: RefereeAvailabilityCalendarProps) {
-  const currentMonth = "October 2026";
-  const [selectedDay, setSelectedDay] = useState<number>(5);
+/** Today's date in India, independent of the server or browser timezone. */
+function todayInIndia() {
+  const [year, month, day] = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" })
+    .format(new Date())
+    .split("-")
+    .map(Number);
+  return { year, month, day };
+}
+
+export function RefereeAvailabilityCalendar({
+  initialDays,
+  initialMonth,
+}: RefereeAvailabilityCalendarProps) {
+  const [today] = useState(todayInIndia);
+  const monthName = new Date(Date.UTC(today.year, today.month - 1, 1)).toLocaleDateString("en-US", {
+    month: "long",
+    timeZone: "UTC",
+  });
+  const currentMonth = `${monthName} ${today.year}`;
+  const daysInMonth = new Date(Date.UTC(today.year, today.month, 0)).getUTCDate();
+  const leadingBlanks = new Date(Date.UTC(today.year, today.month - 1, 1)).getUTCDay();
+  const [selectedDay, setSelectedDay] = useState<number>(today.day);
 
   const [days, setDays] = useState<Record<number, AvailabilityStatus>>(
-    initialDays && Object.keys(initialDays).length > 0
-      ? initialDays
-      : {
-          1: "AVAILABLE",
-          2: "AVAILABLE",
-          3: "AVAILABLE",
-          4: "AVAILABLE",
-          5: "AVAILABLE",
-          6: "AVAILABLE",
-          7: "UNAVAILABLE",
-          8: "UNAVAILABLE",
-          10: "PARTIAL",
-          11: "AVAILABLE",
-          12: "AVAILABLE",
-          17: "AVAILABLE",
-          18: "AVAILABLE",
-          24: "AVAILABLE",
-          25: "PARTIAL",
-          31: "AVAILABLE",
-        }
+    initialDays && initialMonth === currentMonth ? initialDays : {}
   );
 
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -46,7 +48,7 @@ export function RefereeAvailabilityCalendar({ initialDays }: RefereeAvailability
 
   const toggleDayStatus = (dayNum: number) => {
     setDays((prev) => {
-      const current = prev[dayNum] || "AVAILABLE";
+      const current = prev[dayNum];
       let next: AvailabilityStatus = "AVAILABLE";
       if (current === "AVAILABLE") next = "PARTIAL";
       else if (current === "PARTIAL") next = "UNAVAILABLE";
@@ -136,18 +138,16 @@ export function RefereeAvailabilityCalendar({ initialDays }: RefereeAvailability
             <div>Sat</div>
           </div>
 
-          {/* 31-day Calendar Grid */}
+          {/* Calendar Grid */}
           <div className="grid grid-cols-7 gap-2">
-            {/* Blank offset for Thursday Oct 1 start */}
-            <div className="h-12 sm:h-14 rounded-xl border border-transparent bg-transparent" />
-            <div className="h-12 sm:h-14 rounded-xl border border-transparent bg-transparent" />
-            <div className="h-12 sm:h-14 rounded-xl border border-transparent bg-transparent" />
-            <div className="h-12 sm:h-14 rounded-xl border border-transparent bg-transparent" />
+            {Array.from({ length: leadingBlanks }, (_, i) => (
+              <div key={`blank-${i}`} className="h-12 sm:h-14" />
+            ))}
 
-            {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => {
-              const status = days[day] || "AVAILABLE";
+            {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => {
+              const status = days[day];
               const isSelected = selectedDay === day;
-              const isToday = day === 5;
+              const isToday = day === today.day;
 
               return (
                 <button
@@ -163,7 +163,9 @@ export function RefereeAvailabilityCalendar({ initialDays }: RefereeAvailability
                       ? "border-emerald-500/30 bg-emerald-950/20 text-emerald-300"
                       : status === "PARTIAL"
                       ? "border-amber-500/30 bg-amber-950/20 text-amber-300"
-                      : "border-red-500/30 bg-red-950/20 text-red-400"
+                      : status === "UNAVAILABLE"
+                      ? "border-red-500/30 bg-red-950/20 text-red-400"
+                      : "border-white/10 bg-white/[0.02] text-zinc-500"
                   }`}
                 >
                   <div className="flex items-center justify-between w-full">
@@ -181,7 +183,9 @@ export function RefereeAvailabilityCalendar({ initialDays }: RefereeAvailability
                           ? "bg-emerald-400"
                           : status === "PARTIAL"
                           ? "bg-amber-400"
-                          : "bg-red-500"
+                          : status === "UNAVAILABLE"
+                          ? "bg-red-500"
+                          : "bg-zinc-700"
                       }`}
                     />
                   </div>
@@ -198,7 +202,7 @@ export function RefereeAvailabilityCalendar({ initialDays }: RefereeAvailability
               Selected Date
             </div>
             <div className="font-heading text-2xl font-bold text-white">
-              October {selectedDay}, 2026
+              {monthName} {selectedDay}, {today.year}
             </div>
             <div className="text-xs text-zinc-400 mt-1">
               Current Status:{" "}
@@ -208,10 +212,12 @@ export function RefereeAvailabilityCalendar({ initialDays }: RefereeAvailability
                     ? "text-emerald-400"
                     : days[selectedDay] === "PARTIAL"
                     ? "text-amber-400"
-                    : "text-red-400"
+                    : days[selectedDay] === "UNAVAILABLE"
+                    ? "text-red-400"
+                    : "text-zinc-400"
                 }
               >
-                {days[selectedDay] || "AVAILABLE"}
+                {days[selectedDay] || "NOT SET"}
               </strong>
             </div>
 

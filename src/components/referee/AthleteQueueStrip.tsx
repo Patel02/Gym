@@ -101,7 +101,7 @@ export function AthleteQueueStrip({
               ON PLATFORM
             </span>
             <span className="text-[10px] text-zinc-400 font-mono">
-              BW: {activeAthlete.bodyweight ? `${activeAthlete.bodyweight}kg` : "82.5kg"}
+              BW: {activeAthlete.bodyweight ? `${activeAthlete.bodyweight}kg` : "—"}
             </span>
           </div>
 

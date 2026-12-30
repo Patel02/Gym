@@ -75,7 +75,7 @@ export function buildHonorariumPrintHtml({
         <div class="card card-paid">
           <div class="card-label">Voucher Total (${escapeHtml(singleEntry.status)})</div>
           <div class="card-value">${formatInr(singleEntry.totalAmount)}</div>
-          <div class="card-sub">${escapeHtml(singleEntry.utrNumber || "Approved for settlement")}</div>
+          <div class="card-sub">${escapeHtml(singleEntry.utrNumber || "Pending settlement")}</div>
         </div>
       `
       : `
@@ -92,7 +92,7 @@ export function buildHonorariumPrintHtml({
         <div class="card card-pending">
           <div class="card-label">Pending Settlement</div>
           <div class="card-value">${formatInr(totalPending)}</div>
-          <div class="card-sub">Approved / Scheduled Payout</div>
+          <div class="card-sub">Not yet approved or paid</div>
         </div>
       `;
 

@@ -21,9 +21,7 @@ export function AiReportAssistantModal({
   onClose,
   onApplyText,
 }: AiReportAssistantModalProps) {
-  const [roughNotes, setRoughNotes] = useState(
-    "Lifter Patel Rakesh 83kg bench attempt 2 165kg bar moved downward after press call. Right referee gave white, head and left gave red. Coach from Baroda stepped onto platform perimeter arguing. Yellow card issued to coach by Chief Referee."
-  );
+  const [roughNotes, setRoughNotes] = useState("");
 
   const [formattedReport, setFormattedReport] = useState<string>("");
   const [isGenerating, setIsGenerating] = useState(false);
@@ -43,15 +41,9 @@ RECORDED AT: ${new Date().toLocaleString("en-IN")}
 1. OFFICIAL TECHNICAL SUMMARY (FROM FIELD NOTES):
 ${cleanedNotes}
 
-2. REFEREE & JURY VERIFICATION PROTOCOL:
-- Three-light adjudication decisions verified against IPF Technical Rules & Conduct Guidelines.
-- Calibration, collar locking, and platform perimeter safety confirmed intact.
+2. REFEREE & JURY VERIFICATION: To be completed by the officials.
 
-3. DISCIPLINARY & CODE OF CONDUCT STATUS:
-- Any coaching perimeter warning or card action recorded in the official match ledger per IPF Ethics & Conduct Article 14.2.
-
-4. CLOSING CERTIFICATION:
-Platform cleared for subsequent scheduled attempts. Technical Sign-Off: Chief Technical Referee & Jury President.`;
+3. DISCIPLINARY ACTION (IF ANY): To be completed by the officials.`;
 
       setFormattedReport(generated);
       setIsGenerating(false);
