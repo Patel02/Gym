@@ -30,6 +30,51 @@ interface NavItem {
   dropdown?: DropdownItem[]
 }
 
+interface WorkspaceLink {
+  name: string
+  href: string
+}
+
+const ADMIN_WORKSPACE_LINKS: WorkspaceLink[] = [
+  { name: 'Command Center', href: '/admin' },
+  { name: 'Events & Meets', href: '/admin/events' },
+  { name: 'Athletes', href: '/admin/athletes' },
+  { name: 'Live Scoring', href: '/admin/live-scoring' },
+  { name: 'Weigh-In Desk', href: '/admin/weigh-in' },
+  { name: 'Flights & Lots', href: '/admin/flights' },
+  { name: 'Memberships', href: '/admin/memberships' },
+  { name: 'Referees', href: '/admin/referees' },
+  { name: 'Circulars CMS', href: '/admin/cms' },
+  { name: 'Records', href: '/admin/records-manager' },
+  { name: 'Security Logs', href: '/admin/logs' },
+  { name: 'Subscription', href: '/admin/subscription' },
+]
+
+function getWorkspaceLinks(role?: string | null): WorkspaceLink[] {
+  switch (role) {
+    case 'SUPER_ADMIN':
+      return [
+        { name: 'Super Console', href: '/super-admin' },
+        { name: 'White-Label', href: '/super-admin/white-label' },
+        ...ADMIN_WORKSPACE_LINKS,
+      ]
+    case 'ADMIN':
+      return ADMIN_WORKSPACE_LINKS
+    case 'REFEREE':
+      return [
+        { name: 'Referee Command', href: '/referee/dashboard' },
+        { name: 'My Profile', href: '/dashboard/profile' },
+        { name: 'Settings', href: '/dashboard/settings' },
+      ]
+    default:
+      return [
+        { name: 'My Dashboard', href: '/dashboard' },
+        { name: 'My Profile', href: '/dashboard/profile' },
+        { name: 'Settings', href: '/dashboard/settings' },
+      ]
+  }
+}
+
 const navItems: NavItem[] = [
   {
     name: 'About',
@@ -602,6 +647,39 @@ export default function Navbar() {
                 </div>
               ))}
             </div>
+
+            {/* Mobile Workspace Quick Links (logged-in users only) */}
+            {session?.user && (
+              <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <div className="mb-2 px-1 text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500">
+                  {session.user.role === 'SUPER_ADMIN' || session.user.role === 'ADMIN'
+                    ? 'Admin Modules'
+                    : session.user.role === 'REFEREE'
+                      ? 'Referee Workspace'
+                      : 'My Account'}
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {getWorkspaceLinks(session.user.role).map((link) => {
+                    const active = pathname === link.href
+                    return (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        aria-current={active ? 'page' : undefined}
+                        className={`block min-w-0 truncate rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors ${
+                          active
+                            ? 'border-gym-primary/60 bg-gym-primary/15 text-white'
+                            : 'border-white/10 bg-black/30 text-gray-300 hover:border-white/25 hover:text-white'
+                        }`}
+                      >
+                        {link.name}
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Mobile Auth Actions */}
             {session?.user ? (

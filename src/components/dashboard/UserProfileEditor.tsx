@@ -701,7 +701,7 @@ export default function UserProfileEditor({ initialData }: UserProfileEditorProp
         </div>
 
         {/* ── Tabs Navigation ── */}
-        <div className="mb-8 flex items-center gap-2 border-b border-white/10 pb-3 overflow-x-auto">
+        <div className="scroll-fade-x mb-8 flex items-center gap-2 border-b border-white/10 pb-3 overflow-x-auto">
           <button
             onClick={() => setActiveTab("details")}
             className={`flex items-center gap-2 rounded-2xl px-5 py-3 text-xs font-bold uppercase tracking-wider transition-all ${

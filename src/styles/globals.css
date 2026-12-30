@@ -102,6 +102,20 @@ body {
   display: none;
 }
 
+/* Horizontal tab strips: hide the scrollbar and fade the trailing edge
+   below lg so users can tell there is more to scroll. */
+@media (max-width: 1023.98px) {
+  .scroll-fade-x {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  }
+  .scroll-fade-x::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Pin the action column of wide admin tables on phones/tablets.
    Backgrounds come from the <TableScroll bg headBg> wrapper. */
 @media (max-width: 1023.98px) {

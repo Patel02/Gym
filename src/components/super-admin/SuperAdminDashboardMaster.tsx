@@ -377,7 +377,7 @@ export default function SuperAdminDashboardMaster({
           </div>
 
           {/* Navigation Tabs */}
-          <nav className="flex items-center gap-2 mt-8 border-b border-slate-800/80 overflow-x-auto pb-px">
+          <nav className="scroll-fade-x flex items-center gap-2 mt-8 border-b border-slate-800/80 overflow-x-auto pb-px">
             <button
               onClick={() => setActiveTab("admins")}
               className={`flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold rounded-t-xl transition-all border-b-2 whitespace-nowrap ${
