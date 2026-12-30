@@ -69,7 +69,7 @@ export function AttemptStrategyMatrix({
         </div>
 
         {/* Route Selector Pills */}
-        <div className="flex items-center gap-1.5 bg-black/60 p-1 rounded-xl border border-white/10">
+        <div className="flex flex-wrap items-center gap-1.5 bg-black/60 p-1 rounded-xl border border-white/10">
           {(["Conservative", "Balanced", "Aggressive"] as const).map((route) => (
             <button
               key={route}

@@ -150,7 +150,7 @@ export default function ChampionshipsView({ initialMeets }: ChampionshipsViewPro
         </div>
 
         {/* ── Navigation Tabs ── */}
-        <div className="flex items-center justify-center gap-3 mb-10 overflow-x-auto pb-2">
+        <div className="flex items-center justify-center-safe gap-2 sm:gap-3 mb-10 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
           {[
             { id: "calendar", label: t.championships.calendarTab, icon: Calendar },
             { id: "divisions", label: t.championships.divisionsTab, icon: Users },
@@ -192,7 +192,7 @@ export default function ChampionshipsView({ initialMeets }: ChampionshipsViewPro
                   <Filter className="h-3.5 w-3.5 text-gym-primary" />
                   <span>Showing {filteredMeets.length} Official Meets</span>
                 </div>
-                <div className="flex items-center gap-1.5 bg-black/40 p-1 rounded-xl border border-white/10">
+                <div className="flex flex-wrap items-center gap-1.5 bg-black/40 p-1 rounded-xl border border-white/10">
                   {(["ALL", "ACTIVE", "COMPLETED"] as const).map((filter) => (
                     <button
                       key={filter}
@@ -469,7 +469,7 @@ export default function ChampionshipsView({ initialMeets }: ChampionshipsViewPro
         </AnimatePresence>
 
         {/* ── Direct Coach Preparation Consultation ── */}
-        <div className="mt-14 rounded-3xl border border-gym-primary/30 bg-gradient-to-br from-[#1b0603] to-[#0c0201] p-8 sm:p-10 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="mt-14 rounded-3xl border border-gym-primary/30 bg-gradient-to-br from-[#1b0603] to-[#0c0201] p-6 sm:p-10 shadow-2xl flex flex-col lg:flex-row items-center justify-between gap-6">
           <div>
             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gym-primary mb-2">
               <Sparkles className="h-3.5 w-3.5" />
@@ -483,7 +483,7 @@ export default function ChampionshipsView({ initialMeets }: ChampionshipsViewPro
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center justify-center gap-3 lg:shrink-0">
             <Link
               href="/coaching/powerlifting"
               className="flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3.5 font-heading text-xs sm:text-sm font-bold uppercase tracking-wider text-white hover:bg-white/10 hover:border-gym-primary transition-all"

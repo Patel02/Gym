@@ -41,7 +41,7 @@ export default function Philosophy() {
       </motion.div>
 
       {/* ── Centered glass card ── */}
-      <div className="w-full px-6 md:px-12 lg:px-24 flex justify-center">
+      <div className="w-full px-4 sm:px-6 md:px-12 xl:px-24 flex justify-center">
         <div className="w-full max-w-7xl">
         <motion.div
           initial={{ opacity: 0, y: 40 }}
@@ -84,7 +84,7 @@ export default function Philosophy() {
             </div>
 
             {/* ── Right: Content panel ── */}
-            <div className="flex flex-col justify-center gap-7 p-8 md:p-10 lg:p-12 bg-black/25">
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-7 p-6 sm:p-8 md:p-10 lg:p-12 bg-black/25">
 
               <p className="text-base font-normal leading-relaxed text-gray-400 sm:text-lg">
                 Powerlifting is a science of precision, discipline, and absolute force. At Federation, we do not do casual fitness. We provide a calibrated environment engineered specifically for athletes who are serious about the platform.
@@ -118,24 +118,24 @@ export default function Philosophy() {
               </div>
 
               {/* ── Enhanced Join The Federation CTA ── */}
-              <div className="flex flex-col sm:flex-row sm:items-center gap-4 lg:gap-6 pt-2">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-4 lg:gap-6 pt-2">
                 <motion.div
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.97 }}
-                  className="relative group inline-block w-fit"
+                  className="relative group block w-full sm:inline-block sm:w-fit"
                 >
                   {/* Ambient animated gradient glow */}
                   <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-gym-primary via-[#ff6b35] to-gym-red opacity-60 blur-lg transition-all duration-500 group-hover:opacity-100 group-hover:blur-xl animate-pulse" />
 
                   <Link
                     href="/register"
-                    className="relative flex items-center gap-3.5 rounded-full bg-gradient-to-r from-gym-primary via-[#f05a20] to-gym-red pl-8 pr-5 py-4 text-white shadow-[0_10px_30px_rgba(230,80,27,0.45)] border-t border-white/30 border-b border-black/30 overflow-hidden transition-all duration-300 group-hover:shadow-[0_15px_45px_rgba(230,80,27,0.75)]"
+                    className="relative flex items-center justify-between sm:justify-start gap-3 sm:gap-3.5 rounded-full bg-gradient-to-r from-gym-primary via-[#f05a20] to-gym-red pl-6 pr-4 sm:pl-8 sm:pr-5 py-4 text-white shadow-[0_10px_30px_rgba(230,80,27,0.45)] border-t border-white/30 border-b border-black/30 overflow-hidden transition-all duration-300 group-hover:shadow-[0_15px_45px_rgba(230,80,27,0.75)]"
                   >
                     {/* Light sweep shimmer effect */}
                     <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full pointer-events-none" />
 
                     {/* Button text - clean font-bold, leading-none, ample space */}
-                    <span className="relative z-10 inline-block font-heading text-lg sm:text-xl font-bold uppercase tracking-[0.14em] text-white drop-shadow whitespace-nowrap leading-none">
+                    <span className="relative z-10 inline-block font-heading text-base sm:text-xl font-bold uppercase tracking-[0.08em] sm:tracking-[0.14em] text-white drop-shadow whitespace-nowrap leading-none">
                       Join The Federation
                     </span>
 
@@ -147,7 +147,7 @@ export default function Philosophy() {
                 </motion.div>
 
                 {/* Live intake status badge */}
-                <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-white/[0.03] border border-white/10 text-xs font-semibold uppercase tracking-wider text-gray-400 w-fit whitespace-nowrap">
+                <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-white/[0.03] border border-white/10 text-xs font-semibold uppercase tracking-wider text-gray-400 w-fit max-w-full sm:whitespace-nowrap">
                   <span className="relative flex h-2 w-2 shrink-0">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gym-primary opacity-75"></span>
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-gym-primary"></span>

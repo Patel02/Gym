@@ -66,6 +66,8 @@
 
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -75,6 +77,44 @@ body {
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Horizontal overflow guard.
+   On phones, any element wider than the screen makes the browser widen the
+   layout viewport, which stretches `position: fixed` bars (navbar, mobile
+   menu) past the visible screen and cuts off their right edge. `clip` on the
+   root stops that without turning <body> into a scroll container (which would
+   break `position: sticky`). Older browsers keep the body-only fallback above. */
+@supports (overflow: clip) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
+
+/* Hide scrollbars on horizontally scrollable pill / tab rows. */
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Pin the action column of wide admin tables on phones/tablets.
+   Backgrounds come from the <TableScroll bg headBg> wrapper. */
+@media (max-width: 1023.98px) {
+  .sticky-action {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background: var(--table-bg, #0a0a0a);
+    box-shadow: -10px 0 14px -10px rgba(0, 0, 0, 0.75);
+  }
+  thead .sticky-action {
+    background: var(--table-head-bg, var(--table-bg, #0a0a0a));
+  }
 }
 
 /* Glassmorphism Utilities */

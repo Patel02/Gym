@@ -454,7 +454,7 @@ export function VenueJumbotronStage({ initialData }: VenueJumbotronStageProps) {
 
               {/* Visual Barbell Sleeve */}
               <div className="py-2.5 flex items-center justify-center">
-                <div className="relative flex items-center h-28 bg-zinc-950/90 rounded-2xl p-3 border border-zinc-800/80 w-full justify-center overflow-x-auto">
+                <div className="relative flex items-center h-28 bg-zinc-950/90 rounded-2xl p-3 border border-zinc-800/80 w-full justify-center-safe overflow-x-auto">
                   {/* Steel Shaft */}
                   <div className="h-5 w-16 bg-gradient-to-b from-zinc-400 via-zinc-200 to-zinc-500 rounded-l-md border-y border-zinc-300 flex items-center justify-center text-[9px] font-black text-zinc-900 font-mono shadow-inner">
                     BAR 20

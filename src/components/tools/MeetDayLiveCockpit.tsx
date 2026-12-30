@@ -199,7 +199,7 @@ export function MeetDayLiveCockpit({ tactics, setTactics }: MeetDayLiveCockpitPr
           </div>
 
           {/* Discipline Switcher Tabs */}
-          <div className="flex items-center gap-2 bg-black/60 p-1.5 rounded-xl border border-white/10">
+          <div className="flex flex-wrap items-center gap-2 bg-black/60 p-1.5 rounded-xl border border-white/10">
             {(["SQUAT", "BENCH", "DEADLIFT"] as const).map((d) => (
               <button
                 key={d}

@@ -90,7 +90,7 @@ export function WeighInCutCalculator({
           </div>
 
           {/* Weigh-In Format Switcher */}
-          <div className="flex items-center gap-1.5 bg-black/60 p-1.5 rounded-xl border border-white/10">
+          <div className="flex flex-wrap items-center gap-1.5 bg-black/60 p-1.5 rounded-xl border border-white/10">
             <button
               onClick={() => setFormat("IPF_2_HOUR")}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${

@@ -273,7 +273,7 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
             </div>
 
             {/* Quick Action Navigation Buttons */}
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-3 xl:shrink-0">
               <button
                 type="button"
                 onClick={refreshData}
@@ -349,7 +349,7 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
             </h3>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-black/80 p-1 rounded-xl border border-white/10">
+          <div className="flex flex-wrap items-center gap-1.5 bg-black/80 p-1 rounded-xl border border-white/10">
             <button
               type="button"
               onClick={() => setPodiumViewMode("OVERALL")}
@@ -617,7 +617,7 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
         {/* ── FILTER & SORT CONTROLS BAR ── */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-4 rounded-2xl border border-white/10 bg-black/60 backdrop-blur-md mb-6 shadow-xl">
           {/* Formula Selector */}
-          <div className="flex items-center gap-1.5 bg-black/80 p-1 rounded-xl border border-white/10">
+          <div className="flex flex-wrap items-center gap-1.5 bg-black/80 p-1 rounded-xl border border-white/10">
             <span className="text-[10px] font-semibold uppercase text-zinc-500 px-2 shrink-0">
               Formula:
             </span>
@@ -643,7 +643,7 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
           </div>
 
           {/* Gender Filter */}
-          <div className="flex items-center gap-1.5 bg-black/80 p-1 rounded-xl border border-white/10">
+          <div className="flex flex-wrap items-center gap-1.5 bg-black/80 p-1 rounded-xl border border-white/10">
             <span className="text-[10px] font-semibold uppercase text-zinc-500 px-2 shrink-0">
               Division:
             </span>
@@ -671,7 +671,7 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
           </div>
 
           {/* Search Input */}
-          <div className="relative min-w-[200px]">
+          <div className="relative w-full lg:w-auto lg:min-w-[200px]">
             <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-zinc-500" />
             <input
               type="text"

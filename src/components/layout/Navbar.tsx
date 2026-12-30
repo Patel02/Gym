@@ -207,6 +207,32 @@ export default function Navbar() {
     return () => window.removeEventListener('popstate', closeMenus)
   }, [])
 
+  // While the mobile drawer is open: lock page scroll behind it, close on Escape,
+  // and close automatically if the viewport grows into the desktop layout.
+  useEffect(() => {
+    if (!isMobileMenuOpen) return
+
+    const root = document.documentElement
+    const previousOverflow = root.style.overflow
+    root.style.overflow = 'hidden'
+
+    const desktopQuery = window.matchMedia('(min-width: 1280px)')
+    const closeOnDesktop = () => {
+      if (desktopQuery.matches) setIsMobileMenuOpen(false)
+    }
+    const closeOnEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileMenuOpen(false)
+    }
+
+    desktopQuery.addEventListener('change', closeOnDesktop)
+    window.addEventListener('keydown', closeOnEscape)
+    return () => {
+      root.style.overflow = previousOverflow
+      desktopQuery.removeEventListener('change', closeOnDesktop)
+      window.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [isMobileMenuOpen])
+
   const handlePrefetch = (href: string) => {
     if (!href.startsWith('/#') && !href.startsWith('http')) {
       try {
@@ -249,10 +275,10 @@ export default function Navbar() {
   }
 
   return (
-    <header className="fixed top-0 z-50 w-full transition-all duration-300">
+    <header className="fixed inset-x-0 top-0 z-50 w-full max-w-[100vw] transition-all duration-300">
       
       {/* ── Top Coaching & Federation Prestige Strip ── */}
-      <div className="w-full bg-[#140402] border-b border-white/5 py-1.5 px-3 sm:px-4 lg:px-4 xl:px-6 2xl:px-8 text-[11px] font-semibold text-gray-400 hidden lg:block">
+      <div className="w-full bg-[#140402] border-b border-white/5 py-1.5 px-3 sm:px-4 lg:px-4 xl:px-6 2xl:px-8 text-[11px] font-semibold text-gray-400 hidden xl:block">
         <div className="mx-auto flex max-w-[1536px] items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1.5 text-gym-primary">
@@ -312,10 +338,10 @@ export default function Navbar() {
             : 'bg-gym-bg/60 backdrop-blur-md py-3.5'
         }`}
       >
-        <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between px-3 sm:px-4 xl:px-6 2xl:px-8">
+        <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between gap-3 px-4 sm:px-6 xl:px-6 2xl:px-8">
           
           {/* Official WPI Association of Gujarat Logo */}
-          <Link href="/" prefetch={true} className="group flex items-center gap-2 xl:gap-2.5 shrink-0">
+          <Link href="/" prefetch={true} className="group flex min-w-0 items-center gap-2 xl:gap-2.5 xl:shrink-0">
             <div className="relative h-10 w-10 sm:h-11 sm:w-11 xl:h-12 xl:w-12 rounded-full overflow-hidden border-2 border-amber-500/80 shadow-[0_0_20px_rgba(245,158,11,0.4)] bg-black shrink-0 transition-transform group-hover:scale-105">
               <Image
                 src="/images/wpi-logo-transparent.webp"
@@ -326,18 +352,18 @@ export default function Navbar() {
                 priority
               />
             </div>
-            <div className="flex flex-col">
+            <div className="flex min-w-0 flex-col">
               <span className="font-heading text-base sm:text-lg xl:text-xl font-bold uppercase tracking-wider text-white leading-none whitespace-nowrap">
                 WPI <span className="text-gym-primary">GUJARAT</span>
               </span>
-              <span className="hidden sm:block text-[8px] xl:text-[9px] font-bold uppercase tracking-[0.16em] xl:tracking-[0.22em] text-gray-400 whitespace-nowrap">
+              <span className="hidden sm:block xl:hidden 2xl:block text-[8px] xl:text-[9px] font-bold uppercase tracking-[0.16em] xl:tracking-[0.22em] text-gray-400 whitespace-nowrap">
                 Association of Gujarat • Powerlifting
               </span>
             </div>
           </Link>
 
           {/* Desktop Navigation Links with Rich Dropdowns */}
-          <nav className="hidden items-center gap-1 xl:gap-2 2xl:gap-3 lg:flex shrink-0" suppressHydrationWarning>
+          <nav className="hidden items-center gap-1 2xl:gap-3 xl:flex shrink-0" suppressHydrationWarning>
             {navItems.map((item) => (
               <div
                 key={item.name}
@@ -350,7 +376,7 @@ export default function Navbar() {
                   prefetch={true}
                   onMouseEnter={() => handlePrefetch(item.href)}
                   onClick={(e) => handleNavClick(e, item.href)}
-                  className="flex items-center gap-0.5 xl:gap-1 text-[11px] xl:text-xs 2xl:text-[13px] font-bold uppercase tracking-wider text-gray-300 transition-colors duration-200 hover:text-white group-hover/menu:text-gym-primary whitespace-nowrap px-1.5 xl:px-2 py-1"
+                  className="flex items-center gap-0.5 xl:gap-1 text-[11px] xl:text-xs 2xl:text-[13px] font-bold uppercase tracking-wider text-gray-300 transition-colors duration-200 hover:text-white group-hover/menu:text-gym-primary whitespace-nowrap px-1.5 2xl:px-2 py-1"
                 >
                   <span>{navLabelMap[item.name] ?? item.name}</span>
                   {item.dropdown && (
@@ -394,7 +420,7 @@ export default function Navbar() {
           </nav>
 
           {/* Right Actions & Utilities (Live Arena + Auth Buttons) */}
-          <div className="hidden lg:flex items-center gap-2 xl:gap-2.5 2xl:gap-3 shrink-0">
+          <div className="hidden xl:flex items-center gap-2 2xl:gap-3 shrink-0">
             {/* Live Match Day Arena Indicator Pill */}
             <Link
               href="/live"
@@ -466,7 +492,8 @@ export default function Navbar() {
             type="button"
             aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={isMobileMenuOpen}
-            className="text-white transition-colors hover:text-gym-primary lg:hidden"
+            aria-controls="mobile-navigation"
+            className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white transition-colors hover:bg-white/5 hover:text-gym-primary active:bg-white/10 xl:hidden"
             onClick={() => setIsMobileMenuOpen((open) => !open)}
           >
             {isMobileMenuOpen ? <X size={26} /> : <Menu size={26} />}
@@ -481,7 +508,8 @@ export default function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="w-full overflow-y-auto max-h-[85vh] border-b-2 border-gym-primary bg-[#140402]/98 backdrop-blur-2xl px-6 py-6 lg:hidden shadow-2xl flex flex-col gap-4"
+            id="mobile-navigation"
+            className="w-full overflow-y-auto overflow-x-hidden overscroll-contain max-h-[calc(100dvh-4.75rem)] border-b-2 border-gym-primary bg-[#140402]/98 backdrop-blur-2xl px-4 sm:px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] xl:hidden shadow-2xl flex flex-col gap-4"
           >
             {/* Language Switcher Mobile */}
             <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
@@ -510,30 +538,30 @@ export default function Navbar() {
             <Link
               href="/live"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center justify-between rounded-xl border border-red-500/40 bg-gradient-to-r from-red-600/20 via-black to-red-950/40 p-3 text-white shadow-lg"
+              className="flex items-center justify-between gap-3 rounded-xl border border-red-500/40 bg-gradient-to-r from-red-600/20 via-black to-red-950/40 p-3 text-white shadow-lg"
             >
-              <div className="flex items-center gap-2.5">
-                <span className="relative flex h-2.5 w-2.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
                   <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
                 </span>
-                <span className="font-heading text-sm font-bold uppercase tracking-wider text-red-400">
+                <span className="truncate font-heading text-sm font-bold uppercase tracking-wider text-red-400">
                   Live Match Day Arena
                 </span>
               </div>
-              <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-red-500 text-white animate-pulse">
+              <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-red-500 text-white animate-pulse">
                 STREAM LIVE
               </span>
             </Link>
             <div className="flex flex-col divide-y divide-white/10">
               {navItems.map((item) => (
-                <div key={item.name} className="py-2.5">
-                  <div className="flex items-center justify-between">
+                <div key={item.name} className="py-1.5">
+                  <div className="flex items-center justify-between gap-2">
                     <Link
                       href={item.href}
                       prefetch={true}
                       onClick={(e) => handleNavClick(e, item.href)}
-                      className="font-heading text-lg font-bold uppercase tracking-wider text-white hover:text-gym-primary transition-colors"
+                      className="min-w-0 flex-1 py-2 font-heading text-lg font-bold uppercase tracking-wider text-white hover:text-gym-primary transition-colors"
                     >
                       {navLabelMap[item.name] ?? item.name}
                     </Link>
@@ -541,10 +569,11 @@ export default function Navbar() {
                       <button
                         type="button"
                         aria-label={`Toggle ${item.name} menu`}
+                        aria-expanded={activeMobileDropdown === item.name}
                         onClick={() =>
                           setActiveMobileDropdown(activeMobileDropdown === item.name ? null : item.name)
                         }
-                        className="p-2 text-gray-400 hover:text-gym-primary"
+                        className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-400 hover:bg-white/5 hover:text-gym-primary"
                       >
                         <ChevronDown
                           className={`h-5 w-5 transition-transform duration-200 ${
@@ -556,14 +585,14 @@ export default function Navbar() {
                   </div>
 
                   {item.dropdown && activeMobileDropdown === item.name && (
-                    <div className="mt-2 flex flex-col gap-2 pl-4 border-l-2 border-gym-primary/40">
+                    <div className="mt-1 mb-2 flex flex-col gap-1 pl-4 border-l-2 border-gym-primary/40">
                       {item.dropdown.map((sub) => (
                         <Link
                           key={sub.name}
                           href={sub.href}
                           prefetch={true}
                           onClick={(e) => handleNavClick(e, sub.href)}
-                          className="text-sm text-gray-300 hover:text-gym-primary py-1.5 transition-colors"
+                          className="break-words text-sm leading-snug text-gray-300 hover:text-gym-primary py-2 transition-colors"
                         >
                           {sub.name}
                         </Link>
@@ -576,11 +605,11 @@ export default function Navbar() {
 
             {/* Mobile Auth Actions */}
             {session?.user ? (
-              <div className="flex flex-col items-center gap-3 w-full mt-4">
+              <div className="flex w-full min-w-0 flex-col items-stretch gap-2 mt-2">
                 <Link
                   href={session.user.role === "SUPER_ADMIN" ? "/super-admin" : session.user.role === "ADMIN" ? "/admin" : session.user.role === "REFEREE" ? "/referee/dashboard" : "/dashboard"}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="w-full text-center rounded-full bg-gradient-to-r from-gym-primary to-gym-red px-6 py-3 font-heading text-base font-bold uppercase tracking-widest text-white shadow-lg"
+                  className="block w-full max-w-full text-center rounded-full bg-gradient-to-r from-gym-primary to-gym-red px-5 py-3.5 font-heading text-sm sm:text-base font-bold uppercase tracking-wider sm:tracking-widest text-white shadow-lg"
                 >
                   {t.nav.dashboard}
                 </Link>
@@ -589,35 +618,35 @@ export default function Navbar() {
                 </div>
               </div>
             ) : mounted && hasJoined ? (
-              <div className="flex flex-col items-center gap-3 w-full mt-4">
+              <div className="flex w-full min-w-0 flex-col items-stretch gap-2 mt-2">
                 <Link
                   href="/login"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="w-full text-center rounded-full bg-gradient-to-r from-gym-primary to-gym-red px-6 py-3 font-heading text-base font-bold uppercase tracking-widest text-white shadow-lg"
+                  className="block w-full max-w-full text-center rounded-full bg-gradient-to-r from-gym-primary to-gym-red px-5 py-3.5 font-heading text-sm sm:text-base font-bold uppercase tracking-wider sm:tracking-widest text-white shadow-lg"
                 >
                   {t.nav.login}
                 </Link>
                 <Link
                   href="/register"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="w-full text-center font-heading text-sm font-bold uppercase tracking-widest text-gray-400 hover:text-white transition-colors py-2"
+                  className="block w-full text-center font-heading text-xs sm:text-sm font-bold uppercase tracking-wider sm:tracking-widest text-gray-400 hover:text-white transition-colors py-2.5"
                 >
                   Register New Account
                 </Link>
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-3 w-full mt-4">
+              <div className="flex w-full min-w-0 flex-col items-stretch gap-2 mt-2">
                 <Link
                   href="/register"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="w-full text-center rounded-full bg-gradient-to-r from-gym-primary to-gym-red px-6 py-3 font-heading text-base font-bold uppercase tracking-widest text-white shadow-lg"
+                  className="block w-full max-w-full text-center rounded-full bg-gradient-to-r from-gym-primary to-gym-red px-5 py-3.5 font-heading text-sm sm:text-base font-bold uppercase tracking-wider sm:tracking-widest text-white shadow-lg"
                 >
                   {t.nav.joinFederation}
                 </Link>
                 <Link
                   href="/login"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="w-full text-center font-heading text-sm font-bold uppercase tracking-widest text-gray-400 hover:text-white transition-colors py-2"
+                  className="block w-full text-center font-heading text-xs sm:text-sm font-bold uppercase tracking-wider sm:tracking-widest text-gray-400 hover:text-white transition-colors py-2.5"
                 >
                   Already a Member? Login
                 </Link>

@@ -54,8 +54,8 @@ export default async function PublicRecordsPage() {
           </p>
         </div>
 
-        <div className="glass-panel rounded-2xl overflow-hidden animate-fadeIn" style={{ animationDelay: '0.2s', animationFillMode: 'both' }}>
-          <table className="w-full text-left text-sm text-gray-300">
+        <div className="glass-panel rounded-2xl overflow-x-auto animate-fadeIn" style={{ animationDelay: '0.2s', animationFillMode: 'both' }}>
+          <table className="w-full min-w-[640px] text-left text-sm text-gray-300">
             <thead className="bg-black/40 text-xs uppercase font-bold text-gym-grey border-b border-white/10">
               <tr>
                 <th className="px-6 py-4">Lift / Category</th>

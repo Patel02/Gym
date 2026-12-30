@@ -45,7 +45,7 @@ export function BarbellSleeveVisualizer({
         </div>
 
         {/* ── SVG BARBELL SLEEVE RENDERER ── */}
-        <div className="my-6 flex items-center justify-center overflow-x-auto py-2">
+        <div className="my-6 flex items-center justify-center-safe overflow-x-auto py-2">
           <div className="relative flex items-center min-w-[340px] max-w-full h-44 sm:h-52 select-none">
             
             {/* Left Shaft (Steel Bar) */}

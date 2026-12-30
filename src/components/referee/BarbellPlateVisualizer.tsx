@@ -75,7 +75,7 @@ export function BarbellPlateVisualizer({
       </div>
 
       {/* Visual Barbell Graphic */}
-      <div className="rounded-2xl border border-white/10 bg-black/80 p-4 mb-4 flex flex-col items-center justify-center overflow-x-auto min-h-[120px]">
+      <div className="rounded-2xl border border-white/10 bg-black/80 p-4 mb-4 flex flex-col items-center justify-center overflow-x-auto min-h-[120px] [&>*]:max-w-full">
         <div className="flex items-center justify-center min-w-[360px] py-3">
           {/* Inner Shaft */}
           <div className="h-3 w-16 bg-gradient-to-b from-zinc-400 via-zinc-200 to-zinc-500 rounded-l shadow-inner shrink-0" />

@@ -598,7 +598,7 @@ export function RefereeDashboardMaster({
               </div>
 
               {/* Discipline Selector */}
-              <div className="flex items-center gap-1.5 bg-black/60 p-1 rounded-xl border border-white/10">
+              <div className="flex flex-wrap items-center gap-1.5 bg-black/60 p-1 rounded-xl border border-white/10">
                 {(["squat", "bench", "deadlift"] as const).map((d) => (
                   <button
                     key={d}
@@ -616,7 +616,7 @@ export function RefereeDashboardMaster({
               </div>
 
               {/* Attempt Selector */}
-              <div className="flex items-center gap-1.5 bg-black/60 p-1 rounded-xl border border-white/10">
+              <div className="flex flex-wrap items-center gap-1.5 bg-black/60 p-1 rounded-xl border border-white/10">
                 {([1, 2, 3] as const).map((att) => (
                   <button
                     key={att}

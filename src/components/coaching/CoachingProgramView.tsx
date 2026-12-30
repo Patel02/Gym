@@ -314,7 +314,7 @@ export default function CoachingProgramView({ program }: { program: ProgramDetai
           whileInView={{ opacity: 1, scale: 1 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
-          className="rounded-3xl border border-gym-primary/40 bg-gradient-to-r from-[#210603] via-[#140302] to-[#210603] p-8 sm:p-12 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-8"
+          className="rounded-3xl border border-gym-primary/40 bg-gradient-to-r from-[#210603] via-[#140302] to-[#210603] p-6 sm:p-10 lg:p-12 shadow-2xl flex flex-col lg:flex-row items-center justify-between gap-8"
         >
           <div className="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
             <div className="relative h-24 w-24 rounded-full overflow-hidden border-2 border-gym-primary shadow-[0_0_25px_rgba(230,80,27,0.5)] shrink-0 bg-black">
@@ -351,7 +351,7 @@ export default function CoachingProgramView({ program }: { program: ProgramDetai
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center justify-center gap-3 lg:shrink-0">
             <Link
               href="/coaching"
               className="flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-4 font-heading text-xs sm:text-sm font-bold uppercase tracking-wider text-white hover:bg-white/10 hover:border-gym-primary transition-all"

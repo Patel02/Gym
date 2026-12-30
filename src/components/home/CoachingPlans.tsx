@@ -258,11 +258,11 @@ export default function CoachingPlans() {
         </div>
 
         {/* Section View Tabs */}
-        <div className="mt-8 flex items-center gap-2 rounded-full border border-white/15 bg-[#140402] p-1.5 shadow-xl">
+        <div className="mt-8 flex max-w-full flex-wrap items-center justify-center gap-1.5 sm:gap-2 rounded-2xl sm:rounded-full border border-white/15 bg-[#140402] p-1.5 shadow-xl">
           <button
             type="button"
             onClick={() => setActiveTab("plans")}
-            className={`rounded-full px-5 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+            className={`rounded-full px-3.5 sm:px-5 py-2 text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
               activeTab === "plans"
                 ? "bg-gym-primary text-white shadow-[0_0_15px_rgba(230,80,27,0.4)]"
                 : "text-gray-400 hover:text-white"
@@ -273,7 +273,7 @@ export default function CoachingPlans() {
           <button
             type="button"
             onClick={() => setActiveTab("specialized")}
-            className={`rounded-full px-5 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+            className={`rounded-full px-3.5 sm:px-5 py-2 text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
               activeTab === "specialized"
                 ? "bg-gym-primary text-white shadow-[0_0_15px_rgba(230,80,27,0.4)]"
                 : "text-gray-400 hover:text-white"
@@ -284,7 +284,7 @@ export default function CoachingPlans() {
           <button
             type="button"
             onClick={() => setActiveTab("clinical")}
-            className={`rounded-full px-5 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+            className={`rounded-full px-3.5 sm:px-5 py-2 text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
               activeTab === "clinical"
                 ? "bg-gym-primary text-white shadow-[0_0_15px_rgba(230,80,27,0.4)]"
                 : "text-gray-400 hover:text-white"
@@ -550,7 +550,7 @@ export default function CoachingPlans() {
         </div>
 
         {/* ── DIRECT CONTACT & ENQUIRY CTA BAR ── */}
-        <div className="rounded-3xl border border-gym-primary/40 bg-gradient-to-r from-[#2a0905] via-[#1c0603] to-[#2a0905] p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl">
+        <div className="rounded-3xl border border-gym-primary/40 bg-gradient-to-r from-[#2a0905] via-[#1c0603] to-[#2a0905] p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-6 shadow-2xl">
           <div className="flex items-center gap-4">
             <div className="relative h-14 w-14 rounded-full overflow-hidden border-2 border-gym-primary shrink-0 shadow-[0_0_15px_rgba(230,80,27,0.5)]">
               <Image
@@ -579,7 +579,7 @@ export default function CoachingPlans() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center justify-center gap-3 lg:shrink-0">
             <a
               href={`https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent("Hi Akash & Tanvi, I am interested in starting my online coaching with A&T Fitness & Nutrition.")}`}
               target="_blank"

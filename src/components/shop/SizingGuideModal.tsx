@@ -98,7 +98,8 @@ export function SizingGuideModal({ isOpen, onClose }: SizingGuideModalProps) {
               </span>
             </div>
 
-            <table className="w-full text-left border-collapse border border-zinc-800 text-xs">
+<div className="overflow-x-auto rounded-lg">
+            <table className="w-full min-w-[420px] text-left border-collapse border border-zinc-800 text-xs">
               <thead>
                 <tr className="bg-zinc-900 border-b border-zinc-800 text-zinc-400 uppercase font-black">
                   <th className="p-2.5 border-r border-zinc-800">Size</th>
@@ -134,6 +135,7 @@ export function SizingGuideModal({ isOpen, onClose }: SizingGuideModalProps) {
                 </tr>
               </tbody>
             </table>
+            </div>
           </div>
         )}
 
@@ -146,7 +148,8 @@ export function SizingGuideModal({ isOpen, onClose }: SizingGuideModalProps) {
               </span>
             </div>
 
-            <table className="w-full text-left border-collapse border border-zinc-800 text-xs">
+<div className="overflow-x-auto rounded-lg">
+            <table className="w-full min-w-[420px] text-left border-collapse border border-zinc-800 text-xs">
               <thead>
                 <tr className="bg-zinc-900 border-b border-zinc-800 text-zinc-400 uppercase font-black">
                   <th className="p-2.5 border-r border-zinc-800">Sleeve Size</th>
@@ -187,6 +190,7 @@ export function SizingGuideModal({ isOpen, onClose }: SizingGuideModalProps) {
                 </tr>
               </tbody>
             </table>
+            </div>
           </div>
         )}
 
@@ -199,7 +203,8 @@ export function SizingGuideModal({ isOpen, onClose }: SizingGuideModalProps) {
               </span>
             </div>
 
-            <table className="w-full text-left border-collapse border border-zinc-800 text-xs">
+<div className="overflow-x-auto rounded-lg">
+            <table className="w-full min-w-[420px] text-left border-collapse border border-zinc-800 text-xs">
               <thead>
                 <tr className="bg-zinc-900 border-b border-zinc-800 text-zinc-400 uppercase font-black">
                   <th className="p-2.5 border-r border-zinc-800">Singlet Size</th>
@@ -245,6 +250,7 @@ export function SizingGuideModal({ isOpen, onClose }: SizingGuideModalProps) {
                 </tr>
               </tbody>
             </table>
+            </div>
           </div>
         )}
 

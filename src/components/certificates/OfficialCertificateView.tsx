@@ -53,7 +53,7 @@ export function OfficialCertificateView({
       )}
 
       {/* Diploma Certificate Container */}
-      <div className="w-full overflow-x-auto pb-4 flex justify-center">
+      <div className="w-full overflow-x-auto pb-4 flex justify-center-safe">
         <div
           id="official-diploma-print-area"
           className="w-[1122px] min-w-[1122px] h-[794px] bg-[#080808] text-white p-12 relative flex flex-col justify-between border-[12px] border-[#C9A227] shadow-[0_0_50px_rgba(201,162,39,0.2)] overflow-hidden font-serif select-none print:shadow-none print:border-[10px]"

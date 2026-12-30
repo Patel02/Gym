@@ -228,7 +228,7 @@ export default function TechnicalRulesPage() {
         </div>
 
         {/* ── Lift Discipline Selector ── */}
-        <div className="flex items-center justify-center gap-3 mb-10 overflow-x-auto pb-2">
+        <div className="flex items-center justify-center-safe gap-2 sm:gap-3 mb-10 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
           {[
             { id: "squat", label: "1. Squat Standards", icon: Dumbbell },
             { id: "bench", label: "2. Bench Press Standards", icon: Scale },

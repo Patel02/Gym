@@ -210,7 +210,7 @@ export function RefereeRulebookQuickMatrix() {
         </div>
 
         {/* View Switcher: Searchable Table vs Visual Diagrams */}
-        <div className="flex items-center gap-1.5 bg-black/60 p-1 rounded-xl border border-white/10">
+        <div className="flex flex-wrap items-center gap-1.5 bg-black/60 p-1 rounded-xl border border-white/10">
           <button
             type="button"
             onClick={() => setActiveView("matrix")}
@@ -256,7 +256,7 @@ export function RefereeRulebookQuickMatrix() {
             </div>
 
             {/* Discipline Filter */}
-            <div className="flex items-center gap-1 bg-black/60 p-1 rounded-xl border border-white/10 shrink-0">
+            <div className="flex flex-wrap items-center gap-1 bg-black/60 p-1 rounded-xl border border-white/10 shrink-0">
               {(["ALL", "SQUAT", "BENCH", "DEADLIFT"] as const).map((d) => (
                 <button
                   key={d}
@@ -274,7 +274,7 @@ export function RefereeRulebookQuickMatrix() {
             </div>
 
             {/* Card Filter */}
-            <div className="flex items-center gap-1 bg-black/60 p-1 rounded-xl border border-white/10 shrink-0">
+            <div className="flex flex-wrap items-center gap-1 bg-black/60 p-1 rounded-xl border border-white/10 shrink-0">
               {[
                 { id: "ALL", label: "All Cards" },
                 { id: "RED", label: "🟥 Red" },
