@@ -35,7 +35,12 @@ export default function Footer() {
   // the marketing columns only add scroll noise inside admin tools.
   if (isWorkspaceRoute) {
     return (
-      <footer className="relative w-full border-t border-white/5 bg-gym-black">
+      <footer
+        className={`relative w-full border-t border-white/5 bg-gym-black ${
+          // Clears the fixed RefereeMobileBottomNav on phones
+          pathname?.startsWith('/referee/dashboard') ? 'pb-16 md:pb-0' : ''
+        }`}
+      >
         <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-[11px] font-bold uppercase tracking-wider text-gray-500 sm:px-6 md:flex-row md:px-12 lg:px-16">
           <p className="text-center md:text-left">
             &copy; {new Date().getFullYear()} {ORG.name}. All Rights Reserved.

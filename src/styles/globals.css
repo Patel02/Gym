@@ -106,6 +106,8 @@ body {
    below lg so users can tell there is more to scroll. */
 @media (max-width: 1023.98px) {
   .scroll-fade-x {
+    /* Room for the fade, so the last tab is fully visible at the end. */
+    padding-inline-end: 2.5rem;
     -ms-overflow-style: none;
     scrollbar-width: none;
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
@@ -128,6 +130,14 @@ body {
   }
   thead .sticky-action {
     background: var(--table-head-bg, var(--table-bg, #0a0a0a));
+  }
+}
+
+/* Action cells with many buttons would cover the whole table on a phone. */
+@media (max-width: 767.98px) {
+  .sticky-action.sticky-action-wide {
+    position: static;
+    box-shadow: none;
   }
 }
 

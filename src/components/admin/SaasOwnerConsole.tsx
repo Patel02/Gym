@@ -497,7 +497,7 @@ export default function SaasOwnerConsole({ initialData }: SaasOwnerConsoleProps)
                 <th className="py-3.5 px-4">Monthly Events Quota</th>
                 <th className="py-3.5 px-4">Validity / Expiry</th>
                 <th className="py-3.5 px-4">Status</th>
-                <th className="sticky-action py-3.5 px-4 text-right">Super Admin Actions</th>
+                <th className="sticky-action sticky-action-wide py-3.5 px-4 text-right">Super Admin Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5 font-medium">
@@ -565,7 +565,7 @@ export default function SaasOwnerConsole({ initialData }: SaasOwnerConsoleProps)
                       </span>
                     </td>
 
-                    <td className="sticky-action py-4 px-4 text-right">
+                    <td className="sticky-action sticky-action-wide py-4 px-4 text-right">
                       <div className="flex items-center justify-end gap-2">
                         {/* Add Extra Credits Button */}
                         <button

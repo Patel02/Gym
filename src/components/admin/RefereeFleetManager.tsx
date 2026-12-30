@@ -521,7 +521,7 @@ export default function RefereeFleetManager({
                   <th className="py-3.5 px-4 font-bold">State Affiliation</th>
                   <th className="py-3.5 px-4 font-bold">Meets Judged</th>
                   <th className="py-3.5 px-4 font-bold">Current Assignment</th>
-                  <th className="sticky-action py-3.5 px-4 font-bold text-right">Actions</th>
+                  <th className="sticky-action sticky-action-wide py-3.5 px-4 font-bold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -649,7 +649,7 @@ export default function RefereeFleetManager({
                       </td>
 
                       {/* Actions */}
-                      <td className="sticky-action py-3.5 px-4 text-right">
+                      <td className="sticky-action sticky-action-wide py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end gap-2">
                           {/* Edit Official Button */}
                           <button

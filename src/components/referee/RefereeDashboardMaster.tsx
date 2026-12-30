@@ -21,6 +21,7 @@ import { KeyboardShortcutsModal } from "./KeyboardShortcutsModal";
 import { RefereeVisualSignalConsole } from "./RefereeVisualSignalConsole";
 import { RefereeConductDesk } from "./RefereeConductDesk";
 import { FlightManagerPanel } from "./FlightManagerPanel";
+import { MobileSection } from "./MobileSection";
 import {
   useOfflineRefereeSync,
   OfflineSyncStatusBar,
@@ -120,6 +121,26 @@ export function RefereeDashboardMaster({
   }));
   const workspaceRef = useRef<HTMLDivElement>(null);
   const commandRef = useRef<HTMLDivElement>(null);
+  const tabStripRef = useRef<HTMLDivElement>(null);
+
+  // Phone-only accordion state; everything is always visible from md up.
+  const [openSections, setOpenSections] = useState({
+    overview: false,
+    session: false,
+    plates: false,
+    signals: false,
+  });
+  const toggleSection = (key: keyof typeof openSections) =>
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  // Keep the active tab visible in the horizontally scrolling phone strip.
+  useEffect(() => {
+    const strip = tabStripRef.current;
+    const active = strip?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!strip || !active) return;
+    const offset = active.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+    strip.scrollTo({ left: strip.scrollLeft + offset - 16, behavior: "smooth" });
+  }, [activeTab]);
 
   useEffect(() => {
     if (!activeQuickModal) return;
@@ -141,6 +162,7 @@ export function RefereeDashboardMaster({
 
   const handleMobileTabChange = (mTab: RefereeMobileNavTab) => {
     if (mTab === "overview") {
+      setOpenSections((prev) => ({ ...prev, overview: true }));
       requestAnimationFrame(() => {
         commandRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
@@ -381,6 +403,7 @@ export function RefereeDashboardMaster({
     });
   };
 
+  const pendingActions = ["act-1", "act-2", "act-3"].filter((id) => !resolvedActions[id]).length;
   const passRate = stats.totalJudged > 0 ? Math.round((stats.goodLifts / stats.totalJudged) * 100) : 0;
 
   return (
@@ -396,6 +419,12 @@ export function RefereeDashboardMaster({
 
       {/* ── PHASE 1: CORE SAAS ACTION REQUIRED & NEXT MATCH CARD (10-SECOND RULE) ── */}
       <div ref={commandRef} className="scroll-mt-28">
+        <MobileSection
+          title="Match Overview"
+          summary={`${pendingActions} action${pendingActions === 1 ? "" : "s"} pending`}
+          open={openSections.overview}
+          onToggle={() => toggleSection("overview")}
+        >
         <NextMatchCommandCard
           assignment={initialWorkspace?.nextAssignment || null}
           onOpenChecklist={() => setActiveQuickModal("checklist")}
@@ -408,8 +437,16 @@ export function RefereeDashboardMaster({
             setResolvedActions((prev) => ({ ...prev, [id]: !prev[id] }))
           }
         />
+        </MobileSection>
       </div>
 
+      <MobileSection
+        title="Session Stats & Credentials"
+        summary={`${stats.totalJudged} judged today`}
+        open={openSections.session}
+        onToggle={() => toggleSection("session")}
+      >
+      <div className="space-y-6">
       {/* ── TOP HERO COMMAND BANNER ── */}
       <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-r from-[#180803] via-[#0e0301] to-[#120402] p-6 sm:p-8 shadow-2xl backdrop-blur-xl">
         <div className="absolute -right-16 -top-16 h-60 w-60 rounded-full bg-gym-primary/15 blur-3xl pointer-events-none" />
@@ -521,11 +558,17 @@ export function RefereeDashboardMaster({
         credentialCode={initialWorkspace?.profile?.licenseNumber}
         category={initialWorkspace?.profile?.category}
       />
+      </div>
+      </MobileSection>
 
       {/* ── MODULAR FUNCTION TABS BAR ── */}
       <div
         ref={workspaceRef}
-        className="scroll-mt-28 flex flex-wrap items-center gap-2 p-1.5 rounded-2xl border border-white/10 bg-black/60 backdrop-blur-md"
+        className="scroll-mt-28 p-1.5 rounded-2xl border border-white/10 bg-black/60 backdrop-blur-md"
+      >
+      <div
+        ref={tabStripRef}
+        className="scroll-fade-x flex items-center gap-2 overflow-x-auto md:flex-wrap"
       >
         {[
           { id: "platform", label: "Platform Console", icon: Play, count: undefined },
@@ -546,7 +589,8 @@ export function RefereeDashboardMaster({
               key={id}
               type="button"
               onClick={() => setActiveTab(id as DashboardTab)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-heading text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+              aria-current={isActive ? "true" : undefined}
+              className={`flex shrink-0 items-center whitespace-nowrap gap-2 px-4 py-2.5 rounded-xl font-heading text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
                 isActive
                   ? "bg-gradient-to-r from-gym-primary to-gym-red text-white shadow-lg shadow-gym-primary/30 scale-[1.02]"
                   : "text-zinc-400 hover:text-white hover:bg-white/5"
@@ -563,6 +607,7 @@ export function RefereeDashboardMaster({
           );
         })}
       </div>
+      </div>
 
       {/* ── TAB 1: LIVE PLATFORM MATCH DAY CONSOLE ── */}
       {activeTab === "platform" && (
@@ -578,16 +623,16 @@ export function RefereeDashboardMaster({
 
           {/* Platform Setup Controls: Discipline, Attempt, and Declared Weight */}
           <div className="rounded-2xl border border-white/10 bg-zinc-950 p-5 shadow-xl">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-4">
               {/* Lifter Selection */}
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 md:w-full xl:w-auto">
                 <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 shrink-0">
                   Current Lifter:
                 </span>
                 <select
                   value={activeResultIndex}
                   onChange={(e) => setActiveResultIndex(parseInt(e.target.value, 10))}
-                  className="bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-gym-primary cursor-pointer"
+                  className="min-w-0 max-w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-gym-primary cursor-pointer"
                 >
                   {results.map((r, i) => (
                     <option key={r.id} value={i}>
@@ -660,19 +705,33 @@ export function RefereeDashboardMaster({
               onTimerEvent={handleTimerEvent}
             />
 
-            <BarbellPlateVisualizer
-              declaredWeight={declaredWeight}
-              onWeightChange={(newWeight) => setDeclaredWeight(newWeight)}
-            />
+            <MobileSection
+              title="Plate Loader"
+              summary={`${declaredWeight} kg on the bar`}
+              open={openSections.plates}
+              onToggle={() => toggleSection("plates")}
+            >
+              <BarbellPlateVisualizer
+                declaredWeight={declaredWeight}
+                onWeightChange={(newWeight) => setDeclaredWeight(newWeight)}
+              />
+            </MobileSection>
           </div>
 
           {/* Chief Referee Official Verbal & Visual Hand Signals Console */}
-          <RefereeVisualSignalConsole
-            discipline={discipline}
-            lifterName={athleteName}
-            declaredWeight={declaredWeight}
-            onResetClock={() => setClockResetSignal((prev) => prev + 1)}
-          />
+          <MobileSection
+            title="Chief Referee Signals"
+            summary="Voice commands & hand signals"
+            open={openSections.signals}
+            onToggle={() => toggleSection("signals")}
+          >
+            <RefereeVisualSignalConsole
+              discipline={discipline}
+              lifterName={athleteName}
+              declaredWeight={declaredWeight}
+              onResetClock={() => setClockResetSignal((prev) => prev + 1)}
+            />
+          </MobileSection>
 
           {/* ── 3-REFEREE JURY SWITCHBOARD ── */}
           <RefereeJurySwitchboard
