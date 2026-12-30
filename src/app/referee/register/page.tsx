@@ -9,6 +9,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useHydrated } from "@/lib/use-hydrated";
 import {
   Shield,
   Loader2,
@@ -26,6 +27,7 @@ import {
 export default function RefereeRegisterPage() {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
+  const hydrated = useHydrated();
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
@@ -195,7 +197,7 @@ export default function RefereeRegisterPage() {
 
             {/* Step 1: Details Form */}
             {step === 1 ? (
-              <form onSubmit={handleSendOtp} className="flex flex-col gap-5">
+              <form method="post" onSubmit={handleSendOtp} className="flex flex-col gap-5">
                 {/* Full Name */}
                 <div>
                   <label className="block text-[10px] font-semibold uppercase tracking-[0.25em] text-gray-500 mb-2">
@@ -286,7 +288,7 @@ export default function RefereeRegisterPage() {
 
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={!hydrated || loading}
                   className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gym-primary via-red-500 to-gym-primary bg-[length:200%] px-4 py-3.5 text-xs font-bold uppercase tracking-widest text-white shadow-[0_0_24px_rgba(230,80,27,0.4)] hover:shadow-[0_0_36px_rgba(230,80,27,0.6)] hover:bg-right disabled:opacity-50 transition-all duration-300 cursor-pointer"
                 >
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <><span>Send Verification OTP</span><Mail className="h-4 w-4" /></>}
@@ -294,7 +296,7 @@ export default function RefereeRegisterPage() {
               </form>
             ) : (
               /* Step 2: OTP Verification */
-              <form onSubmit={handleCompleteRegistration} className="flex flex-col gap-5">
+              <form method="post" onSubmit={handleCompleteRegistration} className="flex flex-col gap-5">
                 <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 text-center">
                   <span className="text-[10px] text-gray-500 block mb-1 uppercase font-bold tracking-widest">
                     Code dispatched to

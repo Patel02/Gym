@@ -16,10 +16,12 @@ import {
   Shield,
 } from "lucide-react";
 import { PageNavigation } from "@/components/ui/PageNavigation";
+import { useHydrated } from "@/lib/use-hydrated";
 
 function RefereeLoginForm() {
   const searchParams = useSearchParams();
   const isRegistered = searchParams.get("registered") === "true";
+  const hydrated = useHydrated();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -106,7 +108,7 @@ function RefereeLoginForm() {
             )}
 
             {/* Form */}
-            <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+            <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
               <div>
                 <label className="block text-[10px] font-semibold uppercase tracking-[0.25em] text-gray-500 mb-2">
                   Official Email
@@ -150,7 +152,7 @@ function RefereeLoginForm() {
               {/* Submit */}
               <button
                 type="submit"
-                disabled={loading}
+                disabled={!hydrated || loading}
                 className="relative mt-1 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gym-primary via-red-500 to-gym-primary bg-[length:200%] px-4 py-3.5 text-xs font-bold uppercase tracking-widest text-white shadow-[0_0_24px_rgba(230,80,27,0.4)] hover:shadow-[0_0_36px_rgba(230,80,27,0.6)] hover:bg-right disabled:opacity-50 transition-all duration-300 cursor-pointer"
               >
                 {loading ? (

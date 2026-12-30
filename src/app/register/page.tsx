@@ -6,10 +6,12 @@ import { Shield, Loader2, Mail, CheckCircle, RefreshCw, Clock, Eye, EyeOff } fro
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageNavigation } from "@/components/ui/PageNavigation";
+import { useHydrated } from "@/lib/use-hydrated";
 
 export default function RegisterPage() {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1); // Step 1: Details form, Step 2: OTP verification
+  const hydrated = useHydrated();
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
@@ -159,7 +161,7 @@ export default function RegisterPage() {
 
         {/* STEP 1: Details Form */}
         {step === 1 ? (
-          <form onSubmit={handleSendOtp} className="flex flex-col gap-5">
+          <form method="post" onSubmit={handleSendOtp} className="flex flex-col gap-5">
             <div>
               <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
                 Full Name
@@ -218,7 +220,7 @@ export default function RegisterPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={!hydrated || loading}
               className="w-full mt-2 bg-gym-primary hover:bg-orange-600 text-black font-bold uppercase tracking-widest py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 text-xs shadow-lg shadow-gym-primary/10 cursor-pointer"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Send Verification OTP <Mail className="w-4 h-4" /></>}
@@ -226,7 +228,7 @@ export default function RegisterPage() {
           </form>
         ) : (
           /* STEP 2: OTP Verification Form */
-          <form onSubmit={handleCompleteRegistration} className="flex flex-col gap-5">
+          <form method="post" onSubmit={handleCompleteRegistration} className="flex flex-col gap-5">
             <div className="bg-[#151515] border border-white/10 p-4 rounded-xl text-center mb-1">
               <span className="text-[10px] text-gray-400 block mb-1 uppercase font-bold tracking-widest">Verification code dispatched to</span>
               <span className="text-white font-mono font-bold text-sm">{email}</span>

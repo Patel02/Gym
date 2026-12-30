@@ -6,10 +6,12 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { PageNavigation } from "@/components/ui/PageNavigation";
+import { useHydrated } from "@/lib/use-hydrated";
 
 function LoginForm() {
   const searchParams = useSearchParams();
   const isRegistered = searchParams.get("registered") === "true";
+  const hydrated = useHydrated();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -75,7 +77,7 @@ function LoginForm() {
         </p>
       )}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
         <label className="text-xs font-bold uppercase tracking-widest text-gray-400">
           Email
           <input
@@ -111,7 +113,7 @@ function LoginForm() {
         </div>
         <button
           type="submit"
-          disabled={loading}
+          disabled={!hydrated || loading}
           className="flex items-center justify-center gap-2 rounded-lg bg-gym-primary px-4 py-3 font-bold uppercase tracking-widest text-black transition-colors hover:bg-orange-600 disabled:opacity-50"
         >
           {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Sign In <ArrowRight className="h-4 w-4" /></>}
