@@ -76,7 +76,11 @@ const PLAN_DETAILS: Record<PlanType, { name: string; duration: string; price: nu
 
 export default function SubscriptionManager({ initialData }: SubscriptionManagerProps) {
   const [data, setData] = useState<SubscriptionStatusResponse>(initialData);
-  const [selectedPlan, setSelectedPlan] = useState<PlanType>(data.subscription.planType || "MONTHLY");
+  const [selectedPlan, setSelectedPlan] = useState<PlanType>(
+    data.subscription.planType in PLAN_DETAILS ? data.subscription.planType : "MONTHLY"
+  );
+  // FREE / ENTERPRISE tenants have no purchasable tier entry; fall back safely.
+  const selectedPlanDetails = PLAN_DETAILS[selectedPlan] ?? PLAN_DETAILS.MONTHLY;
   const [paymentUtr, setPaymentUtr] = useState(data.subscription.paymentUtr || "");
   const [contactPhone, setContactPhone] = useState(data.subscription.contactPhone || "+91 98765 43210");
   const [organizationName, setOrganizationName] = useState(data.subscription.organizationName || "");
@@ -520,7 +524,7 @@ export default function SubscriptionManager({ initialData }: SubscriptionManager
               <div>• Account / Org: <strong className="text-white">Powerlifting SaaS Enterprise</strong></div>
               <div>• UPI ID: <strong className="text-gym-primary font-mono">powerlifting-saas@upi</strong></div>
               <div>• Bank: <strong className="text-white">HDFC Bank, Gujarat Central</strong></div>
-              <div>• Selected Plan: <strong className="text-emerald-400 uppercase">{PLAN_DETAILS[selectedPlan].name} (₹{PLAN_DETAILS[selectedPlan].price.toLocaleString()})</strong></div>
+              <div>• Selected Plan: <strong className="text-emerald-400 uppercase">{selectedPlanDetails.name} (₹{selectedPlanDetails.price.toLocaleString()})</strong></div>
             </div>
           </div>
 
@@ -533,7 +537,7 @@ export default function SubscriptionManager({ initialData }: SubscriptionManager
             </p>
             <div className="mt-3">
               <a
-                href={`https://wa.me/919876543210?text=Hello%20Platform%20Owner,%20I%20am%20renewing%20my%20subscription%20for%20${encodeURIComponent(PLAN_DETAILS[selectedPlan].name)}.`}
+                href={`https://wa.me/919876543210?text=Hello%20Platform%20Owner,%20I%20am%20renewing%20my%20subscription%20for%20${encodeURIComponent(selectedPlanDetails.name)}.`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/40 px-3.5 py-1.5 text-xs font-bold text-emerald-300 transition-colors"

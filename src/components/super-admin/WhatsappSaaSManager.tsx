@@ -24,6 +24,7 @@ import {
   X,
   Users,
 } from "lucide-react";
+import TableScroll from "@/components/ui/TableScroll";
 import {
   getWhatsappSaaSConfigAction,
   saveWhatsappSaaSConfigAction,
@@ -675,15 +676,15 @@ export default function WhatsappSaaSManager() {
         </div>
 
         {/* Directory Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+        <TableScroll bg="#0b101b" headBg="#0a0f1a">
+          <table className="w-full min-w-[640px] text-left text-xs">
             <thead className="bg-slate-950/70 border-b border-slate-800 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
               <tr>
                 <th className="py-3 px-4">User Details</th>
                 <th className="py-3 px-4">System Role</th>
                 <th className="py-3 px-4">Active WhatsApp Number</th>
                 <th className="py-3 px-4">Coach WhatsApp (If Lifter)</th>
-                <th className="py-3 px-4 text-right">Super Admin Actions</th>
+                <th className="sticky-action py-3 px-4 text-right">Super Admin Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 font-sans">
@@ -768,7 +769,7 @@ export default function WhatsappSaaSManager() {
                         )}
                       </td>
 
-                      <td className="py-3 px-4 text-right">
+                      <td className="sticky-action py-3 px-4 text-right">
                         <div className="flex items-center justify-end gap-2">
                           {activePhone && (
                             <button
@@ -797,7 +798,7 @@ export default function WhatsappSaaSManager() {
               )}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </div>
 
       {/* Super Admin Override Modal */}
@@ -935,8 +936,8 @@ export default function WhatsappSaaSManager() {
           </button>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+        <TableScroll bg="#0b101b" headBg="#0a0f1a">
+          <table className="w-full min-w-[640px] text-left text-xs">
             <thead className="bg-slate-950/70 border-b border-slate-800 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
               <tr>
                 <th className="py-3 px-4">Time</th>
@@ -1030,7 +1031,7 @@ export default function WhatsappSaaSManager() {
               )}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </div>
     </div>
   );

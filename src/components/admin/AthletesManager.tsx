@@ -19,6 +19,7 @@ import {
   RefreshCw,
   Phone,
 } from "lucide-react";
+import TableScroll from "@/components/ui/TableScroll";
 import { Gender, UserRole, WeightClass } from "@prisma/client";
 import { 
   AdminAthleteDto, 
@@ -372,7 +373,7 @@ export default function AthletesManager({
 
       {/* ── Athletes Roster Table ── */}
       <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#0d0201] shadow-2xl">
-        <div className="overflow-x-auto">
+        <TableScroll bg="#0d0201" headBg="#150402">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="border-b border-white/10 bg-[#150402] text-[11px] font-semibold uppercase tracking-wider text-gray-400">
               <tr>
@@ -381,7 +382,7 @@ export default function AthletesManager({
                 <th className="px-6 py-4">IPF Division / Weight</th>
                 <th className="px-6 py-4">Membership Pass</th>
                 <th className="px-6 py-4">Enrolled Date</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="sticky-action px-6 py-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5 text-gray-300">
@@ -504,7 +505,7 @@ export default function AthletesManager({
                     </td>
 
                     {/* Actions */}
-                    <td className="px-6 py-4 text-right">
+                    <td className="sticky-action px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => openEditModal(athlete)}
@@ -528,7 +529,7 @@ export default function AthletesManager({
               )}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </div>
 
       {/* ── MODAL: Add Athlete ── */}

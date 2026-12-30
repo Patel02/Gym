@@ -23,6 +23,7 @@ import {
   superAdminSimulateExpiryAction,
 } from "@/actions/subscription.actions";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
+import TableScroll from "@/components/ui/TableScroll";
 
 interface TenantSubscription {
   id: string;
@@ -487,8 +488,8 @@ export default function SaasOwnerConsole({ initialData }: SaasOwnerConsoleProps)
         </div>
 
         {/* Table of Subscriptions */}
-        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-black/40">
-          <table className="w-full text-left text-xs">
+        <TableScroll className="rounded-2xl border border-white/10 bg-black/40" bg="#0a0a0a" headBg="#111111">
+          <table className="w-full min-w-[640px] text-left text-xs">
             <thead className="border-b border-white/10 bg-white/[0.02] text-[10px] uppercase font-bold tracking-widest text-gray-400">
               <tr>
                 <th className="py-3.5 px-4">Organization &amp; Admin</th>
@@ -496,7 +497,7 @@ export default function SaasOwnerConsole({ initialData }: SaasOwnerConsoleProps)
                 <th className="py-3.5 px-4">Monthly Events Quota</th>
                 <th className="py-3.5 px-4">Validity / Expiry</th>
                 <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 text-right">Super Admin Actions</th>
+                <th className="sticky-action py-3.5 px-4 text-right">Super Admin Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5 font-medium">
@@ -564,7 +565,7 @@ export default function SaasOwnerConsole({ initialData }: SaasOwnerConsoleProps)
                       </span>
                     </td>
 
-                    <td className="py-4 px-4 text-right">
+                    <td className="sticky-action py-4 px-4 text-right">
                       <div className="flex items-center justify-end gap-2">
                         {/* Add Extra Credits Button */}
                         <button
@@ -623,7 +624,7 @@ export default function SaasOwnerConsole({ initialData }: SaasOwnerConsoleProps)
               No subscriptions found matching the selected filter.
             </div>
           )}
-        </div>
+        </TableScroll>
       </div>
 
       {/* ── Commercial SaaS Selling Reference Deck (For User) ── */}

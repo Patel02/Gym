@@ -31,6 +31,34 @@ export default function Footer() {
     pathname?.startsWith('/login') ||
     pathname?.startsWith('/register');
 
+  // Logged-in workspaces and auth screens get a slim utility footer:
+  // the marketing columns only add scroll noise inside admin tools.
+  if (isWorkspaceRoute) {
+    return (
+      <footer className="relative w-full border-t border-white/5 bg-gym-black">
+        <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-[11px] font-bold uppercase tracking-wider text-gray-500 sm:px-6 md:flex-row md:px-12 lg:px-16">
+          <p className="text-center md:text-left">
+            &copy; {new Date().getFullYear()} {ORG.name}. All Rights Reserved.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Link href="/" className="hover:text-gym-primary transition-colors">
+              Public Site
+            </Link>
+            <Link href="/privacy" className="hover:text-gym-primary transition-colors">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-gym-primary transition-colors">
+              Terms
+            </Link>
+            <a href={`mailto:${ORG.email}`} className="hover:text-gym-primary transition-colors">
+              Support
+            </a>
+          </div>
+        </div>
+      </footer>
+    );
+  }
+
   return (
     <footer className="relative w-full bg-gym-black pt-6 md:pt-10">
       {/* ── Top Call To Action Strip (Displayed exclusively on public / marketing pages) ── */}

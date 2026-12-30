@@ -32,6 +32,7 @@ import {
   MessageSquare,
   Phone,
 } from "lucide-react";
+import TableScroll from "@/components/ui/TableScroll";
 import SubscriptionsBillingManager, {
   type SubscriptionItem,
   type UnsubscribedAdminItem,
@@ -300,7 +301,7 @@ export default function SuperAdminDashboardMaster({
             className="mb-5"
           />
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-600 to-amber-900 p-0.5 shadow-[0_0_30px_rgba(245,158,11,0.3)]">
                 <div className="w-full h-full bg-[#090d16] rounded-[14px] flex items-center justify-center">
@@ -332,7 +333,7 @@ export default function SuperAdminDashboardMaster({
             </div>
 
             {/* Quick Action Buttons */}
-            <div className="flex items-center gap-3 shrink-0 flex-wrap">
+            <div className="flex flex-wrap items-center gap-3 xl:max-w-[60%] xl:justify-end xl:shrink-0">
               <Link
                 href="/admin"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/60 transition-all hover:scale-105 shadow-sm"
@@ -593,8 +594,8 @@ export default function SuperAdminDashboardMaster({
 
             {/* Admins Table / Roster */}
             <div className="bg-[#0b101b] border border-slate-800/80 rounded-2xl overflow-hidden shadow-xl">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+              <TableScroll bg="#0b101b" headBg="#0e1424">
+                <table className="w-full min-w-[760px] text-left border-collapse">
                   <thead>
                     <tr className="border-b border-slate-800 bg-[#0e1424] text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                       <th className="py-4 px-5">Administrator</th>
@@ -602,7 +603,7 @@ export default function SuperAdminDashboardMaster({
                       <th className="py-4 px-5">Status</th>
                       <th className="py-4 px-5">Granular Permissions</th>
                       <th className="py-4 px-5">Created</th>
-                      <th className="py-4 px-5 text-right">Actions</th>
+                      <th className="sticky-action py-4 px-5 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60 text-sm">
@@ -745,7 +746,7 @@ export default function SuperAdminDashboardMaster({
                             </td>
 
                             {/* Actions */}
-                            <td className="py-4 px-5 text-right whitespace-nowrap">
+                            <td className="sticky-action py-4 px-5 text-right whitespace-nowrap">
                               {isSuper ? (
                                 <button
                                   onClick={() => setActiveTab("security")}
@@ -809,7 +810,7 @@ export default function SuperAdminDashboardMaster({
                     )}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </div>
           </div>
         )}

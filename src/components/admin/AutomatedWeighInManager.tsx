@@ -21,6 +21,7 @@ import { submitWeighIn, runCryptographicLotDrawAction } from "@/actions/weighin.
 import { classifyIpfWeightClass, ClassificationResult } from "@/lib/ipf-weight-classes";
 import { CryptographicDrawResult } from "@/lib/cryptographic-lot-randomizer";
 import FacialBiometricScannerModal from "./FacialBiometricScannerModal";
+import TableScroll from "@/components/ui/TableScroll";
 
 export interface WeighInAthleteItem {
   id: string; // registrationId
@@ -470,8 +471,8 @@ export function AutomatedWeighInManager({
 
       {/* ── LIVE INTERACTIVE WEIGH-IN DESK TABLE ── */}
       <div className="overflow-hidden rounded-2xl border border-white/10 bg-zinc-950/90 shadow-2xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-zinc-300">
+        <TableScroll bg="#09090b" headBg="#18181b">
+          <table className="w-full min-w-[640px] text-left text-xs text-zinc-300">
             <thead className="border-b border-white/10 bg-zinc-900 text-[10px] font-black uppercase tracking-wider text-zinc-400">
               <tr>
                 <th className="px-4 py-3.5">Athlete &amp; Team</th>
@@ -482,7 +483,7 @@ export function AutomatedWeighInManager({
                 <th className="px-3 py-3.5">Lot #</th>
                 <th className="px-4 py-3.5">Opening Lifts (SQ / BP / DL)</th>
                 <th className="px-3 py-3.5">Rack Ht</th>
-                <th className="px-4 py-3.5 text-right">Action</th>
+                <th className="sticky-action px-4 py-3.5 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -715,7 +716,7 @@ export function AutomatedWeighInManager({
                       </td>
 
                       {/* Action */}
-                      <td className="px-4 py-3 text-right">
+                      <td className="sticky-action px-4 py-3 text-right">
                         <div className="flex flex-col items-end gap-1">
                           <button
                             type="button"
@@ -740,7 +741,7 @@ export function AutomatedWeighInManager({
               )}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </div>
 
       {biometricTarget && (

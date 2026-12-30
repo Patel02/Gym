@@ -340,7 +340,7 @@ export default function FacilityEditor({ initialData }: { initialData: FacilityD
       )}
 
       {/* ── Navigation Tabs ── */}
-      <div className="flex border-b border-white/10 gap-2">
+      <div className="flex flex-wrap border-b border-white/10 gap-x-2 gap-y-1">
         <button
           type="button"
           onClick={() => setActiveTab("passes")}

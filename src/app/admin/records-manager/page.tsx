@@ -24,6 +24,7 @@ type Candidate = {
 };
 
 import { unstable_cache } from "next/cache";
+import TableScroll from "@/components/ui/TableScroll";
 
 const getCachedRecordsAndCandidates = unstable_cache(
   async () => {
@@ -176,8 +177,8 @@ export default async function RecordsManagerPage() {
               <p className="text-xs text-gray-500 mt-1">No pending unverified meet results exceed current benchmarks.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-white/10 bg-neutral-900/60 shadow-xl">
-              <table className="w-full text-left text-sm">
+            <TableScroll className="rounded-xl border border-white/10 bg-neutral-900/60 shadow-xl" bg="#171717" headBg="#1f1f1f">
+              <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="border-b border-white/10 bg-white/5 text-xs uppercase tracking-wider text-gray-400">
                   <tr>
                     <th className="p-4">Athlete</th>
@@ -186,7 +187,7 @@ export default async function RecordsManagerPage() {
                     <th className="p-4">Candidate Weight</th>
                     <th className="p-4">Current Record</th>
                     <th className="p-4">Sanctioned Meet</th>
-                    <th className="p-4 text-right">Ratify</th>
+                    <th className="sticky-action p-4 text-right">Ratify</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
@@ -202,7 +203,7 @@ export default async function RecordsManagerPage() {
                         {c.currentWeight ? `${c.currentWeight} kg` : "None"}
                       </td>
                       <td className="p-4 text-xs text-gray-400">{c.meetTitle}</td>
-                      <td className="p-4 text-right">
+                      <td className="sticky-action p-4 text-right">
                         <RecordApprovalButton
                           data={{
                             liftType: c.liftType,
@@ -220,7 +221,7 @@ export default async function RecordsManagerPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           )}
         </div>
 
@@ -231,8 +232,8 @@ export default async function RecordsManagerPage() {
             Currently Ratified National Records ({currentRecords.length})
           </h2>
 
-          <div className="overflow-x-auto rounded-xl border border-white/10 bg-neutral-900/60 shadow-xl">
-            <table className="w-full text-left text-sm">
+          <TableScroll className="rounded-xl border border-white/10 bg-neutral-900/60 shadow-xl">
+            <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="border-b border-white/10 bg-white/5 text-xs uppercase tracking-wider text-gray-400">
                 <tr>
                   <th className="p-4">Lift</th>
@@ -260,7 +261,7 @@ export default async function RecordsManagerPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       </div>
     </div>

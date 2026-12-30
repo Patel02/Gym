@@ -23,12 +23,20 @@ export default function FloatingWhatsApp() {
     { label: "🥗 PCOS / Nutrition Support", text: "Hi Tanvi & Akash, I would like to consult about PCOS / Thyroid nutrition support." },
   ];
 
-  // Hide WhatsApp floating bubble on fullscreen broadcast displays (evaluated after all hooks)
-  if (
-    pathname?.startsWith('/live/jumbotron') ||
-    pathname?.startsWith('/live/overlay') ||
-    pathname?.startsWith('/live/warmup')
-  ) {
+  // Hide the coaching-sales bubble on fullscreen broadcast displays and on
+  // logged-in workspaces (admin / super-admin / referee / athlete dashboard),
+  // where it covers table cells and action buttons.
+  const hiddenPrefixes = [
+    '/live/jumbotron',
+    '/live/overlay',
+    '/live/warmup',
+    '/admin',
+    '/super-admin',
+    '/referee',
+    '/dashboard',
+    '/change-password',
+  ];
+  if (hiddenPrefixes.some((prefix) => pathname?.startsWith(prefix))) {
     return null;
   }
 

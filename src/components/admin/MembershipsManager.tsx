@@ -14,6 +14,7 @@ import {
   Copy,
   CheckCheck,
 } from "lucide-react";
+import TableScroll from "@/components/ui/TableScroll";
 import { MembershipPlan } from "@prisma/client";
 import { 
   AdminMembershipDto, 
@@ -338,7 +339,7 @@ export default function MembershipsManager({
 
       {/* ── Memberships Table ── */}
       <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#0d0201] shadow-2xl">
-        <div className="overflow-x-auto">
+        <TableScroll bg="#0d0201" headBg="#150402">
           <table className="w-full min-w-[820px] text-left text-sm">
             <thead className="border-b border-white/10 bg-[#150402] text-[11px] font-semibold uppercase tracking-wider text-gray-400">
               <tr>
@@ -348,7 +349,7 @@ export default function MembershipsManager({
                 <th className="px-6 py-4">Status</th>
                 <th className="px-6 py-4">Fee Paid</th>
                 <th className="px-6 py-4">Validity Horizon</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="sticky-action px-6 py-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5 text-gray-300">
@@ -432,7 +433,7 @@ export default function MembershipsManager({
                       </td>
 
                       {/* Actions */}
-                      <td className="px-6 py-4 text-right">
+                      <td className="sticky-action px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => openEditModal(m)}
@@ -457,7 +458,7 @@ export default function MembershipsManager({
               )}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </div>
 
       {/* ── MODAL: Issue Membership ── */}

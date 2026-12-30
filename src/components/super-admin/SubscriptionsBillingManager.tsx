@@ -14,6 +14,7 @@ import {
   Building2,
   Coins,
 } from "lucide-react";
+import TableScroll from "@/components/ui/TableScroll";
 import {
   assignPlanToAdminAction,
   superAdminApprovePaymentUtrAction,
@@ -399,8 +400,8 @@ export default function SubscriptionsBillingManager({
 
       {/* Subscriptions Matrix Table */}
       <div className="bg-[#0b101b] border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+        <TableScroll bg="#0b101b" headBg="#0e1424">
+          <table className="w-full min-w-[760px] text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-800 bg-[#0e1424] text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                 <th className="py-4 px-5">Federation / Association</th>
@@ -409,7 +410,7 @@ export default function SubscriptionsBillingManager({
                 <th className="py-4 px-5">Status</th>
                 <th className="py-4 px-5">Quota & Extra</th>
                 <th className="py-4 px-5">Validity / Expiry</th>
-                <th className="py-4 px-5 text-right">Master Actions</th>
+                <th className="sticky-action py-4 px-5 text-right">Master Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 text-sm">
@@ -535,7 +536,7 @@ export default function SubscriptionsBillingManager({
                       </td>
 
                       {/* Actions */}
-                      <td className="py-4 px-5 text-right whitespace-nowrap">
+                      <td className="sticky-action py-4 px-5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           {isPendingStatus && (
                             <button
@@ -578,7 +579,7 @@ export default function SubscriptionsBillingManager({
               )}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </div>
 
       {/* MODAL: ASSIGN / UPGRADE PLAN */}

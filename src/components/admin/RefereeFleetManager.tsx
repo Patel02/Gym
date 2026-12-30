@@ -33,6 +33,7 @@ import {
   ROLE_LABELS,
 } from "@/lib/referee-constants";
 import { RefereeCredentialPassModal } from "@/components/credentials/RefereeCredentialPassModal";
+import TableScroll from "@/components/ui/TableScroll";
 
 interface RefereeAssignmentRow {
   id: string;
@@ -511,8 +512,8 @@ export default function RefereeFleetManager({
         </div>
       ) : (
         <div className="rounded-2xl border border-white/10 bg-zinc-900/40 overflow-hidden shadow-xl">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <TableScroll bg="#141417" headBg="#1b1b1f">
+            <table className="w-full min-w-[720px] text-left text-xs">
               <thead className="border-b border-white/10 bg-white/5 uppercase tracking-wider text-zinc-400">
                 <tr>
                   <th className="py-3.5 px-4 font-bold">Official &amp; Credentials</th>
@@ -520,7 +521,7 @@ export default function RefereeFleetManager({
                   <th className="py-3.5 px-4 font-bold">State Affiliation</th>
                   <th className="py-3.5 px-4 font-bold">Meets Judged</th>
                   <th className="py-3.5 px-4 font-bold">Current Assignment</th>
-                  <th className="py-3.5 px-4 font-bold text-right">Actions</th>
+                  <th className="sticky-action py-3.5 px-4 font-bold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -648,7 +649,7 @@ export default function RefereeFleetManager({
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="sticky-action py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end gap-2">
                           {/* Edit Official Button */}
                           <button
@@ -685,7 +686,7 @@ export default function RefereeFleetManager({
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       )}
 
