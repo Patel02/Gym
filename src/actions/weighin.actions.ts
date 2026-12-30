@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { MeetStatus, WeightClass } from "@prisma/client";
 import { runCryptographicLotDraw, CryptographicDrawResult } from "@/lib/cryptographic-lot-randomizer";
+import { officialGlPoints } from "@/lib/calculations";
 import { classifyIpfWeightClass } from "@/lib/ipf-weight-classes";
 
 const db = prisma;
@@ -113,11 +114,24 @@ export async function submitWeighIn(data: WeighInData) {
           },
         });
       }
-      await tx.result.upsert({
+      const result = await tx.result.upsert({
         where: { userId_eventId: { userId: registration.userId, eventId: registration.eventId } },
         update: {},
         create: { userId: registration.userId, eventId: registration.eventId, total: 0, ipfGlPoints: 0 },
       });
+      // Lifts judged before the weigh-in had no points; score them now.
+      const ipfGlPoints = officialGlPoints({
+        bestSquat: result.bestSquat ?? 0,
+        bestBench: result.bestBench ?? 0,
+        bestDeadlift: result.bestDeadlift ?? 0,
+        total: result.total ?? 0,
+        bodyweight: data.bodyweight,
+        gender,
+        equipment: registration.equipment,
+      });
+      if (ipfGlPoints !== (result.ipfGlPoints ?? 0)) {
+        await tx.result.update({ where: { id: result.id }, data: { ipfGlPoints } });
+      }
 
       // 3. Create Audit Log
       await tx.auditLog.create({

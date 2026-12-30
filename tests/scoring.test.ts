@@ -8,6 +8,7 @@ import {
   getBestAttempt,
   isBombedOut,
   officialGlPoints,
+  glPointsLabel,
 } from "../src/lib/calculations.ts";
 
 const near = (a: number, b: number, eps = 0.01) => assert.ok(Math.abs(a - b) <= eps, `${a} != ${b}`);
@@ -52,4 +53,15 @@ test("bomb-out: three misses in one discipline means no total", () => {
 test("official GL is 0 without a good lift in every discipline", () => {
   assert.equal(officialGlPoints({ bestSquat: 220, bestBench: 0, bestDeadlift: 250, total: 470, bodyweight: 92, gender: "MALE" }), 0);
   near(officialGlPoints({ bestSquat: 245, bestBench: 165, bestDeadlift: 295, total: 705, bodyweight: 83, gender: "MALE" }), 97.59);
+});
+
+test("no weigh-in means no GL points, never an assumed bodyweight", () => {
+  const lifts = { bestSquat: 245, bestBench: 165, bestDeadlift: 295, total: 705 };
+  for (const bodyweight of [null, undefined, 0]) {
+    assert.equal(officialGlPoints({ ...lifts, bodyweight, gender: "MALE" }), 0);
+    assert.equal(glPointsLabel({ ...lifts, bodyweight, ipfGlPoints: 0 }), "Weigh-in pending");
+  }
+  assert.equal(glPointsLabel({ ...lifts, bodyweight: 83, ipfGlPoints: 97.59 }), "97.59");
+  // Bombed out: no total, so zero is final and not "pending"
+  assert.equal(glPointsLabel({ ...lifts, bestBench: 0, total: 0, bodyweight: null, ipfGlPoints: 0 }), "0.00");
 });

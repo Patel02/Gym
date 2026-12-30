@@ -385,7 +385,7 @@ export function FlightManagerPanel({ initialData, eventId }: FlightManagerPanelP
                                   {lifter.weightClass}
                                 </td>
                                 <td className="px-4 py-3 font-semibold text-gray-300">
-                                  {lifter.bodyweight.toFixed(1)} kg
+                                  {lifter.bodyweight ? `${lifter.bodyweight.toFixed(1)} kg` : "—"}
                                 </td>
                                 <td className="px-4 py-3 text-blue-400 font-semibold">
                                   {lifter.squat1Declared} kg
@@ -526,7 +526,7 @@ export function FlightManagerPanel({ initialData, eventId }: FlightManagerPanelP
                         </td>
                         <td className="px-5 py-3 text-gray-400">{entry.weightClass}</td>
                         <td className="px-5 py-3 text-gray-400">
-                          {entry.bodyweight.toFixed(2)}
+                          {entry.bodyweight?.toFixed(2) ?? "—"}
                         </td>
                         <td className="px-5 py-3">
                           <span className="font-bold text-gym-primary">

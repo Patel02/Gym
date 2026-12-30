@@ -260,21 +260,21 @@ export function StreamOverlayLowerThird({
               : {
                   resultId: payload.resultId || "res-1",
                   athleteId: payload.athleteId || "ath-1",
-                  name: payload.lifterName || "Patel Rakesh",
+                  name: payload.lifterName || "Lifter",
                   email: null,
                   weightClass: payload.weightClass || "83 KG",
                   gender: "MALE",
                   division: payload.division || "OPEN",
                   equipment: "RAW",
-                  bodyweight: payload.bodyweight ?? 82.5,
+                  bodyweight: payload.bodyweight ?? 0,
                   currentDiscipline: (payload.discipline?.toLowerCase() || "squat") as "squat" | "bench" | "deadlift",
                   attemptNumber: (payload.attemptNum || 1) as 1 | 2 | 3,
-                  declaredWeight: payload.declaredWeight || 200,
-                  bestSquat: 200,
+                  declaredWeight: payload.declaredWeight || 0,
+                  bestSquat: null,
                   bestBench: null,
                   bestDeadlift: null,
-                  total: payload.total ?? 200,
-                  ipfGlPoints: payload.ipfGlPoints ?? 85.0,
+                  total: payload.total ?? null,
+                  ipfGlPoints: payload.ipfGlPoints ?? null,
                   rank: payload.rank ?? 1,
                 };
 
@@ -547,7 +547,7 @@ export function StreamOverlayLowerThird({
                     <span>
                       BW:{" "}
                       <strong className="text-white font-mono">
-                        {activeLifter?.bodyweight?.toFixed(1) || "82.5"} KG
+                        {activeLifter?.bodyweight ? `${activeLifter.bodyweight.toFixed(1)} KG` : "—"}
                       </strong>
                     </span>
                     <span>•</span>

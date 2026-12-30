@@ -28,6 +28,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { glPointsLabel } from "@/lib/calculations";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageNavigation } from "@/components/ui/PageNavigation";
@@ -460,7 +461,7 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
                     {activeLifter.weightClass.replace("WC_", "").replace("_PLUS", "+")} KG • {activeLifter.gender}
                   </div>
                   <div className="text-xs text-gray-400">
-                    Weigh-In BW: <span className="font-bold text-white">{activeLifter.bodyweight} KG</span>
+                    Weigh-In BW: <span className="font-bold text-white">{activeLifter.bodyweight ? `${activeLifter.bodyweight} KG` : "Pending"}</span>
                   </div>
                 </div>
               </div>
@@ -919,7 +920,7 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
 
                       {/* IPF GL */}
                       <td className="px-4 py-3 text-right font-mono font-bold text-gym-primary">
-                        {r.ipfGlPoints ? r.ipfGlPoints.toFixed(2) : "0.00"}
+                        {glPointsLabel(r)}
                       </td>
 
                       {/* Card Modal Action */}
@@ -958,7 +959,7 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
                   </h4>
                   <p className="text-xs text-gray-400">
                     {selectedLifterModal.user.profile?.weightClass?.replace("WC_", "").replace("_PLUS", "+") || "—"} KG • Weigh-In BW:{" "}
-                    {selectedLifterModal.bodyweight} KG
+                    {selectedLifterModal.bodyweight ? `${selectedLifterModal.bodyweight} KG` : "Pending"}
                   </p>
                 </div>
               </div>
@@ -1049,7 +1050,7 @@ export function LiveSpectatorArena({ initialData }: LiveSpectatorArenaProps) {
                 <div className="text-right">
                   <div className="text-[10px] font-semibold uppercase text-gray-400">IPF GL Points</div>
                   <div className="font-mono text-xl font-bold text-gym-primary">
-                    {selectedLifterModal.ipfGlPoints ? selectedLifterModal.ipfGlPoints.toFixed(2) : "0.00"}
+                    {glPointsLabel(selectedLifterModal)}
                   </div>
                 </div>
               </div>

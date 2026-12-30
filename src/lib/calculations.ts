@@ -279,6 +279,23 @@ export function officialGlPoints(input: {
 }
 
 /**
+ * GL points as shown on result screens. A lifter with a full total but no
+ * weigh-in has no points yet, which is different from scoring zero.
+ */
+export function glPointsLabel(r: {
+  bestSquat: number | null;
+  bestBench: number | null;
+  bestDeadlift: number | null;
+  total: number | null;
+  bodyweight: number | null | undefined;
+  ipfGlPoints: number | null;
+}): string {
+  if ((r.ipfGlPoints ?? 0) > 0) return (r.ipfGlPoints as number).toFixed(2);
+  const hasTotal = [r.bestSquat, r.bestBench, r.bestDeadlift, r.total].every((n) => (n ?? 0) > 0);
+  return hasTotal && !r.bodyweight ? "Weigh-in pending" : "0.00";
+}
+
+/**
  * IPF "bomb-out": all three attempts in a discipline judged and none good.
  * Such a lifter has no total, whatever they lift in the other disciplines.
  */

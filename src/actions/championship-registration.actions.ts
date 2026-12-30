@@ -465,9 +465,6 @@ export async function registerAthleteForMeetAction(
     if (input.equipment === "EQUIPPED") enumEquip = EquipmentType.EQUIPPED;
     else if (input.equipment === "CLASSIC_RAW") enumEquip = EquipmentType.CLASSIC_RAW;
 
-    // Determine estimated bodyweight
-    const bodyweight = input.bodyweightEstimate || (input.gender === "FEMALE" ? 62.5 : 82.5);
-
     // Determine payment requirement: paid meets remain PENDING_PAYMENT until verified via webhook or Admin approval
     const entryFee = Number(event.entryFee || 0);
     const requiresPayment = entryFee > 0;
@@ -506,6 +503,8 @@ export async function registerAthleteForMeetAction(
       expectedFee: entryFee,
       gender: input.gender,
       declaredWeightClass: `${cleanWc} KG`,
+      // Self-declared. The bodyweight column is only written by a weigh-in.
+      bodyweightEstimate: input.bodyweightEstimate || null,
       squatOpener: input.squatOpener,
       benchOpener: input.benchOpener,
       deadliftOpener: input.deadliftOpener,
@@ -539,8 +538,18 @@ export async function registerAthleteForMeetAction(
       // Preserve already-approved status if athlete is merely updating openers
       const existingReg = await tx.meetRegistration.findUnique({
         where: { userId_eventId: { userId: user.id, eventId: event.id } },
-        select: { status: true, lotNumber: true },
+        select: { status: true, lotNumber: true, paymentRef: true },
       });
+      // Editing an entry must not erase an official weigh-in.
+      let weighIn: { weighInBodyweight?: unknown; weighedInAt?: unknown } = {};
+      try {
+        if (existingReg?.paymentRef?.startsWith("{")) {
+          const { weighInBodyweight, weighedInAt } = JSON.parse(existingReg.paymentRef);
+          if (weighedInAt) weighIn = { weighInBodyweight, weighedInAt };
+        }
+      } catch {
+        weighIn = {};
+      }
       const finalStatus =
         existingReg?.status === MeetStatus.APPROVED ? MeetStatus.APPROVED : initialStatus;
       const finalLot = existingReg?.lotNumber ?? assignedLot;
@@ -557,10 +566,9 @@ export async function registerAthleteForMeetAction(
           division: enumDivision,
           equipment: enumEquip,
           status: finalStatus,
-          bodyweight,
           ...(finalLot !== null ? { lotNumber: finalLot } : {}),
           coachPhone: input.coachPhone?.trim() || undefined,
-          paymentRef: JSON.stringify({ ...metadataPayload, lotNumber: finalLot }),
+          paymentRef: JSON.stringify({ ...metadataPayload, ...weighIn, lotNumber: finalLot }),
         },
         create: {
           userId: user.id,
@@ -568,10 +576,9 @@ export async function registerAthleteForMeetAction(
           division: enumDivision,
           equipment: enumEquip,
           status: finalStatus,
-          bodyweight,
           lotNumber: finalLot,
           coachPhone: input.coachPhone?.trim() || undefined,
-          paymentRef: JSON.stringify({ ...metadataPayload, lotNumber: finalLot }),
+          paymentRef: JSON.stringify({ ...metadataPayload, ...weighIn, lotNumber: finalLot }),
         },
       });
 

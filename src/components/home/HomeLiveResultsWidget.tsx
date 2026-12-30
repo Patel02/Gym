@@ -15,6 +15,7 @@ import {
   Search,
   ChevronRight,
 } from "lucide-react";
+import { glPointsLabel } from "@/lib/calculations";
 import {
   getHomeLiveChampionshipDataAction,
   HomeLiveStandingDto,
@@ -401,7 +402,7 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
                   <div className="text-xs text-zinc-400 flex items-center gap-2">
                     <span>{topPodium[1].gender === "MALE" ? "Men's Division" : "Women's Division"}</span>
                     <span>•</span>
-                    <span>BW: {topPodium[1].bodyweight.toFixed(1)} KG</span>
+                    <span>BW: {topPodium[1].bodyweight?.toFixed(1) ?? "—"} KG</span>
                   </div>
                 </div>
 
@@ -462,7 +463,7 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
                   <div className="text-xs text-yellow-300/80 font-semibold flex items-center gap-2">
                     <span>👑 Official Championship Winner</span>
                     <span>•</span>
-                    <span>BW: {topPodium[0].bodyweight.toFixed(1)} KG</span>
+                    <span>BW: {topPodium[0].bodyweight?.toFixed(1) ?? "—"} KG</span>
                   </div>
                 </div>
 
@@ -518,7 +519,7 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
                   <div className="text-xs text-zinc-400 flex items-center gap-2">
                     <span>{topPodium[2].gender === "MALE" ? "Men's Division" : "Women's Division"}</span>
                     <span>•</span>
-                    <span>BW: {topPodium[2].bodyweight.toFixed(1)} KG</span>
+                    <span>BW: {topPodium[2].bodyweight?.toFixed(1) ?? "—"} KG</span>
                   </div>
                 </div>
 
@@ -834,7 +835,7 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
 
                         {/* Bodyweight */}
                         <td className="p-3.5 border-r border-white/5 text-center font-mono text-zinc-300">
-                          {lifter.bodyweight.toFixed(1)}
+                          {lifter.bodyweight?.toFixed(1) ?? "—"}
                         </td>
 
                         {/* Squat Attempts */}
@@ -881,7 +882,7 @@ export function HomeLiveResultsWidget({ initialData }: HomeLiveResultsWidgetProp
                         {/* IPF GL / Formula Points */}
                         <td className="p-3.5 text-right font-heading font-bold text-gym-primary text-base font-mono">
                           {formula === "GL"
-                            ? lifter.ipfGlPoints.toFixed(2)
+                            ? glPointsLabel(lifter)
                             : formula === "DOTS"
                             ? lifter.dotsPoints.toFixed(2)
                             : formula === "WILKS"

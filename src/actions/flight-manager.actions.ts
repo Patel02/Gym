@@ -33,7 +33,7 @@ export interface FlightLifter {
   gender: string;
   division: string;
   equipment: string;
-  bodyweight: number;
+  bodyweight: number | null;
   lotNumber: number;
   flightLabel: string;
   liftingOrder: number;
@@ -168,7 +168,7 @@ export async function getFlightManagerDataAction(eventId: string): Promise<{
         gender: l.gender,
         division: l.division || "OPEN",
         equipment: l.equipment || "RAW",
-        bodyweight: l.bodyweight || 83,
+        bodyweight: l.bodyweight || null,
         lotNumber: l.lotNumber,
         flightLabel: l.flightLabel,
         liftingOrder: l.liftingOrderInFlight,
@@ -762,7 +762,7 @@ export interface LiftingOrderEntry {
   lotNumber: number;
   name: string;
   weightClass: string;
-  bodyweight: number;
+  bodyweight: number | null;
   declaredWeight: number;
   resultId: string | null;
 }
@@ -851,7 +851,7 @@ export async function getLiftingOrderAction(
         lotNumber: reg.lotNumber || 999,
         name: reg.user.name || reg.user.email || "Competitor",
         weightClass: reg.user.profile?.weightClass?.replace("WC_", "") + " KG" || "N/A",
-        bodyweight: reg.bodyweight || 83,
+        bodyweight: reg.bodyweight,
         declaredWeight: orderingWeight,
         resultId: result?.id ?? null,
         _orderingWeight: orderingWeight, // temp for sorting

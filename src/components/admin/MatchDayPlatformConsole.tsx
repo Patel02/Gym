@@ -40,6 +40,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { glPointsLabel } from "@/lib/calculations";
 import {
   dispatchLifterQueueAlertAction,
   updateLifterContactAction,
@@ -90,7 +91,7 @@ export function MatchDayPlatformConsole({
     Array<{ id: string; name: string | null; email: string | null; weightClass?: string; gender?: string }>
   >([]);
   const [selectedAthleteId, setSelectedAthleteId] = useState<string>("");
-  const [enrollBodyweight, setEnrollBodyweight] = useState<string>("82.5");
+  const [enrollBodyweight, setEnrollBodyweight] = useState<string>("");
   const [isAutoEnrolling, startAutoEnroll] = useTransition();
   const [isSubmittingDecision, startSubmitDecision] = useTransition();
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -868,7 +869,7 @@ export function MatchDayPlatformConsole({
                   </div>
                   <div className="text-[11px] font-mono text-zinc-300 mt-0.5">
                     {onDeckQueue[0].user.profile?.weightClass || "83 KG"} • BW:{" "}
-                    {onDeckQueue[0].bodyweight?.toFixed(1) || "82.5"} KG
+                    {onDeckQueue[0].bodyweight ? `${onDeckQueue[0].bodyweight.toFixed(1)} KG` : "not weighed"}
                   </div>
                 </div>
 
@@ -1118,7 +1119,7 @@ export function MatchDayPlatformConsole({
                     {activeLifter.user.profile?.gender || "MALE"}
                   </div>
                   <div className="text-xs text-gray-400">
-                    BW: <span className="font-bold text-white">{activeLifter.bodyweight || 82.5} KG</span>
+                    BW: <span className="font-bold text-white">{activeLifter.bodyweight ? `${activeLifter.bodyweight} KG` : "not weighed"}</span>
                   </div>
                 </div>
               </div>
@@ -1747,7 +1748,7 @@ export function MatchDayPlatformConsole({
                             )}
                           </div>
                           <div className="text-[10px] text-gray-400">
-                            {r.user.profile?.weightClass || "83 KG"} • BW: {r.bodyweight || 82.5} KG
+                            {r.user.profile?.weightClass || "83 KG"} • BW: {r.bodyweight ? `${r.bodyweight} KG` : "not weighed"}
                           </div>
                         </div>
                       </td>
@@ -1783,7 +1784,7 @@ export function MatchDayPlatformConsole({
 
                       {/* IPF GL */}
                       <td className="px-4 py-3 text-right font-mono font-bold text-gym-primary">
-                        {r.ipfGlPoints ? r.ipfGlPoints.toFixed(2) : "0.00"}
+                        {glPointsLabel(r)}
                       </td>
 
                       {/* Stage Action */}
@@ -1872,11 +1873,11 @@ export function MatchDayPlatformConsole({
                   step="0.1"
                   value={enrollBodyweight}
                   onChange={(e) => setEnrollBodyweight(e.target.value)}
-                  placeholder="82.5"
+                  placeholder="Leave blank if not weighed yet"
                   className="w-full rounded-xl border border-white/20 bg-[#220a04] px-4 py-2.5 text-sm text-white focus:border-gym-primary focus:outline-none"
                 />
                 <span className="mt-1 block text-[11px] text-gray-500">
-                  Used for IPF GL Points calculation.
+                  Scale reading only. GL points stay pending until the lifter is weighed.
                 </span>
               </div>
             </div>

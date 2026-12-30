@@ -552,7 +552,7 @@ export function BackstageWarmupMatrix({ initialData }: BackstageWarmupMatrixProp
                 {onPlatformLifter?.name || "Lifter on Platform"}
               </h2>
               <div className="text-xs text-zinc-300 mt-1 font-mono">
-                {onPlatformLifter?.weightClass || "83 KG"} • BW: {onPlatformLifter?.bodyweight?.toFixed(1) || "82.5"} KG
+                {onPlatformLifter?.weightClass || "83 KG"} • BW: {onPlatformLifter?.bodyweight?.toFixed(1) || "—"} KG
               </div>
             </div>
 
@@ -641,7 +641,7 @@ export function BackstageWarmupMatrix({ initialData }: BackstageWarmupMatrixProp
                 {inTheHoleLifter?.name || "Standby Next"}
               </h2>
               <div className="text-xs text-zinc-400 mt-1 font-mono">
-                {inTheHoleLifter?.weightClass || "83 KG"} • BW: {inTheHoleLifter?.bodyweight?.toFixed(1) || "82.5"} KG
+                {inTheHoleLifter?.weightClass || "83 KG"} • BW: {inTheHoleLifter?.bodyweight?.toFixed(1) || "—"} KG
               </div>
             </div>
 
@@ -723,7 +723,7 @@ export function BackstageWarmupMatrix({ initialData }: BackstageWarmupMatrixProp
                 {inTheRackLifter?.name || "Standby 2nd"}
               </h2>
               <div className="text-xs text-zinc-400 mt-1 font-mono">
-                {inTheRackLifter?.weightClass || "83 KG"} • BW: {inTheRackLifter?.bodyweight?.toFixed(1) || "82.5"} KG
+                {inTheRackLifter?.weightClass || "83 KG"} • BW: {inTheRackLifter?.bodyweight?.toFixed(1) || "—"} KG
               </div>
             </div>
 
@@ -879,7 +879,7 @@ export function BackstageWarmupMatrix({ initialData }: BackstageWarmupMatrixProp
                       <td className="py-4 px-4">
                         <div className="font-bold text-white uppercase">{item.name}</div>
                         <div className="text-[11px] text-zinc-500 font-mono">
-                          BW: {item.bodyweight?.toFixed(1) || "82.5"} KG
+                          BW: {item.bodyweight?.toFixed(1) || "—"} KG
                         </div>
                       </td>
 

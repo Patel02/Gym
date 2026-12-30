@@ -215,7 +215,7 @@ export async function getMeetScoringResultsAction(
         userId: r.userId,
         eventId: r.eventId,
         version: r.version,
-        bodyweight: bwMap.get(r.userId) || 82.5,
+        bodyweight: bwMap.get(r.userId) ?? null,
         phoneNumber: lifterPhone,
         coachPhone,
         coachName,
@@ -275,7 +275,14 @@ export async function enrollLifterToMeetAction(data: {
       return { success: false, error: "Championship meet not found." };
     }
 
-    const defaultBw = data.bodyweight || (athlete.profile?.gender === "FEMALE" ? 63.0 : 83.0);
+    // Only a real scale reading is stored; without one the weigh-in stays pending.
+    const weighedBodyweight = data.bodyweight;
+    if (
+      weighedBodyweight !== undefined &&
+      (!Number.isFinite(weighedBodyweight) || weighedBodyweight < 25 || weighedBodyweight > 300)
+    ) {
+      return { success: false, error: "Bodyweight must be between 25 and 300 kg. Check the scale reading." };
+    }
 
     await prisma.$transaction(async (tx) => {
       await tx.meetRegistration.upsert({
@@ -287,7 +294,7 @@ export async function enrollLifterToMeetAction(data: {
         },
         update: {
           status: "APPROVED",
-          bodyweight: defaultBw,
+          ...(weighedBodyweight !== undefined ? { bodyweight: weighedBodyweight } : {}),
         },
         create: {
           userId: data.userId,
@@ -295,7 +302,7 @@ export async function enrollLifterToMeetAction(data: {
           status: "APPROVED",
           division: "OPEN",
           equipment: "RAW",
-          bodyweight: defaultBw,
+          bodyweight: weighedBodyweight ?? null,
         },
       });
 
@@ -507,10 +514,9 @@ export async function submitRefereeAttemptDecisionAction(data: {
       select: { bodyweight: true, equipment: true },
     });
 
-    const bw = registration?.bodyweight || 82.5;
     // IPF: no total (and no points) unless every discipline has a good lift.
     const ipfGlPoints = officialGlPoints({
-      bestSquat, bestBench, bestDeadlift, total, bodyweight: bw,
+      bestSquat, bestBench, bestDeadlift, total, bodyweight: registration?.bodyweight,
       gender: currentResult.user.profile.gender, equipment: registration?.equipment,
     });
 
@@ -866,7 +872,7 @@ export async function submitJuryOverruleAction(data: {
       select: { bodyweight: true, equipment: true },
     });
 
-    const bodyweight = registration?.bodyweight || 83;
+    const bodyweight = registration?.bodyweight;
     const gender = currentResult.user.profile.gender;
     const ipfGlPoints = officialGlPoints({
       bestSquat, bestBench, bestDeadlift, total, bodyweight, gender, equipment: registration?.equipment,
@@ -1133,7 +1139,7 @@ export async function updateAttemptScore(data: {
       where: { userId: currentResult.userId, eventId: currentResult.eventId },
     });
 
-    const bodyweight = registration?.bodyweight || (currentResult.user.profile.gender === "FEMALE" ? 63 : 83);
+    const bodyweight = registration?.bodyweight;
     const sex = (currentResult.user.profile.gender as "MALE" | "FEMALE") || "MALE";
     const equipment = registration?.equipment || "RAW";
 
@@ -1183,7 +1189,8 @@ export interface HomeLiveStandingDto {
   gender: "MALE" | "FEMALE";
   weightClass: string;
   division: string;
-  bodyweight: number;
+  /** null until the lifter has weighed in */
+  bodyweight: number | null;
   squat1: number | null;
   squat2: number | null;
   squat3: number | null;
@@ -1258,10 +1265,10 @@ async function queryHomeLiveChampionshipData(selectedEventId?: string) {
       select: { userId: true, bodyweight: true, division: true, equipment: true },
     });
 
-    const regMap = new Map<string, { bw: number; division: string; equipment: string }>();
+    const regMap = new Map<string, { bw: number | null; division: string; equipment: string }>();
     registrations.forEach((r) => {
       regMap.set(r.userId, {
-        bw: r.bodyweight || 82.5,
+        bw: r.bodyweight,
         division: r.division || "OPEN",
         equipment: r.equipment || "RAW",
       });
@@ -1269,14 +1276,14 @@ async function queryHomeLiveChampionshipData(selectedEventId?: string) {
 
     const topLifters: HomeLiveStandingDto[] = rawResults.map((r, idx) => {
       const reg = regMap.get(r.userId);
-      const bw = reg?.bw || 83.0;
+      const bw = reg?.bw || null;
       const gender = (r.user.profile?.gender as "MALE" | "FEMALE") || "MALE";
       // Stored values are scored under IPF rules (no total without a good
       // lift in every discipline); never recompute a different number here.
       const total = r.total || 0;
       const gl = r.ipfGlPoints || 0;
-      const dots = gl > 0 ? calculateDots(bw, total, gender) : 0;
-      const wilks = gl > 0 ? calculateWilks(bw, total, gender) : 0;
+      const dots = gl > 0 && bw ? calculateDots(bw, total, gender) : 0;
+      const wilks = gl > 0 && bw ? calculateWilks(bw, total, gender) : 0;
 
       return {
         id: r.id,
@@ -1284,7 +1291,7 @@ async function queryHomeLiveChampionshipData(selectedEventId?: string) {
         athleteName: r.user.name || "Competitor Lifter",
         avatarUrl: r.user.image,
         gender,
-        weightClass: r.user.profile?.weightClass || `${bw.toFixed(0)} KG`,
+        weightClass: r.user.profile?.weightClass || "—",
         division: reg?.division || "OPEN",
         bodyweight: bw,
         squat1: r.squat1,

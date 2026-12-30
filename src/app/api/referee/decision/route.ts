@@ -221,7 +221,7 @@ export async function POST(req: NextRequest) {
           },
           select: { bodyweight: true, equipment: true },
         });
-        const bodyweight = reg?.bodyweight || 82.5;
+        const bodyweight = reg?.bodyweight; // no weigh-in, no points
         const gender = existingResult.user?.profile?.gender || "MALE";
         const newGlPoints = officialGlPoints({
           bestSquat, bestBench, bestDeadlift, total: newTotal, bodyweight, gender, equipment: reg?.equipment,
